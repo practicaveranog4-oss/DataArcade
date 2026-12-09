@@ -1,7 +1,8 @@
 // Capa de interfaz: dibuja la pantalla según la ruta actual.
-// Las pantallas de los minijuegos son provisorias: llegan en MVP-04/06 (listas) y MVP-07 (pilas y colas).
+// Pilas y colas es provisoria hasta MVP-07.
 import { parsearRuta, hrefDe, RUTAS } from '../core/rutas.js';
 import { CATEGORIAS, estaDisponible, minijuegoPorRuta } from '../core/catalogo.js';
+import { montarListas } from './listas/vistaListas.js';
 
 function tarjetaMinijuego(minijuego) {
   if (estaDisponible(minijuego)) {
@@ -45,7 +46,7 @@ function pantallaInicio() {
   `;
 }
 
-function pantallaMinijuego(minijuego) {
+function pantallaEnConstruccion(minijuego) {
   return `
     <a class="volver" href="${hrefDe(RUTAS.inicio)}">← Volver al menú</a>
     <h1>${minijuego.titulo}</h1>
@@ -61,26 +62,41 @@ function pantallaNoEncontrada() {
   `;
 }
 
+/** Minijuegos con pantalla propia: reciben el contenedor y devuelven una función para desmontarse. */
+const MONTAJES = {
+  [RUTAS.listas]: (main, minijuego) => montarListas(main, { titulo: minijuego.titulo }),
+};
+
 /** Monta la aplicación en el contenedor y escucha los cambios de ruta. */
 export function iniciarApp(contenedor) {
+  let desmontar = null;
+
   function dibujar() {
+    desmontar?.();
+    desmontar = null;
+
     const ruta = parsearRuta(window.location.hash);
-    let html;
-    let titulo = 'DataArcade';
+    const minijuego = ruta && ruta !== RUTAS.inicio ? minijuegoPorRuta(ruta) : undefined;
+    contenedor.innerHTML = '<main class="pantalla"></main>';
+    const main = contenedor.firstElementChild;
+
     if (ruta === RUTAS.inicio) {
-      html = pantallaInicio();
-    } else if (ruta && minijuegoPorRuta(ruta)) {
-      const minijuego = minijuegoPorRuta(ruta);
-      html = pantallaMinijuego(minijuego);
-      titulo = `${minijuego.titulo} · DataArcade`;
+      main.innerHTML = pantallaInicio();
+      document.title = 'DataArcade';
+    } else if (minijuego && MONTAJES[ruta]) {
+      main.classList.add('pantalla-ancha');
+      desmontar = MONTAJES[ruta](main, minijuego);
+      document.title = `${minijuego.titulo} · DataArcade`;
+    } else if (minijuego) {
+      main.innerHTML = pantallaEnConstruccion(minijuego);
+      document.title = `${minijuego.titulo} · DataArcade`;
     } else {
-      html = pantallaNoEncontrada();
-      titulo = 'Página no encontrada · DataArcade';
+      main.innerHTML = pantallaNoEncontrada();
+      document.title = 'Página no encontrada · DataArcade';
     }
-    contenedor.innerHTML = `<main class="pantalla">${html}</main>`;
-    document.title = titulo;
     window.scrollTo(0, 0);
   }
+
   window.addEventListener('hashchange', dibujar);
   dibujar();
 }

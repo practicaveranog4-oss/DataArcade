@@ -1,7 +1,39 @@
 // Capa de interfaz: dibuja la pantalla según la ruta actual.
-// Las pantallas son provisorias; el menú real llega en MVP-02
-// y los minijuegos en MVP-04/06 (listas) y MVP-07 (pilas y colas).
+// Las pantallas de los minijuegos son provisorias: llegan en MVP-04/06 (listas) y MVP-07 (pilas y colas).
 import { parsearRuta, hrefDe, RUTAS } from '../core/rutas.js';
+import { CATEGORIAS, estaDisponible, minijuegoPorRuta } from '../core/catalogo.js';
+
+function tarjetaMinijuego(minijuego) {
+  if (estaDisponible(minijuego)) {
+    return `
+      <li>
+        <a class="tarjeta" href="${hrefDe(minijuego.ruta)}">
+          <span class="tarjeta-titulo">${minijuego.titulo}</span>
+          <span class="tarjeta-texto">${minijuego.descripcion}</span>
+          <span class="tarjeta-accion" aria-hidden="true">Jugar →</span>
+        </a>
+      </li>`;
+  }
+  return `
+    <li>
+      <div class="tarjeta tarjeta-bloqueada" aria-disabled="true">
+        <span class="tarjeta-titulo">${minijuego.titulo}</span>
+        <span class="tarjeta-texto">${minijuego.descripcion}</span>
+        <span class="etiqueta-pronto">Próximamente</span>
+      </div>
+    </li>`;
+}
+
+function seccionCategoria(categoria) {
+  return `
+    <section class="categoria" aria-labelledby="cat-${categoria.id}">
+      <h2 id="cat-${categoria.id}" class="categoria-titulo">${categoria.titulo}</h2>
+      <p class="categoria-texto">${categoria.descripcion}</p>
+      <ul class="tarjetas">
+        ${categoria.minijuegos.map(tarjetaMinijuego).join('')}
+      </ul>
+    </section>`;
+}
 
 function pantallaInicio() {
   return `
@@ -9,24 +41,14 @@ function pantallaInicio() {
       <h1 class="logo">Data<span>Arcade</span></h1>
       <p class="lema">Aprende Estructura de Datos jugando.</p>
     </header>
-    <nav class="tarjetas" aria-label="Minijuegos">
-      <a class="tarjeta" href="${hrefDe(RUTAS.listas)}">
-        <span class="tarjeta-categoria">Estructuras</span>
-        <span class="tarjeta-titulo">Listas enlazadas</span>
-      </a>
-      <a class="tarjeta" href="${hrefDe(RUTAS.pilasColas)}">
-        <span class="tarjeta-categoria">TDAs</span>
-        <span class="tarjeta-titulo">Pilas y colas</span>
-      </a>
-    </nav>
-    <p class="nota">Versión base en construcción.</p>
+    ${CATEGORIAS.map(seccionCategoria).join('')}
   `;
 }
 
-function pantallaMinijuego(titulo) {
+function pantallaMinijuego(minijuego) {
   return `
     <a class="volver" href="${hrefDe(RUTAS.inicio)}">← Volver al menú</a>
-    <h1>${titulo}</h1>
+    <h1>${minijuego.titulo}</h1>
     <p>Este minijuego está en construcción.</p>
   `;
 }
@@ -39,19 +61,24 @@ function pantallaNoEncontrada() {
   `;
 }
 
-const PANTALLAS = {
-  [RUTAS.inicio]: { titulo: 'DataArcade', html: pantallaInicio },
-  [RUTAS.listas]: { titulo: 'Listas enlazadas', html: () => pantallaMinijuego('Listas enlazadas') },
-  [RUTAS.pilasColas]: { titulo: 'Pilas y colas', html: () => pantallaMinijuego('Pilas y colas') },
-};
-
 /** Monta la aplicación en el contenedor y escucha los cambios de ruta. */
 export function iniciarApp(contenedor) {
   function dibujar() {
     const ruta = parsearRuta(window.location.hash);
-    const pantalla = PANTALLAS[ruta] ?? { titulo: 'No encontrada', html: pantallaNoEncontrada };
-    contenedor.innerHTML = `<main class="pantalla">${pantalla.html()}</main>`;
-    document.title = ruta === RUTAS.inicio ? 'DataArcade' : `${pantalla.titulo} · DataArcade`;
+    let html;
+    let titulo = 'DataArcade';
+    if (ruta === RUTAS.inicio) {
+      html = pantallaInicio();
+    } else if (ruta && minijuegoPorRuta(ruta)) {
+      const minijuego = minijuegoPorRuta(ruta);
+      html = pantallaMinijuego(minijuego);
+      titulo = `${minijuego.titulo} · DataArcade`;
+    } else {
+      html = pantallaNoEncontrada();
+      titulo = 'Página no encontrada · DataArcade';
+    }
+    contenedor.innerHTML = `<main class="pantalla">${html}</main>`;
+    document.title = titulo;
     window.scrollTo(0, 0);
   }
   window.addEventListener('hashchange', dibujar);

@@ -1,0 +1,20 @@
+{
+  "name": "dataarcade",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Juego educativo interactivo para la asignatura Estructura de Datos",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "devDependencies": {
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  }
+}

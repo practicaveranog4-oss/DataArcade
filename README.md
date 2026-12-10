@@ -4,6 +4,10 @@ Juego educativo interactivo para la asignatura Estructura de Datos.
 
 **Jugar en línea:** https://practicaveranog4-oss.github.io/DataArcade/
 
+Complementa a [IDE C](https://practicaveranog4-oss.github.io/ide-c-mejorado/): en DataArcade se
+entiende la estructura moviendo punteros; en IDE C se programa en C. Las convenciones que comparten
+(nombres del Lab 2, reglas de `malloc` y `free`) están en [DECISIONES.md](DECISIONES.md).
+
 ## Cómo ejecutarlo en tu computador
 
 Requisitos: [Node.js](https://nodejs.org/) 20.19 o superior (recomendado 22).

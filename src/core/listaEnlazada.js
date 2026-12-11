@@ -66,6 +66,7 @@ export const PROBLEMAS = {
   TAIL_INCORRECTO: 'TAIL_INCORRECTO',
   PREV_INCORRECTO: 'PREV_INCORRECTO',
   CURRENT_INCORRECTO: 'CURRENT_INCORRECTO',
+  DATA_BASURA: 'DATA_BASURA',
   FALTA_LIBERAR: 'FALTA_LIBERAR',
 };
 
@@ -248,6 +249,25 @@ function problemaAlDesreferenciar(estado, valor, recorrido, uso) {
     );
   }
   return null;
+}
+
+/**
+ * Dónde está, en pantalla, el puntero que nombra una expresión: un lugar con nombre
+ * ({ variable: 'aux' }) o un campo de un nodo ({ nodo: 'n2', campo: 'next' }).
+ * Sirve para resaltar el elemento con problema. Devuelve null si no se puede ubicar.
+ */
+export function ubicarExpresion(estado, texto) {
+  let expr;
+  try {
+    expr = parsearExpresion(texto);
+  } catch {
+    return null;
+  }
+  if (expr.nulo || !(expr.base in estado.punteros)) return null;
+  if (expr.campos.length === 0) return { variable: expr.base };
+  const dueño = evaluarParseada(estado, { nulo: false, base: expr.base, campos: expr.campos.slice(0, -1) });
+  if (!dueño.ok || !esNodo(dueño.valor)) return null;
+  return { nodo: dueño.valor, campo: expr.campos[expr.campos.length - 1] };
 }
 
 // ---------------------------------------------------------------------------
@@ -500,13 +520,14 @@ export function liberar(estado, exprTexto) {
 /**
  * Compara el estado con el objetivo de un nivel.
  * @param {object} objetivo
- * @param {number[]} objetivo.lista datos que debe tener la lista desde list->head, en orden
+ * @param {number[]} [objetivo.lista] datos que debe tener la lista desde list->head, en orden
+ *   (si no se indica, solo se revisa que la memoria esté sana: práctica libre)
  * @param {boolean} [objetivo.sinFugas=true] exige que todo nodo fuera de la lista esté liberado
  * @param {number|null} [objetivo.current] si se indica, posición a la que debe apuntar list->current (null: NULL)
  * @returns {{cumple: boolean, problemas: {tipo: string, mensaje: string, nodos?: string[]}[]}}
  *
- * Si la lista está bien armada desde head, revisa además list->tail, los prev (en lista doble)
- * y list->current.
+ * Si la lista está bien armada desde head, revisa además que ningún data tenga basura,
+ * list->tail, los prev (en lista doble) y list->current.
  */
 export function compararConObjetivo(estado, { lista, sinFugas = true, current } = {}) {
   const problemas = [];
@@ -534,7 +555,7 @@ export function compararConObjetivo(estado, { lista, sinFugas = true, current } 
       nodos: [ultimo],
       mensaje: `La lista no termina en NULL: el next de ${nombreNodo(estado, ultimo)} ${destino}.`,
     });
-  } else if (!mismosDatos(recorrido.datos, lista)) {
+  } else if (lista !== undefined && !mismosDatos(recorrido.datos, lista)) {
     problemas.push({
       tipo: PROBLEMAS.LISTA_DISTINTA,
       mensaje: `La lista quedó ${formatoLista(recorrido.datos)}, pero el objetivo es ${formatoLista(lista)}.`,
@@ -570,9 +591,17 @@ export function compararConObjetivo(estado, { lista, sinFugas = true, current } 
   return { cumple: problemas.length === 0, problemas };
 }
 
-/** tail, prev y current de una lista que ya está bien armada desde head. */
+/** data, tail, prev y current de una lista que ya está bien armada desde head. */
 function problemasDeEnlaces(estado, ids, current) {
   const problemas = [];
+  ids.forEach((id, i) => {
+    if (estado.nodos[id].data !== BASURA) return;
+    problemas.push({
+      tipo: PROBLEMAS.DATA_BASURA,
+      nodos: [id],
+      mensaje: `El data del nodo en la posición ${i + 1} de la lista tiene basura (?): asígnale un valor.`,
+    });
+  });
   const esperado = (valor) => (valor === null ? 'NULL' : nombreNodo(estado, valor));
 
   const tail = estado.punteros[campoList('tail')];

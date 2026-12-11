@@ -60,6 +60,7 @@ DataArcade muestra el código C equivalente, pero no lo ejecuta: simula la memor
 Al presionar **Comprobar**, además de los datos de la lista, se revisa que:
 
 - la lista termine en `NULL` (no en un puntero `?` ni en un ciclo);
+- ningún nodo de la lista tenga `data` con basura (`?`);
 - `list->tail` apunte al último nodo (y `list->head` al primero);
 - en lista doble, cada `prev` apunte al nodo anterior y el `prev` del primero sea `NULL`;
 - no queden fugas: todo nodo que salió de la lista fue liberado con `free`.

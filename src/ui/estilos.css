@@ -7,6 +7,7 @@
   --acento: #ffd166;
   --acento-2: #06d6a0;
   --marca-basura: #ffb347;
+  --error: #ff6b81;
   --radio: 14px;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: var(--texto);
@@ -116,3 +117,70 @@ a:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+/* Botones comunes a los minijuegos */
+.boton {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  border: 2px solid #4a518c;
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-weight: 600;
+  cursor: pointer;
+}
+.boton:hover:not(:disabled) { border-color: var(--acento); }
+.boton:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
+.boton:disabled { opacity: 0.4; cursor: not-allowed; }
+.boton-sutil { font-family: inherit; font-weight: 400; background: transparent; }
+a.boton { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+
+/* Texto solo para lectores de pantalla */
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Retroalimentación común a los minijuegos (ui/componentes/mensaje.js) */
+.mensaje:empty { display: none; }
+.mensaje { margin-bottom: 10px; padding: 10px 14px; border-radius: 12px; }
+.mensaje p { margin: 0; }
+.mensaje p + p { margin-top: 4px; }
+.mensaje-ok { background: rgba(6, 214, 160, 0.12); color: #a6f4dc; }
+.mensaje-aviso { background: rgba(255, 209, 102, 0.14); color: var(--acento); }
+.mensaje-info { background: rgba(184, 188, 224, 0.12); color: var(--texto); border-left: 4px solid var(--texto-suave); }
+.mensaje-error { background: rgba(255, 107, 129, 0.16); color: #ffc2cc; }
+.mensaje code { font-weight: 600; }
+
+.mensaje-titulo,
+.mensaje-titulo-suave { display: flex; gap: 8px; align-items: baseline; }
+.mensaje-titulo { font-weight: 700; font-size: 1.05rem; }
+.mensaje-icono {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 1.4em;
+  height: 1.4em;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  font: 800 0.8rem system-ui, sans-serif;
+}
+.mensaje-lista { margin: 6px 0 0; padding-left: 1.4em; }
+.mensaje-lista li + li { margin-top: 4px; }
+.mensaje-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.mensaje-exito {
+  background: linear-gradient(135deg, rgba(255, 209, 102, 0.22), rgba(6, 214, 160, 0.16));
+  border: 2px solid var(--acento);
+  color: var(--texto);
+}
+.mensaje-exito .mensaje-titulo { color: var(--acento); font-size: 1.15rem; }
+.mensaje-exito code { color: var(--acento); }
+.boton-accion { background: var(--acento); border-color: var(--acento); color: #1b1f3b; font-family: inherit; }
+.boton-accion:hover { border-color: var(--texto); }

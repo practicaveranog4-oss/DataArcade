@@ -3,6 +3,11 @@
 // [data | next] (lista simple); variables locales `Node *`; flechas; panel de código C con
 // Deshacer y área de memoria perdida o liberada. Un puntero o dato sin inicializar se ve como `?`.
 //
+// Retroalimentación (MVP-05): los errores graves se avisan al momento y la acción no se aplica;
+// Comprobar revisa la memoria; el elemento con problema se resalta en el tablero.
+// Operaciones del TDA (MVP-11): al completar a mano un pushFront, pushCurrent, popCurrent...
+// se felicita al estudiante y se ofrece programarlo en IDE C.
+//
 // Interacción "toque-toque":
 //   1. Toca un puntero: un campo de list, una variable local o el next/prev de un nodo.
 //   2. Toca su destino: un nodo, NULL o malloc (nodo nuevo).
@@ -22,15 +27,24 @@ import {
   nombrar,
   SIN_CAMBIO,
 } from '../../core/accionesLista.js';
-import { BASURA, CAMPOS_LIST, LUGARES_LIST, campoList } from '../../core/listaEnlazada.js';
+import {
+  BASURA,
+  CAMPOS_LIST,
+  LUGARES_LIST,
+  PROBLEMAS,
+  campoList,
+  compararConObjetivo,
+  recorrerLista,
+  ubicarExpresion,
+} from '../../core/listaEnlazada.js';
+import { detectarEnPasos } from '../../core/operacionesTDA.js';
+import { enlaceLab } from '../../core/ideC.js';
+import { htmlMensaje, esc } from '../componentes/mensaje.js';
 import { hrefDe, RUTAS } from '../../core/rutas.js';
 import { dibujarFlechas } from './flechas.js';
 import './listas.css';
 
 const CONFIGURACION_LIBRE = { locales: ['nuevo', 'aux'], lista: [3, 5, 7], doble: true };
-
-const esc = (texto) =>
-  String(texto).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 const textoDato = (nodo) => (nodo.data === null || nodo.data === BASURA ? '?' : String(nodo.data));
 
@@ -50,6 +64,56 @@ function contenidoPuntero(valor) {
 
 const clasePuntero = (valor) => (valor === null ? ' es-null' : valor === BASURA ? ' es-basura' : '');
 
+const SIN_RESALTAR = { nodos: [], variables: [], celdas: [] };
+
+/** Une resaltados: { nodos: [id], variables: ['aux'], celdas: ['n2:next'] }. */
+function resaltar(...partes) {
+  const r = { nodos: [], variables: [], celdas: [] };
+  for (const p of partes) {
+    if (!p) continue;
+    if (p.variable) r.variables.push(p.variable);
+    else if (p.nodo && p.campo) r.celdas.push(`${p.nodo}:${p.campo}`);
+    else if (p.nodo) r.nodos.push(p.nodo);
+  }
+  return r;
+}
+
+/** Elemento a resaltar por cada problema de Comprobar. */
+function ubicarProblema(problema) {
+  const nodo = problema.nodos?.[0];
+  switch (problema.tipo) {
+    case PROBLEMAS.TAIL_INCORRECTO:
+      return { variable: campoList('tail') };
+    case PROBLEMAS.CURRENT_INCORRECTO:
+      return { variable: campoList('current') };
+    case PROBLEMAS.PREV_INCORRECTO:
+      return { nodo, campo: 'prev' };
+    case PROBLEMAS.LISTA_CON_BASURA:
+    case PROBLEMAS.LISTA_CIRCULAR:
+      return nodo ? { nodo, campo: 'next' } : null;
+    default:
+      return nodo ? { nodo } : null;
+  }
+}
+
+const capitalizar = (texto) => texto.charAt(0).toUpperCase() + texto.slice(1);
+
+/** Mensaje de felicitación por una operación del Lab 2, con el botón hacia IDE C. */
+function mensajeFelicitacion(op) {
+  const textos = [
+    `${esc(capitalizar(op.descripcion))}, sin fugas de memoria y con <code>head</code>, <code>tail</code> y <code>current</code> como los deja el Lab 2.`,
+    `En IDE C se programa en el <b>paso ${op.paso} del ${esc(op.lab.titulo)}</b> (${esc(op.lab.tema)}): <code>${esc(op.firma)}</code>.`,
+  ];
+  if (op.nota) textos.push(esc(op.nota));
+  if (!op.doble) textos.push('Ojo: en el Lab 2 la lista es doble, así que en C también tendrás que enlazar <code>prev</code>.');
+  return {
+    tipo: 'exito',
+    titulo: `¡Felicidades, acabas de implementar un <code>${esc(op.id)}</code>!`,
+    textos,
+    acciones: [{ texto: 'Prográmalo en IDE C', href: enlaceLab(op.lab), externo: true }],
+  };
+}
+
 /**
  * Monta el minijuego en `raiz`. Devuelve una función para desmontarlo (al cambiar de pantalla).
  * @param {object} opciones
@@ -64,7 +128,8 @@ export function montarListas(
   let sesion = crearSesion(configuracion);
   // modo: null | { tipo: 'puntero', fuente } | { tipo: 'free' } | { tipo: 'dato', nodo }
   let modo = null;
-  let mensaje = null; // { tipo: 'ok' | 'aviso' | 'error' | 'info', textos: [] }
+  let mensaje = null; // ver htmlMensaje: { tipo, titulo?, textos, lista?, acciones? }
+  let resaltado = SIN_RESALTAR; // elementos con problema que se marcan en el tablero
 
   raiz.innerHTML = `
     <a class="volver" href="${hrefDe(RUTAS.inicio)}">← Volver al menú</a>
@@ -103,6 +168,7 @@ export function montarListas(
         <h2 id="titulo-codigo">Código C</h2>
         <ol class="lineas-codigo"></ol>
         <div class="panel-codigo-botones">
+          <button type="button" class="boton boton-comprobar" data-accion="comprobar" data-foco="comprobar">Comprobar</button>
           <button type="button" class="boton" data-accion="deshacer" data-foco="deshacer">Deshacer</button>
           <button type="button" class="boton boton-sutil" data-accion="reiniciar" data-foco="reiniciar">Reiniciar</button>
         </div>
@@ -130,7 +196,8 @@ export function montarListas(
     const nodo = estado.nodos[id];
     const valor = nodo[campo];
     const seleccionada = esSeleccion({ nodo: id, campo }) ? ' seleccionada' : '';
-    return `<button type="button" class="celda celda-${campo}${clasePuntero(valor)}${seleccionada}" data-accion="${campo}" data-nodo="${id}"
+    const problema = resaltado.celdas.includes(`${id}:${campo}`) ? ' con-problema' : '';
+    return `<button type="button" class="celda celda-${campo}${clasePuntero(valor)}${seleccionada}${problema}" data-accion="${campo}" data-nodo="${id}"
         data-foco="${campo}-${id}" aria-label="Puntero ${campo} del nodo ${esc(textoDato(nodo))}, ${valor === BASURA ? 'tiene' : 'apunta a'} ${esc(destinoLegible(estado, valor))}">
         ${contenidoPuntero(valor)}
       </button>`;
@@ -139,7 +206,8 @@ export function montarListas(
   function htmlNodo(estado, id, extra = '') {
     const nodo = estado.nodos[id];
     const datoTexto = textoDato(nodo);
-    const clases = ['nodo', estado.doble ? 'doble' : 'simple', extra].filter(Boolean).join(' ');
+    const problema = resaltado.nodos.includes(id) ? 'con-problema' : '';
+    const clases = ['nodo', estado.doble ? 'doble' : 'simple', extra, problema].filter(Boolean).join(' ');
     const etiqueta = extra ? `<span class="nodo-etiqueta">${extra}</span>` : '';
     const basuraDato = nodo.data === BASURA ? ' es-basura' : '';
     return `
@@ -166,9 +234,10 @@ export function montarListas(
   function htmlPuntero(estado, lugar, etiquetaVisible, clasesExtra) {
     const valor = estado.punteros[lugar];
     const seleccionada = esSeleccion({ variable: lugar }) ? ' seleccionado' : '';
+    const problema = resaltado.variables.includes(lugar) ? ' con-problema' : '';
     const valorVisible =
       valor === null ? '<span class="variable-valor">= NULL</span>' : valor === BASURA ? '<span class="variable-valor marca-basura">= ?</span>' : '';
-    return `<button type="button" class="variable ${clasesExtra}${clasePuntero(valor)}${seleccionada}"
+    return `<button type="button" class="variable ${clasesExtra}${clasePuntero(valor)}${seleccionada}${problema}"
         data-variable="${esc(lugar)}" data-accion="variable" data-foco="var-${esc(lugar)}"
         aria-label="${esc(lugar)}, ${valor === BASURA ? 'tiene' : 'apunta a'} ${esc(destinoLegible(estado, valor))}">
         <span class="variable-nombre">${esc(etiquetaVisible)}</span>${valorVisible}
@@ -271,7 +340,7 @@ export function montarListas(
       return;
     }
     caja.className = `mensaje mensaje-${mensaje.tipo}`;
-    caja.innerHTML = mensaje.textos.map((t) => `<p>${t}</p>`).join('');
+    caja.innerHTML = htmlMensaje(mensaje);
   }
 
   function dibujarCodigo() {
@@ -315,21 +384,64 @@ export function montarListas(
 
   function aplicar(resultado) {
     modo = null;
+    resaltado = SIN_RESALTAR;
     if (resultado.ok) {
       sesion = registrar(sesion, resultado);
-      mensaje = resultado.avisos.length
-        ? { tipo: 'aviso', textos: [`<code>${esc(resultado.linea)}</code>`, ...resultado.avisos.map((a) => esc(a.mensaje))] }
-        : { tipo: 'ok', textos: [`<code>${esc(resultado.linea)}</code>`] };
+      const linea = `<code>${esc(resultado.linea)}</code>`;
+      const operacion = detectarEnPasos(sesion.pasos);
+      if (operacion) {
+        mensaje = mensajeFelicitacion(operacion);
+      } else if (resultado.avisos.length) {
+        mensaje = { tipo: 'aviso', textos: [linea, ...resultado.avisos.map((a) => esc(a.mensaje))] };
+        resaltado = resaltar(...resultado.avisos.flatMap((a) => (a.nodos ?? []).map((nodo) => ({ nodo }))));
+      } else {
+        mensaje = { tipo: 'ok', textos: [linea] };
+      }
     } else if (resultado.error.tipo === SIN_CAMBIO) {
       mensaje = { tipo: 'info', textos: [esc(resultado.error.mensaje)] };
     } else {
-      mensaje = { tipo: 'error', textos: [esc(resultado.error.mensaje)] };
+      const { error } = resultado;
+      const estado = estadoActual(sesion);
+      mensaje = { tipo: 'error', titulo: 'No se aplicó la acción', textos: [esc(error.mensaje)] };
+      resaltado = resaltar(error.expresion ? ubicarExpresion(estado, error.expresion) : null, error.nodo ? { nodo: error.nodo } : null);
     }
     dibujar();
   }
 
+  /** Revisa la memoria (en práctica libre no hay una lista objetivo). */
+  function comprobar() {
+    modo = null;
+    const estado = estadoActual(sesion);
+    const { cumple, problemas } = compararConObjetivo(estado);
+    if (cumple) {
+      const { datos } = recorrerLista(estado);
+      const lista = datos.length ? `${datos.join(' → ')} → NULL` : 'vacía';
+      const prev = estado.doble ? ', los <code>prev</code> están bien' : '';
+      mensaje = {
+        tipo: 'ok',
+        titulo: 'Todo en orden',
+        textos: [
+          `La lista es <code>${esc(lista)}</code>: <code>list->tail</code> apunta al último nodo${prev}, ningún <code>data</code> tiene basura y no hay fugas de memoria.`,
+        ],
+      };
+      resaltado = SIN_RESALTAR;
+    } else {
+      mensaje = {
+        tipo: 'error',
+        titulo: problemas.length === 1 ? 'Hay 1 problema' : `Hay ${problemas.length} problemas`,
+        lista: problemas.map((p) => esc(p.mensaje)),
+      };
+      resaltado = resaltar(...problemas.map(ubicarProblema));
+    }
+    dibujar();
+    // En el celular el botón queda bajo el tablero y el mensaje arriba: llevar la vista al mensaje.
+    const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    $('.mensaje').scrollIntoView({ block: 'nearest', behavior: quieto ? 'auto' : 'smooth' });
+  }
+
   function seleccionarFuente(fuente) {
     modo = esSeleccion(fuente) ? null : { tipo: 'puntero', fuente };
+    resaltado = SIN_RESALTAR;
     mensaje = null;
     dibujar();
   }
@@ -339,6 +451,7 @@ export function montarListas(
     configuracion = { ...configuracion, doble };
     sesion = crearSesion(configuracion);
     modo = null;
+    resaltado = SIN_RESALTAR;
     mensaje = {
       tipo: 'info',
       textos: [doble ? 'Lista doble: cada nodo es [prev | data | next].' : 'Lista simple: cada nodo es [data | next], sin prev.'],
@@ -365,6 +478,7 @@ export function montarListas(
         if (modo?.tipo === 'free') return aplicar(liberarObjetivo(estado, { nodo: boton.dataset.nodo }));
         modo = { tipo: 'dato', nodo: boton.dataset.nodo };
         mensaje = null;
+        resaltado = SIN_RESALTAR;
         return dibujar();
       case 'null':
         return modo?.tipo === 'puntero' && aplicar(reasignar(estado, modo.fuente, { nulo: true }));
@@ -376,17 +490,21 @@ export function montarListas(
         return dibujar();
       case 'tipo':
         return cambiarTipo(boton.dataset.doble === 'true');
+      case 'comprobar':
+        return comprobar();
       case 'cancelar':
         modo = null;
         return dibujar();
       case 'deshacer':
         sesion = deshacer(sesion);
         modo = null;
+        resaltado = SIN_RESALTAR;
         mensaje = { tipo: 'ok', textos: ['Se deshizo la última acción.'] };
         return dibujar();
       case 'reiniciar':
         sesion = reiniciar(sesion);
         modo = null;
+        resaltado = SIN_RESALTAR;
         mensaje = { tipo: 'ok', textos: ['La lista volvió a su estado inicial.'] };
         return dibujar();
       default:

@@ -16,6 +16,7 @@ import {
   expresionHacia,
   compararConObjetivo,
   describirValor,
+  ubicarExpresion,
   ERRORES,
   AVISOS,
   PROBLEMAS,
@@ -471,5 +472,52 @@ describe('soluciones de los niveles de MVP-06 (lista doble, como el Lab 2)', () 
     ]);
     expect(compararConObjetivo(estado, { lista: [3, 7], current: 1 }).cumple).toBe(true);
     expect(nodosPerdidos(estado)).toEqual([]);
+  });
+});
+
+describe('ubicarExpresion', () => {
+  it('ubica variables, campos de list y campos de nodos', () => {
+    const e = crearEstado({ lista: [3, 5] });
+    expect(ubicarExpresion(e, 'aux')).toEqual({ variable: 'aux' });
+    expect(ubicarExpresion(e, 'list->tail')).toEqual({ variable: 'list->tail' });
+    expect(ubicarExpresion(e, 'list->head->next')).toEqual({ nodo: 'n1', campo: 'next' });
+    expect(ubicarExpresion(e, 'list->tail->prev')).toEqual({ nodo: 'n2', campo: 'prev' });
+  });
+
+  it('devuelve null si no se puede ubicar', () => {
+    const e = crearEstado({ lista: [3] });
+    expect(ubicarExpresion(e, 'NULL')).toBeNull();
+    expect(ubicarExpresion(e, 'x->next')).toBeNull();
+    expect(ubicarExpresion(e, 'aux->next')).toBeNull();
+    expect(ubicarExpresion(e, 'no válida')).toBeNull();
+  });
+
+  it('los errores del modelo traen la expresión con problema', () => {
+    const { estado } = aplicar(crearEstado({ lista: [3] }), [[crearNodo, 'nuevo']]);
+    const r = asignar(estado, 'aux', 'nuevo->next');
+    expect(ubicarExpresion(estado, r.error.expresion)).toEqual({ nodo: estado.punteros.nuevo, campo: 'next' });
+  });
+});
+
+describe('compararConObjetivo sin lista (práctica libre)', () => {
+  it('reporta un data con basura dentro de la lista', () => {
+    const { estado } = aplicar(crearEstado({ lista: [5] }), [
+      [crearNodo, 'nuevo'],
+      [asignarNext, 'nuevo', 'list->head'],
+      [asignarPrev, 'nuevo', 'NULL'],
+      [asignarPrev, 'list->head', 'nuevo'],
+      [asignarCampoList, 'head', 'nuevo'],
+    ]);
+    expect(compararConObjetivo(estado).problemas.map((p) => p.mensaje)).toEqual([
+      'El data del nodo en la posición 1 de la lista tiene basura (?): asígnale un valor.',
+    ]);
+  });
+
+  it('solo revisa que la memoria esté sana', () => {
+    expect(compararConObjetivo(crearEstado({ lista: [3, 5] })).cumple).toBe(true);
+    const { estado } = aplicar(crearEstado({ lista: [3, 5] }), [[crearNodo, 'nuevo']]);
+    expect(tipos(compararConObjetivo(estado))).toEqual([PROBLEMAS.FALTA_LIBERAR]);
+    const { estado: sinTail } = aplicar(crearEstado({ lista: [3, 5] }), [[asignarCampoList, 'tail', 'NULL']]);
+    expect(tipos(compararConObjetivo(sinTail))).toEqual([PROBLEMAS.TAIL_INCORRECTO]);
   });
 });

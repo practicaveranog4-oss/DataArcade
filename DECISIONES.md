@@ -134,6 +134,10 @@ Cuando se construyan los minijuegos de tablas hash y ABB, usar los nombres de es
   secuencia fija de clics, así que vale cualquier orden correcto de pasos. Solo se felicita si no
   hay fugas ni punteros `?` en la lista y si `head`, `tail`, `current` y los `prev` quedaron como
   los deja la función del curso.
+- **Comportamiento esperado:** solo se reconocen operaciones del Lab 2. Por ejemplo, eliminar un
+  nodo del medio sin usar `list->current` no se felicita, porque en el Lab 2 esa operación es
+  `popCurrent`. Con los toques el estudiante nunca sigue ni copia un puntero `?` (toca nodos
+  directamente); esos errores los bloquea el modelo por si más adelante se agrega escribir código.
 - **Botón hacia IDE C:** junto a la felicitación, un botón «Prográmalo en IDE C» abre el lab
   correspondiente en otra pestaña e indica el paso (por ejemplo, «Lab 2 · paso 6: `pushFront`»).
 - **Pendiente con IDE C:** hoy solo se puede abrir un lab (`?ej=`), no una función. Si IDE C agrega

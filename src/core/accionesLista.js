@@ -31,8 +31,7 @@ function valorFuente(estado, fuente) {
 
 function descripcionDestino(estado, idNodo) {
   if (idNodo === null) return 'NULL';
-  const dato = estado.nodos[idNodo].dato;
-  return `el nodo ${dato ?? '?'}`;
+  return `el nodo ${estado.nodos[idNodo].data}`;
 }
 
 /**
@@ -51,7 +50,7 @@ function noNombrable(estado, mensaje, idNodo) {
   return { ok: false, estado, error: { tipo: ERROR_NO_NOMBRABLE, mensaje, nodo: idNodo } };
 }
 
-/** Lado izquierdo en C de un puntero tocado: una variable o el next de un nodo. */
+/** Lado izquierdo en C de un puntero tocado: un campo de list, una variable o el next/prev de un nodo. */
 function expresionFuente(estado, fuente) {
   if (fuente.variable) return { ok: true, texto: fuente.variable };
   const dueño = nombrar(estado, fuente.nodo);
@@ -67,7 +66,7 @@ function expresionFuente(estado, fuente) {
 
 /**
  * Reasigna un puntero.
- * @param fuente  { variable: 'aux' } o { nodo: 'n2', campo: 'next' }
+ * @param fuente  { variable: 'aux' | 'list->head' } o { nodo: 'n2', campo: 'next' | 'prev' }
  * @param destino { nodo: 'n3' } | { nulo: true } | { malloc: true }
  */
 export function reasignar(estado, fuente, destino) {
@@ -99,13 +98,13 @@ export function reasignar(estado, fuente, destino) {
   return asignar(estado, izquierda.texto, derecha);
 }
 
-/** Cambia el dato de un nodo: `expr->dato = valor;` */
+/** Cambia el dato de un nodo: `expr->data = valor;` */
 export function cambiarDato(estado, idNodo, valor) {
   const expresion = nombrar(estado, idNodo);
   if (!expresion) return noNombrable(estado, 'Ese nodo está perdido: ya no se puede modificar.', idNodo);
   const nodo = estado.nodos[idNodo];
-  if (!nodo.liberado && nodo.dato === valor) {
-    return sinCambio(estado, `${expresion}->dato ya vale ${valor}: no se agregó nada al código.`);
+  if (!nodo.liberado && nodo.data === valor) {
+    return sinCambio(estado, `${expresion}->data ya vale ${valor}: no se agregó nada al código.`);
   }
   return asignarDato(estado, expresion, valor);
 }
@@ -126,7 +125,7 @@ export function liberarObjetivo(estado, objetivo) {
 
 /**
  * Agrupa los nodos para dibujarlos:
- * - lista: en orden desde head siguiendo next
+ * - lista: en orden desde list->head siguiendo next
  * - fuera: alcanzables desde alguna variable pero fuera de la lista (p. ej. el nodo recién creado)
  * - perdidos: sin liberar y sin ningún puntero que llegue (fugas)
  * - liberados: ya pasaron por free

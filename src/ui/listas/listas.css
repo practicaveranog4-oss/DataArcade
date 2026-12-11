@@ -2,7 +2,13 @@
 .pantalla-ancha { max-width: 1200px; }
 
 .listas-cabecera h1 { margin: 16px 0 4px; font-size: clamp(1.6rem, 5vw, 2.2rem); }
-.listas-intro { color: var(--texto-suave); margin: 0 0 16px; max-width: 70ch; }
+.listas-intro { color: var(--texto-suave); margin: 0 0 12px; max-width: 70ch; }
+.listas-intro code { color: var(--marca-basura); font-weight: 700; }
+
+/* Selector lista doble / simple (práctica libre) */
+.selector-tipo { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.boton-tipo { font-family: inherit; }
+.boton-tipo[aria-pressed='true'] { background: var(--acento); border-color: var(--acento); color: #1b1f3b; }
 
 .listas-juego {
   display: grid;
@@ -98,7 +104,23 @@
 .capa-flechas { position: absolute; top: 0; left: 0; pointer-events: none; overflow: visible; }
 .tablero-filas { position: relative; display: flex; flex-direction: column; gap: 40px; }
 
-.fila-variables { display: flex; gap: 12px; flex-wrap: nowrap; }
+.fila-variables { display: flex; gap: 12px 20px; flex-wrap: wrap; align-items: flex-end; }
+
+/* Caja List * list con sus campos head, tail y current */
+.caja-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 10px 10px;
+  border: 2px solid #4a518c;
+  border-radius: 14px;
+  background: #1d2245;
+}
+.caja-list-nombre,
+.locales .tipo-c { font: 600 0.85rem ui-monospace, Menlo, Consolas, monospace; color: var(--texto-suave); }
+.tipo-c { color: var(--texto-suave); font-weight: 400; }
+.caja-list-campos { display: flex; gap: 8px; }
+.locales { display: flex; align-items: center; gap: 8px; padding-bottom: 2px; }
 .variable {
   display: inline-flex;
   align-items: center;
@@ -107,18 +129,22 @@
   padding: 0 14px;
   border-radius: 999px;
   border: 2px solid var(--acento-2);
-  background: rgba(6, 214, 160, 0.1);
+  background: linear-gradient(rgba(6, 214, 160, 0.1), rgba(6, 214, 160, 0.1)) #161a33;
   color: var(--texto);
   font: 600 1rem ui-monospace, Menlo, Consolas, monospace;
   cursor: pointer;
 }
-.variable-head { border-color: var(--acento); background: rgba(255, 209, 102, 0.12); }
-.variable-null { color: var(--texto-suave); font-weight: 400; }
+.campo-list { border-radius: 10px; padding: 0 10px; }
+.campo-head { border-color: var(--acento); background: linear-gradient(rgba(255, 209, 102, 0.12), rgba(255, 209, 102, 0.12)) #1d2245; }
+.campo-tail { border-color: #c792ea; background: linear-gradient(rgba(199, 146, 234, 0.12), rgba(199, 146, 234, 0.12)) #1d2245; }
+.campo-current { border-color: #7fd1ff; background: linear-gradient(rgba(127, 209, 255, 0.12), rgba(127, 209, 255, 0.12)) #1d2245; }
+.variable-valor { color: var(--texto-suave); font-weight: 400; }
+.variable.es-basura { border-style: dashed; }
 .variable:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
 
 .carril { display: flex; flex-direction: column; gap: 8px; }
-.carril-titulo { color: var(--texto-suave); font-size: 0.85rem; }
-.carril-nodos { display: flex; gap: 56px; align-items: flex-start; min-height: 60px; padding-bottom: 8px; }
+.carril-titulo { align-self: flex-start; padding: 0 6px; margin-left: -6px; border-radius: 6px; background: #161a33; color: var(--texto-suave); font-size: 0.85rem; }
+.carril-nodos { display: flex; gap: 44px; align-items: flex-start; min-height: 60px; padding-bottom: 8px; }
 .carril-vacio { color: var(--texto-suave); align-self: center; font-family: ui-monospace, Menlo, monospace; }
 .carril-memoria {
   padding: 10px 12px 6px;
@@ -126,7 +152,7 @@
   border-radius: 14px;
 }
 
-/* Nodo [dato | next] */
+/* Nodo [prev | data | next] o [data | next] */
 .nodo { position: relative; display: flex; border-radius: 10px; flex: none; }
 .celda {
   min-height: 56px;
@@ -137,21 +163,32 @@
   cursor: pointer;
 }
 .celda-dato { min-width: 60px; padding: 0 10px; border-radius: 10px 0 0 10px; }
-.celda-next {
+.nodo.doble .celda-dato { border-radius: 0; border-left-width: 1px; }
+.celda-next,
+.celda-prev {
   min-width: 52px;
-  border-left-width: 1px;
-  border-radius: 0 10px 10px 0;
   display: grid;
   place-items: center;
   font-size: 0.75rem;
   color: var(--texto-suave);
 }
+.celda-next { border-left-width: 1px; border-radius: 0 10px 10px 0; }
+.celda-prev { border-right-width: 1px; border-radius: 10px 0 0 10px; }
+
+/* Basura (?): se marca con el signo, un borde punteado y un rayado, no solo con color */
+.marca-basura { color: var(--marca-basura); font-weight: 700; font-size: 1.1rem; }
+.variable-valor.marca-basura { font-size: 1rem; }
+.celda.es-basura {
+  background-image: repeating-linear-gradient(135deg, rgba(255, 179, 71, 0.14) 0 6px, transparent 6px 12px);
+}
+.celda-next.es-basura,
+.celda-prev.es-basura { border-style: dashed; }
 .celda:hover { background: #313770; }
 .celda:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; z-index: 1; }
 .punto { width: 12px; height: 12px; border-radius: 50%; background: #c9ccf2; }
 
-.nodo.seleccionado .celda-next,
-.variable.seleccionado { outline: 3px solid var(--acento); outline-offset: 2px; }
+.celda.seleccionada,
+.variable.seleccionado { outline: 3px solid var(--acento); outline-offset: 2px; z-index: 1; }
 [data-modo='puntero'] .celda-dato { border-color: var(--acento); }
 [data-modo='free'] .celda,
 [data-modo='free'] .variable { border-color: #ff6b81; }
@@ -174,12 +211,16 @@
 .flecha { fill: none; stroke-width: 2.5; }
 .flecha.next { stroke: #c9ccf2; }
 .flecha.variable { stroke: var(--acento-2); stroke-dasharray: 5 4; }
+.flecha.prev { stroke: #8fa8ff; stroke-dasharray: 2 4; stroke-linecap: round; }
 .flecha.variable.head { stroke: var(--acento); }
+.flecha.variable.tail { stroke: #c792ea; }
+.flecha.variable.current { stroke: #7fd1ff; }
 .flecha.perdida { stroke: #ff6b81; }
 .flecha.tenue { stroke: #5c6091; }
 .flecha.seleccionada { stroke: var(--acento); stroke-width: 3.5; stroke-dasharray: none; }
 .punta-next path { fill: #c9ccf2; }
 .punta-variable path { fill: var(--acento-2); }
+.punta-prev path { fill: #8fa8ff; }
 
 /* Panel de código */
 .panel-codigo {
@@ -210,9 +251,14 @@
 
 @media (max-width: 600px) {
   .tablero-contenido { padding: 14px 14px 24px; }
-  .carril-nodos { gap: 40px; }
+  .carril-nodos { gap: 36px; }
+  .fila-variables { flex-direction: column; align-items: flex-start; }
+  .caja-list { padding: 4px 8px 8px; }
+  .caja-list-campos { flex-wrap: wrap; gap: 6px; }
+  .campo-list { padding: 0 8px; font-size: 0.95rem; }
   .celda-dato { min-width: 52px; }
-  .celda-next { min-width: 46px; }
+  .celda-next,
+  .celda-prev { min-width: 44px; }
   .fila-variables { gap: 8px; }
   .variable { padding: 0 12px; }
 }

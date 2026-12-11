@@ -1,10 +1,12 @@
-// Vista del minijuego Listas enlazadas: nodos [dato | next], flechas, punteros,
-// panel de código C con Deshacer y área de memoria perdida o liberada.
+// Vista del minijuego Listas enlazadas, con la convención del Lab 2 (ver DECISIONES.md):
+// caja `List * list` con head, tail y current; nodos [prev | data | next] (lista doble) o
+// [data | next] (lista simple); variables locales `Node *`; flechas; panel de código C con
+// Deshacer y área de memoria perdida o liberada. Un puntero o dato sin inicializar se ve como `?`.
 //
 // Interacción "toque-toque":
-//   1. Toca un puntero: una variable (head, aux, nuevo) o el campo next de un nodo.
+//   1. Toca un puntero: un campo de list, una variable local o el next/prev de un nodo.
 //   2. Toca su destino: un nodo, NULL o malloc (nodo nuevo).
-// Además: tocar el dato de un nodo permite cambiarlo, y el modo free libera un nodo.
+// Además: tocar el data de un nodo permite cambiarlo, y el modo free libera un nodo.
 import {
   crearSesion,
   estadoActual,
@@ -20,31 +22,63 @@ import {
   nombrar,
   SIN_CAMBIO,
 } from '../../core/accionesLista.js';
+import { BASURA, CAMPOS_LIST, LUGARES_LIST, campoList } from '../../core/listaEnlazada.js';
 import { hrefDe, RUTAS } from '../../core/rutas.js';
 import { dibujarFlechas } from './flechas.js';
 import './listas.css';
 
-const CONFIGURACION_LIBRE = { variables: ['head', 'aux', 'nuevo'], lista: [3, 5, 7] };
+const CONFIGURACION_LIBRE = { locales: ['nuevo', 'aux'], lista: [3, 5, 7], doble: true };
 
 const esc = (texto) =>
   String(texto).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-const textoDato = (nodo) => (nodo.dato === null ? '?' : String(nodo.dato));
+const textoDato = (nodo) => (nodo.data === null || nodo.data === BASURA ? '?' : String(nodo.data));
+
+/** Texto corto de a dónde apunta un puntero, para lectores de pantalla. */
+function destinoLegible(estado, valor) {
+  if (valor === null) return 'NULL';
+  if (valor === BASURA) return 'basura, sin inicializar';
+  return `el nodo ${textoDato(estado.nodos[valor])}`;
+}
+
+/** Contenido visible de una celda o etiqueta puntero: NULL, ? o un punto (la flecha sale de ahí). */
+function contenidoPuntero(valor) {
+  if (valor === null) return '<span>NULL</span>';
+  if (valor === BASURA) return '<span class="marca-basura">?</span>';
+  return '<span class="punto" aria-hidden="true"></span>';
+}
+
+const clasePuntero = (valor) => (valor === null ? ' es-null' : valor === BASURA ? ' es-basura' : '');
 
 /**
  * Monta el minijuego en `raiz`. Devuelve una función para desmontarlo (al cambiar de pantalla).
+ * @param {object} opciones
+ * @param {string} [opciones.titulo]
+ * @param {object} [opciones.configuracion] estado inicial (ver crearEstado)
+ * @param {boolean} [opciones.selectorTipo] muestra el selector lista doble / simple (práctica libre)
  */
-export function montarListas(raiz, { titulo = 'Listas enlazadas', configuracion = CONFIGURACION_LIBRE } = {}) {
+export function montarListas(
+  raiz,
+  { titulo = 'Listas enlazadas', configuracion = CONFIGURACION_LIBRE, selectorTipo = true } = {},
+) {
   let sesion = crearSesion(configuracion);
   // modo: null | { tipo: 'puntero', fuente } | { tipo: 'free' } | { tipo: 'dato', nodo }
   let modo = null;
-  let mensaje = null; // { tipo: 'ok' | 'aviso' | 'error', textos: [] }
+  let mensaje = null; // { tipo: 'ok' | 'aviso' | 'error' | 'info', textos: [] }
 
   raiz.innerHTML = `
     <a class="volver" href="${hrefDe(RUTAS.inicio)}">← Volver al menú</a>
     <div class="listas-cabecera">
       <h1>${esc(titulo)}</h1>
-      <p class="listas-intro">Práctica libre: reasigna punteros tocando primero el puntero y luego su destino. Cada acción escribe su línea de C.</p>
+      <p class="listas-intro">Práctica libre: reasigna punteros tocando primero el puntero y luego su destino. Cada acción escribe su línea de C. Los punteros sin inicializar tienen basura (<code>?</code>): asígnalos antes de usarlos.</p>
+      ${
+        selectorTipo
+          ? `<div class="selector-tipo" role="group" aria-label="Tipo de lista">
+              <button type="button" class="boton boton-tipo" data-accion="tipo" data-doble="true" data-foco="tipo-doble">Lista doble</button>
+              <button type="button" class="boton boton-tipo" data-accion="tipo" data-doble="false" data-foco="tipo-simple">Lista simple</button>
+            </div>`
+          : ''
+      }
     </div>
     <div class="listas-juego">
       <div class="listas-principal">
@@ -83,59 +117,86 @@ export function montarListas(raiz, { titulo = 'Listas enlazadas', configuracion 
   // Dibujo
   // -------------------------------------------------------------------------
 
+  const fuenteSeleccionada = () => (modo?.tipo === 'puntero' ? modo.fuente : null);
+
+  function esSeleccion(fuente) {
+    const s = fuenteSeleccionada();
+    if (!s) return false;
+    if (fuente.variable) return s.variable === fuente.variable;
+    return s.nodo === fuente.nodo && (s.campo ?? 'next') === (fuente.campo ?? 'next');
+  }
+
+  function htmlCeldaPuntero(estado, id, campo) {
+    const nodo = estado.nodos[id];
+    const valor = nodo[campo];
+    const seleccionada = esSeleccion({ nodo: id, campo }) ? ' seleccionada' : '';
+    return `<button type="button" class="celda celda-${campo}${clasePuntero(valor)}${seleccionada}" data-accion="${campo}" data-nodo="${id}"
+        data-foco="${campo}-${id}" aria-label="Puntero ${campo} del nodo ${esc(textoDato(nodo))}, ${valor === BASURA ? 'tiene' : 'apunta a'} ${esc(destinoLegible(estado, valor))}">
+        ${contenidoPuntero(valor)}
+      </button>`;
+  }
+
   function htmlNodo(estado, id, extra = '') {
     const nodo = estado.nodos[id];
-    const seleccionado = modo?.tipo === 'puntero' && modo.fuente.nodo === id;
     const datoTexto = textoDato(nodo);
-    const nextTexto = nodo.next === null ? 'NULL' : '';
-    const destinoNext = nodo.next === null ? 'NULL' : `el nodo ${textoDato(estado.nodos[nodo.next])}`;
-    const clases = ['nodo', extra, seleccionado ? 'seleccionado' : ''].filter(Boolean).join(' ');
-    const etiqueta =
-      extra === 'perdido'
-        ? '<span class="nodo-etiqueta">perdido</span>'
-        : extra === 'liberado'
-          ? '<span class="nodo-etiqueta">liberado</span>'
-          : '';
+    const clases = ['nodo', estado.doble ? 'doble' : 'simple', extra].filter(Boolean).join(' ');
+    const etiqueta = extra ? `<span class="nodo-etiqueta">${extra}</span>` : '';
+    const basuraDato = nodo.data === BASURA ? ' es-basura' : '';
     return `
       <div class="${clases}" data-nodo="${id}">
-        <button type="button" class="celda celda-dato" data-accion="nodo" data-nodo="${id}" data-foco="dato-${id}"
-          aria-label="Nodo con dato ${esc(datoTexto)}${extra ? ` (${extra})` : ''}">${esc(datoTexto)}</button>
-        <button type="button" class="celda celda-next${nodo.next === null ? ' es-null' : ''}" data-accion="next" data-nodo="${id}"
-          data-foco="next-${id}" aria-label="Puntero next del nodo ${esc(datoTexto)}, apunta a ${esc(destinoNext)}">
-          ${nextTexto ? `<span>${nextTexto}</span>` : '<span class="punto" aria-hidden="true"></span>'}
-        </button>
+        ${estado.doble ? htmlCeldaPuntero(estado, id, 'prev') : ''}
+        <button type="button" class="celda celda-dato${basuraDato}" data-accion="nodo" data-nodo="${id}" data-foco="dato-${id}"
+          aria-label="Nodo con data ${nodo.data === BASURA ? 'basura, sin inicializar' : esc(datoTexto)}${extra ? ` (${extra})` : ''}">${
+            nodo.data === BASURA ? '<span class="marca-basura">?</span>' : esc(datoTexto)
+          }</button>
+        ${htmlCeldaPuntero(estado, id, 'next')}
         ${etiqueta}
       </div>`;
   }
 
-  function htmlCarril(titulo, clase, contenidoHtml) {
+  function htmlCarril(tituloCarril, clase, contenidoHtml) {
     return `
       <div class="carril ${clase}">
-        <span class="carril-titulo">${titulo}</span>
+        <span class="carril-titulo">${tituloCarril}</span>
         <div class="carril-nodos">${contenidoHtml}</div>
       </div>`;
   }
 
+  /** Botón de un puntero con nombre: un campo de list o una variable local. */
+  function htmlPuntero(estado, lugar, etiquetaVisible, clasesExtra) {
+    const valor = estado.punteros[lugar];
+    const seleccionada = esSeleccion({ variable: lugar }) ? ' seleccionado' : '';
+    const valorVisible =
+      valor === null ? '<span class="variable-valor">= NULL</span>' : valor === BASURA ? '<span class="variable-valor marca-basura">= ?</span>' : '';
+    return `<button type="button" class="variable ${clasesExtra}${clasePuntero(valor)}${seleccionada}"
+        data-variable="${esc(lugar)}" data-accion="variable" data-foco="var-${esc(lugar)}"
+        aria-label="${esc(lugar)}, ${valor === BASURA ? 'tiene' : 'apunta a'} ${esc(destinoLegible(estado, valor))}">
+        <span class="variable-nombre">${esc(etiquetaVisible)}</span>${valorVisible}
+      </button>`;
+  }
+
   function dibujarTablero(estado) {
     const grupos = clasificarNodos(estado);
-    const variables = Object.keys(estado.punteros)
-      .map((nombre) => {
-        const valor = estado.punteros[nombre];
-        const seleccionada = modo?.tipo === 'puntero' && modo.fuente.variable === nombre;
-        const destino = valor === null ? 'NULL' : `el nodo ${textoDato(estado.nodos[valor])}`;
-        return `<button type="button" class="variable${nombre === 'head' ? ' variable-head' : ''}${seleccionada ? ' seleccionado' : ''}"
-            data-variable="${esc(nombre)}" data-accion="variable" data-foco="var-${esc(nombre)}"
-            aria-label="Variable ${esc(nombre)}, apunta a ${esc(destino)}">
-            <span class="variable-nombre">${esc(nombre)}</span>${valor === null ? '<span class="variable-null">= NULL</span>' : ''}
-          </button>`;
-      })
+    const camposList = CAMPOS_LIST.map((campo) =>
+      htmlPuntero(estado, campoList(campo), campo, `campo-list campo-${campo}`),
+    ).join('');
+    const locales = Object.keys(estado.punteros)
+      .filter((lugar) => !LUGARES_LIST.includes(lugar))
+      .map((lugar) => htmlPuntero(estado, lugar, lugar, 'variable-local'))
       .join('');
 
     const lista = grupos.lista.length
       ? grupos.lista.map((id) => htmlNodo(estado, id)).join('')
-      : '<span class="carril-vacio">head = NULL: la lista está vacía</span>';
-    let filas = `<div class="fila-variables">${variables}</div>`;
-    filas += htmlCarril('Lista (desde head)', 'carril-lista', lista);
+      : '<span class="carril-vacio">list->head = NULL: la lista está vacía</span>';
+    let filas = `
+      <div class="fila-variables">
+        <div class="caja-list" role="group" aria-label="List * list">
+          <span class="caja-list-nombre"><span class="tipo-c">List *</span> list</span>
+          <div class="caja-list-campos">${camposList}</div>
+        </div>
+        ${locales ? `<div class="locales" role="group" aria-label="Variables locales Node *"><span class="tipo-c">Node *</span>${locales}</div>` : ''}
+      </div>`;
+    filas += htmlCarril('Lista (desde list->head)', 'carril-lista', lista);
     if (grupos.fuera.length) {
       filas += htmlCarril('Fuera de la lista', 'carril-fuera', grupos.fuera.map((id) => htmlNodo(estado, id)).join(''));
     }
@@ -149,10 +210,12 @@ export function montarListas(raiz, { titulo = 'Listas enlazadas', configuracion 
   }
 
   function expresionSeleccion(estado) {
-    if (modo?.tipo !== 'puntero') return '';
-    if (modo.fuente.variable) return modo.fuente.variable;
-    const dueño = nombrar(estado, modo.fuente.nodo);
-    return dueño ? `${dueño}->next` : 'el next de un nodo perdido';
+    const fuente = fuenteSeleccionada();
+    if (!fuente) return '';
+    if (fuente.variable) return fuente.variable;
+    const campo = fuente.campo ?? 'next';
+    const dueño = nombrar(estado, fuente.nodo);
+    return dueño ? `${dueño}->${campo}` : `el ${campo} de un nodo perdido`;
   }
 
   function dibujarAyuda(estado) {
@@ -162,9 +225,10 @@ export function montarListas(raiz, { titulo = 'Listas enlazadas', configuracion 
     } else if (modo?.tipo === 'free') {
       texto = 'Modo <b>free</b>: toca la variable o el nodo que quieres liberar.';
     } else if (modo?.tipo === 'dato') {
-      texto = 'Escribe el nuevo dato del nodo.';
+      texto = 'Escribe el nuevo valor de <code>data</code>.';
     } else {
-      texto = 'Toca un <b>puntero</b> (una variable o el campo next de un nodo) para reasignarlo, o el <b>dato</b> de un nodo para cambiarlo.';
+      const campos = estado.doble ? 'next o prev' : 'next';
+      texto = `Toca un <b>puntero</b> (un campo de <code>list</code>, una variable o el ${campos} de un nodo) para reasignarlo, o el <b>data</b> de un nodo para cambiarlo.`;
     }
     $('#ayuda').innerHTML = texto;
     const conFuente = modo?.tipo === 'puntero';
@@ -173,6 +237,9 @@ export function montarListas(raiz, { titulo = 'Listas enlazadas', configuracion 
     $('[data-accion="free"]').setAttribute('aria-pressed', String(modo?.tipo === 'free'));
     $('[data-accion="cancelar"]').hidden = !modo;
     raiz.querySelector('.listas-juego').dataset.modo = modo?.tipo ?? '';
+    for (const boton of raiz.querySelectorAll('.boton-tipo')) {
+      boton.setAttribute('aria-pressed', String(boton.dataset.doble === String(estado.doble)));
+    }
   }
 
   function dibujarPanelDato(estado) {
@@ -184,12 +251,13 @@ export function montarListas(raiz, { titulo = 'Listas enlazadas', configuracion 
     }
     const nodo = estado.nodos[modo.nodo];
     const nombre = nombrar(estado, modo.nodo) ?? '?';
+    const valor = Number.isInteger(nodo.data) ? nodo.data : '';
     panel.hidden = false;
     panel.innerHTML = `
       <form class="form-dato">
-        <label for="entrada-dato"><code>${esc(nombre)}->dato =</code></label>
+        <label for="entrada-dato"><code>${esc(nombre)}->data =</code></label>
         <input id="entrada-dato" type="number" inputmode="numeric" step="1" required
-          value="${nodo.dato ?? ''}" data-foco="entrada-dato">
+          value="${valor}" data-foco="entrada-dato">
         <button type="submit" class="boton">Aceptar</button>
         <button type="button" class="boton boton-sutil" data-accion="cancelar">Cancelar</button>
       </form>`;
@@ -236,8 +304,7 @@ export function montarListas(raiz, { titulo = 'Listas enlazadas', configuracion 
   }
 
   function redibujarFlechas() {
-    const seleccion = modo?.tipo === 'puntero' ? modo.fuente : null;
-    dibujarFlechas(contenido, svg, estadoActual(sesion), seleccion);
+    dibujarFlechas(contenido, svg, estadoActual(sesion), fuenteSeleccionada());
     const tablero = $('.tablero');
     tablero.classList.toggle('desborda', tablero.scrollWidth > tablero.clientWidth + 1);
   }
@@ -262,11 +329,20 @@ export function montarListas(raiz, { titulo = 'Listas enlazadas', configuracion 
   }
 
   function seleccionarFuente(fuente) {
-    const misma =
-      modo?.tipo === 'puntero' &&
-      ((fuente.variable && modo.fuente.variable === fuente.variable) || (fuente.nodo && modo.fuente.nodo === fuente.nodo));
-    modo = misma ? null : { tipo: 'puntero', fuente };
+    modo = esSeleccion(fuente) ? null : { tipo: 'puntero', fuente };
     mensaje = null;
+    dibujar();
+  }
+
+  function cambiarTipo(doble) {
+    if (estadoActual(sesion).doble === doble) return;
+    configuracion = { ...configuracion, doble };
+    sesion = crearSesion(configuracion);
+    modo = null;
+    mensaje = {
+      tipo: 'info',
+      textos: [doble ? 'Lista doble: cada nodo es [prev | data | next].' : 'Lista simple: cada nodo es [data | next], sin prev.'],
+    };
     dibujar();
   }
 
@@ -281,8 +357,9 @@ export function montarListas(raiz, { titulo = 'Listas enlazadas', configuracion 
         if (modo?.tipo === 'free') return aplicar(liberarObjetivo(estado, { variable: boton.dataset.variable }));
         return seleccionarFuente({ variable: boton.dataset.variable });
       case 'next':
+      case 'prev':
         if (modo?.tipo === 'free') return aplicar(liberarObjetivo(estado, { nodo: boton.dataset.nodo }));
-        return seleccionarFuente({ nodo: boton.dataset.nodo, campo: 'next' });
+        return seleccionarFuente({ nodo: boton.dataset.nodo, campo: accion });
       case 'nodo':
         if (modo?.tipo === 'puntero') return aplicar(reasignar(estado, modo.fuente, { nodo: boton.dataset.nodo }));
         if (modo?.tipo === 'free') return aplicar(liberarObjetivo(estado, { nodo: boton.dataset.nodo }));
@@ -297,6 +374,8 @@ export function montarListas(raiz, { titulo = 'Listas enlazadas', configuracion 
         modo = modo?.tipo === 'free' ? null : { tipo: 'free' };
         mensaje = null;
         return dibujar();
+      case 'tipo':
+        return cambiarTipo(boton.dataset.doble === 'true');
       case 'cancelar':
         modo = null;
         return dibujar();

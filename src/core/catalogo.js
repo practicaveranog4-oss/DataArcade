@@ -9,7 +9,7 @@ export const CATEGORIAS = [
     titulo: 'Estructuras',
     descripcion: 'Cómo se guardan los datos en memoria: nodos, punteros y enlaces.',
     minijuegos: [
-      { id: 'listas', titulo: 'Listas enlazadas', descripcion: 'Conecta nodos moviendo punteros, como en C.', ruta: RUTAS.listas },
+      { id: 'listas', titulo: 'Listas enlazadas', descripcion: 'Conecta nodos moviendo punteros, como en C. Práctica libre y 3 niveles.', ruta: RUTAS.listas },
       { id: 'hash', titulo: 'Tablas hash', descripcion: 'Funciones hash y colisiones.', ruta: null },
       { id: 'abb', titulo: 'Árboles binarios de búsqueda', descripcion: 'Insertar y buscar en un ABB.', ruta: null },
       { id: 'avl', titulo: 'Árboles AVL', descripcion: 'Rotaciones para mantener el equilibrio.', ruta: null },
@@ -21,7 +21,7 @@ export const CATEGORIAS = [
     titulo: 'TDAs',
     descripcion: 'Tipos de datos abstractos: se usan solo a través de sus operaciones.',
     minijuegos: [
-      { id: 'pilas-colas', titulo: 'Pilas y colas', descripcion: 'Resuelve problemas con push, pop, encolar y desencolar.', ruta: RUTAS.pilasColas },
+      { id: 'pilas-colas', titulo: 'Pilas y colas', descripcion: 'Resuelve problemas con push, pop, enqueue y dequeue.', ruta: RUTAS.pilasColas },
       { id: 'mapas', titulo: 'Mapas', descripcion: 'Pares clave-valor.', ruta: null },
     ],
   },

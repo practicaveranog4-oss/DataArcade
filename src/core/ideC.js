@@ -2,8 +2,8 @@
 // complementaria donde el estudiante programa en C lo que manipuló en DataArcade.
 // Todo lo que depende de IDE C vive aquí, en un solo lugar (ver DECISIONES.md, sección 5).
 //
-// IDE C abre un lab con ?ej=<id>. Todavía no acepta un parámetro para abrir una función,
-// así que el enlace abre el lab y el mensaje indica el paso.
+// IDE C abre un lab con ?ej=<id> y, desde el 11-12-2026, una función del Lab 2 con
+// ?ej=lab2-lista&funcion=<nombre>. Si el nombre no existe, IDE C abre el lab normal.
 
 export const URL_IDE_C = 'https://practicaveranog4-oss.github.io/ide-c-mejorado/';
 
@@ -66,7 +66,33 @@ export const OPERACIONES = {
   },
 };
 
+/** Funciones del Lab 2 que IDE C sabe abrir directamente con &funcion=. */
+export const FUNCIONES_LAB2 = [
+  'createList',
+  'firstList',
+  'nextList',
+  'lastList',
+  'prevList',
+  'pushFront',
+  'pushCurrent',
+  'popCurrent',
+];
+
 /** URL que abre un lab de IDE C, p. ej. enlaceLab(LABS.lista) → ...?ej=lab2-lista */
 export function enlaceLab(lab) {
   return `${URL_IDE_C}?ej=${encodeURIComponent(lab.id)}`;
+}
+
+/**
+ * URL que abre una función del Lab 2, p. ej. enlaceFuncion('pushFront') →
+ * ...?ej=lab2-lista&funcion=pushFront. Si IDE C no tiene esa función, abre solo el lab.
+ */
+export function enlaceFuncion(funcion) {
+  const base = enlaceLab(LABS.lista);
+  return FUNCIONES_LAB2.includes(funcion) ? `${base}&funcion=${encodeURIComponent(funcion)}` : base;
+}
+
+/** URL del paso de IDE C donde se programa una operación de OPERACIONES (pushBack → pushCurrent...). */
+export function enlaceOperacion(op) {
+  return enlaceFuncion(op.funcion);
 }

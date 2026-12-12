@@ -10,7 +10,7 @@ import {
   liberar,
 } from './listaEnlazada.js';
 import { bienFormada, detectarOperacion, detectarEnPasos } from './operacionesTDA.js';
-import { OPERACIONES, LABS, enlaceLab, URL_IDE_C } from './ideC.js';
+import { OPERACIONES, LABS, enlaceLab, enlaceFuncion, enlaceOperacion, URL_IDE_C } from './ideC.js';
 
 /** Aplica pasos y devuelve el historial completo [{ estado }...], como una sesión. */
 function historial(config, pasos) {
@@ -249,5 +249,23 @@ describe('ideC', () => {
     expect(OPERACIONES.pushCurrent.paso).toBe(7);
     expect(OPERACIONES.popCurrent.paso).toBe(8);
     expect(OPERACIONES.popBack.funcion).toBe('popCurrent');
+  });
+
+  it('abre la función del Lab 2 con ?ej=lab2-lista&funcion=', () => {
+    const base = `${URL_IDE_C}?ej=lab2-lista`;
+    expect(enlaceFuncion('pushFront')).toBe(`${base}&funcion=pushFront`);
+    expect(enlaceFuncion('firstList')).toBe(`${base}&funcion=firstList`);
+    // Una función que IDE C no abre directamente lleva al Lab 2 normal.
+    expect(enlaceFuncion('cleanList')).toBe(base);
+  });
+
+  it('pushBack lleva a pushCurrent y popFront/popBack a popCurrent', () => {
+    const base = `${URL_IDE_C}?ej=lab2-lista&funcion=`;
+    expect(enlaceOperacion(OPERACIONES.pushFront)).toBe(`${base}pushFront`);
+    expect(enlaceOperacion(OPERACIONES.pushCurrent)).toBe(`${base}pushCurrent`);
+    expect(enlaceOperacion(OPERACIONES.pushBack)).toBe(`${base}pushCurrent`);
+    expect(enlaceOperacion(OPERACIONES.popCurrent)).toBe(`${base}popCurrent`);
+    expect(enlaceOperacion(OPERACIONES.popFront)).toBe(`${base}popCurrent`);
+    expect(enlaceOperacion(OPERACIONES.popBack)).toBe(`${base}popCurrent`);
   });
 });

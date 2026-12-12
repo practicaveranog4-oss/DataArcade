@@ -1,0 +1,381 @@
+// Vista del minijuego Pilas y colas (MVP-07). El estudiante usa la pila o la cola solo con sus
+// operaciones (push, pop, top, isEmpty / enqueue, dequeue, front, isEmpty), sin ver la
+// implementación. La pila se dibuja vertical (tope arriba) y la cola horizontal (frente a la
+// izquierda); los elementos se animan al entrar y al salir.
+// #/pilas-colas abre la Práctica libre (selector Pila / Cola, sin objetivo) y
+// #/pilas-colas?nivel=N, cada nivel. No hay enlace a IDE C: no tiene un lab de pilas ni colas
+// (DECISIONES.md, sección 4).
+import { OPERACIONES_TDA, TDA } from '../../core/pilasColas.js';
+import {
+  NIVELES_PILAS_COLAS,
+  LARGO_MAXIMO_VALOR,
+  aplicar,
+  crearPartida,
+  crearPartidaLibre,
+  normalizarValor,
+  esApertura,
+  expresionActual,
+  nivelPilasColasPorNumero,
+  siguienteNivelPilasColas,
+} from '../../core/nivelesPilasColas.js';
+import { htmlMensaje, esc } from '../componentes/mensaje.js';
+import { hrefDe, RUTAS } from '../../core/rutas.js';
+import './pilasColas.css';
+
+/** Escapa un texto y convierte `código` en <code>código</code>. */
+const conCodigo = (texto) => esc(texto).replace(/`([^`]+)`/g, '<code>$1</code>');
+
+const fmt = (v) => (typeof v === 'string' ? v : String(v));
+
+/** Texto de cada botón de operación (con el argumento implícito). */
+const ETIQUETAS = {
+  push: 'push',
+  pop: 'pop',
+  top: 'top',
+  enqueue: 'enqueue',
+  dequeue: 'dequeue',
+  front: 'front',
+  isEmpty: 'isEmpty',
+};
+
+const quieto = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function htmlNav(nivel) {
+  const libre = !nivel;
+  return `
+    <nav class="nav-niveles" aria-label="Niveles">
+      <ul>
+        <li><a class="pestaña-nivel" href="${hrefDe(RUTAS.pilasColas)}"${libre ? ' aria-current="page"' : ''}>Práctica libre</a></li>
+        ${NIVELES_PILAS_COLAS.map(
+          (n) =>
+            `<li><a class="pestaña-nivel" href="${hrefDe(RUTAS.pilasColas, { nivel: n.numero })}"${
+              n.numero === nivel?.numero ? ' aria-current="page"' : ''
+            }>Nivel ${n.numero} · ${n.tda === TDA.PILA ? 'Pila' : 'Cola'}</a></li>`,
+        ).join('')}
+      </ul>
+    </nav>`;
+}
+
+function htmlEnunciado(nivel) {
+  const objetivo =
+    nivel.tipo === 'parentesis'
+      ? `Expresiones: ${nivel.expresiones.map((e) => `<code>${esc(e)}</code>`).join(' y ')}`
+      : `${esc(nivel.etiquetaSalida)}: <code>${esc(nivel.objetivo.map(fmt).join(', '))}</code>`;
+  const capacidad = nivel.capacidad ? ` · Capacidad: <b>${nivel.capacidad}</b>` : '';
+  return `
+    <section class="enunciado" aria-labelledby="titulo-nivel">
+      <h2 id="titulo-nivel">Nivel ${nivel.numero}: ${esc(nivel.titulo)} <span class="etiqueta-op">${nivel.tda}</span></h2>
+      <p>${conCodigo(nivel.enunciado)}</p>
+      <p class="objetivo-linea"><b>Objetivo</b> · ${objetivo}${capacidad}</p>
+    </section>`;
+}
+
+/** Introducción y selector Pila / Cola de la Práctica libre. */
+function htmlIntroLibre() {
+  return `
+    <p class="listas-intro">Práctica libre: prueba las operaciones sin objetivo. Usa la estructura solo a través de su interfaz.</p>
+    <div class="selector-tipo" role="group" aria-label="Estructura">
+      <button type="button" class="boton boton-tipo" data-tda="pila">Pila</button>
+      <button type="button" class="boton boton-tipo" data-tda="cola">Cola</button>
+    </div>`;
+}
+
+/** Campo para el valor de push / enqueue en Práctica libre. */
+function htmlCampoValor(tda) {
+  const op = tda === TDA.PILA ? 'push' : 'enqueue';
+  return `
+    <div class="pc-valor">
+      <label for="valor-libre">Valor para <code>${op}</code></label>
+      <input id="valor-libre" type="text" maxlength="${LARGO_MAXIMO_VALOR}" autocomplete="off" placeholder="Vacío: se genera uno">
+    </div>`;
+}
+
+/**
+ * Monta el minijuego en `raiz` y devuelve una función para desmontarlo.
+ * @param {object} opciones
+ * @param {string} [opciones.titulo]
+ * @param {string|number} [opciones.numeroNivel] número del nivel (sin nivel válido: Práctica libre)
+ */
+export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel } = {}) {
+  const nivel = nivelPilasColasPorNumero(numeroNivel) ?? null;
+  let tdaLibre = TDA.PILA; // estructura elegida en Práctica libre
+  let historial; // partidas anteriores, para Deshacer
+  let mensaje = null;
+  const partida = () => historial[historial.length - 1];
+  const nuevaPartida = () => (nivel ? crearPartida(nivel) : crearPartidaLibre(tdaLibre));
+  const tdaActual = () => (nivel ? nivel.tda : tdaLibre);
+  historial = [nuevaPartida()];
+
+  raiz.innerHTML = `
+    <a class="volver" href="${hrefDe(RUTAS.inicio)}">← Volver al menú</a>
+    <div class="pc-cabecera">
+      <h1 tabindex="-1">${esc(titulo)}</h1>
+      ${htmlNav(nivel)}
+      ${nivel ? htmlEnunciado(nivel) : htmlIntroLibre()}
+    </div>
+    <div class="pc-juego">
+      <div class="pc-principal">
+        <div class="mensaje" role="status"></div>
+        <div class="escenario"></div>
+        <div class="pc-controles"></div>
+        ${
+          nivel?.tipo === 'parentesis'
+            ? `<div class="pc-veredicto" role="group" aria-label="¿Está balanceada?">
+                <span>¿La expresión está balanceada?</span>
+                <button type="button" class="boton boton-op" data-op="balanceada">Sí, balanceada</button>
+                <button type="button" class="boton boton-op" data-op="noBalanceada">No está balanceada</button>
+              </div>`
+            : ''
+        }
+      </div>
+      <aside class="panel-codigo" aria-labelledby="titulo-llamadas">
+        <h2 id="titulo-llamadas">Llamadas</h2>
+        <ol class="lineas-codigo"></ol>
+        <div class="panel-codigo-botones">
+          <button type="button" class="boton" data-control="deshacer">Deshacer</button>
+          <button type="button" class="boton boton-sutil" data-control="reiniciar">Reiniciar</button>
+        </div>
+      </aside>
+    </div>`;
+
+  const $ = (s) => raiz.querySelector(s);
+
+  /** Botones de operación (y el campo de valor en Práctica libre) según la estructura actual. */
+  function dibujarControles() {
+    const tda = tdaActual();
+    $('.pc-controles').innerHTML = `
+      ${nivel ? '' : htmlCampoValor(tda)}
+      <div class="pc-botones" role="toolbar" aria-label="Operaciones de la ${tda}">
+        ${OPERACIONES_TDA[tda].map((op) => `<button type="button" class="boton boton-op" data-op="${op}">${ETIQUETAS[op]}</button>`).join('')}
+      </div>`;
+    for (const boton of raiz.querySelectorAll('[data-tda]')) {
+      boton.setAttribute('aria-pressed', String(boton.dataset.tda === tda));
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Dibujo
+  // -------------------------------------------------------------------------
+
+  const chip = (valor, clase = '') => `<span class="chip ${clase}">${esc(fmt(valor))}</span>`;
+
+  /** Pila (tope arriba) o cola (frente a la izquierda), con huecos si tiene capacidad. */
+  function htmlEstructura(p) {
+    const { estructura, ultimo } = p;
+    const { elementos, capacidad, tipo } = estructura;
+    const entro = ultimo && ['push', 'enqueue'].includes(ultimo.operacion);
+    const salio = ultimo && ['pop', 'dequeue'].includes(ultimo.operacion);
+    const celdas = elementos.map((v, i) => {
+      const nuevo = entro && i === elementos.length - 1 ? ' entra' : '';
+      const marca =
+        tipo === TDA.PILA ? (i === elementos.length - 1 ? ' es-tope' : '') : i === 0 ? ' es-frente' : '';
+      return chip(v, `elemento${nuevo}${marca}`);
+    });
+    const huecos = capacidad ? Array.from({ length: capacidad - elementos.length }, () => '<span class="chip hueco" aria-hidden="true"></span>') : [];
+    const fantasma = salio ? chip(ultimo.valor, 'elemento sale') : '';
+    const vacia = !elementos.length ? `<span class="vacia">${tipo === TDA.PILA ? 'pila' : 'cola'} vacía</span>` : '';
+    const descripcion = elementos.length
+      ? tipo === TDA.PILA
+        ? `Pila con ${elementos.length} elementos; tope: ${fmt(elementos[elementos.length - 1])}.`
+        : `Cola con ${elementos.length} elementos; frente: ${fmt(elementos[0])}.`
+      : `La ${tipo} está vacía.`;
+    // Pila: se dibuja de abajo hacia arriba (column-reverse), así el fantasma queda sobre el tope.
+    // Cola: el fantasma sale por la izquierda, antes del frente.
+    const contenido = tipo === TDA.PILA ? [...celdas, fantasma, ...huecos] : [fantasma, ...celdas, ...huecos];
+    return `
+      <figure class="estructura estructura-${tipo}">
+        <figcaption>${tipo === TDA.PILA ? 'Pila <small>(tope arriba)</small>' : 'Cola <small>(frente ← → final)</small>'}</figcaption>
+        <div class="contenedor-${tipo}" role="img" aria-label="${esc(descripcion)}">
+          ${contenido.join('')}${vacia}
+        </div>
+      </figure>`;
+  }
+
+  function htmlFila(etiqueta, valores, clase, vacioTexto, animarUltimo = false) {
+    return `
+      <div class="fila-chips ${clase}">
+        <span class="fila-titulo">${esc(etiqueta)}</span>
+        <div class="chips">${
+          valores.length
+            ? valores.map((v, i) => chip(v, animarUltimo && i === valores.length - 1 ? 'entra' : '')).join('')
+            : `<span class="vacia">${esc(vacioTexto)}</span>`
+        }</div>
+      </div>`;
+  }
+
+  function htmlExpresion(p) {
+    const expresion = expresionActual(p) ?? nivel.expresiones[nivel.expresiones.length - 1];
+    const simbolos = [...expresion]
+      .map((s, i) => {
+        const estado = p.terminado || i < p.indice ? 'procesado' : i === p.indice ? 'actual' : 'pendiente';
+        const tipoSimbolo = esApertura(s) ? 'apertura' : 'cierre';
+        return `<span class="chip simbolo ${estado} ${tipoSimbolo}"${estado === 'actual' ? ' aria-current="step"' : ''}>${esc(s)}</span>`;
+      })
+      .join('');
+    const actual = p.terminado ? 'Terminado' : p.indice < expresion.length ? `Símbolo actual: ${expresion[p.indice]}` : 'Todos los símbolos procesados';
+    return `
+      <div class="fila-chips fila-expresion">
+        <span class="fila-titulo">Expresión ${Math.min(p.ronda + 1, nivel.expresiones.length)} de ${nivel.expresiones.length}</span>
+        <div class="chips" aria-label="${esc(`Expresión ${expresion}. ${actual}`)}">${simbolos}</div>
+      </div>`;
+  }
+
+  function dibujarEscenario() {
+    const p = partida();
+    let html;
+    if (!nivel) {
+      html = htmlEstructura(p);
+    } else if (nivel.tipo === 'parentesis') {
+      html = htmlExpresion(p) + htmlEstructura(p);
+    } else {
+      const salio = p.ultimo && ['pop', 'dequeue'].includes(p.ultimo.operacion);
+      html =
+        htmlFila(nivel.etiquetaEntrada, p.entrada, 'fila-entrada', 'ya entraron todos') +
+        htmlEstructura(p) +
+        htmlFila(nivel.etiquetaSalida, p.salida, 'fila-salida', 'aún no sale nada', salio);
+    }
+    const escenario = $('.escenario');
+    escenario.className = `escenario escenario-${tdaActual()} escenario-${nivel ? nivel.tipo : 'libre'}`;
+    escenario.innerHTML = html;
+    escenario.classList.toggle('sin-animacion', quieto());
+    // El fantasma del elemento que salió se quita al terminar su animación.
+    for (const fantasma of escenario.querySelectorAll('.sale')) {
+      if (quieto()) fantasma.remove();
+      else fantasma.addEventListener('animationend', () => fantasma.remove(), { once: true });
+    }
+  }
+
+  function dibujarMensaje() {
+    const caja = $('.mensaje');
+    if (!mensaje) {
+      caja.className = 'mensaje';
+      caja.innerHTML = '';
+      return;
+    }
+    caja.className = `mensaje mensaje-${mensaje.tipo}`;
+    caja.innerHTML = htmlMensaje({
+      tipo: mensaje.tipo,
+      titulo: mensaje.titulo ? esc(mensaje.titulo) : undefined,
+      textos: mensaje.textos.map(conCodigo),
+      acciones: mensaje.acciones ?? [],
+    });
+  }
+
+  function dibujarLlamadas() {
+    const { historial: llamadas } = partida();
+    const lista = $('.lineas-codigo');
+    lista.innerHTML = llamadas.length
+      ? llamadas
+          .map(
+            (l, i) =>
+              `<li${i === llamadas.length - 1 ? ' class="ultima"' : ''}><code>${esc(l.llamada)}${l.valor === undefined ? ';' : ''}</code>${
+                l.valor === undefined ? '' : ` <span class="devuelve">→ ${esc(fmt(l.valor))}</span>`
+              }</li>`,
+          )
+          .join('')
+      : '<li class="sin-lineas">Aún no hay llamadas. Cada operación aparece aquí.</li>';
+    lista.scrollTop = lista.scrollHeight;
+  }
+
+  function dibujarBotones() {
+    const p = partida();
+    for (const boton of raiz.querySelectorAll('[data-op]')) boton.disabled = p.terminado;
+    $('[data-control="deshacer"]').disabled = historial.length < 2;
+    $('[data-control="reiniciar"]').disabled = historial.length < 2;
+  }
+
+  function dibujar() {
+    dibujarEscenario();
+    dibujarMensaje();
+    dibujarLlamadas();
+    dibujarBotones();
+  }
+
+  // -------------------------------------------------------------------------
+  // Acciones
+  // -------------------------------------------------------------------------
+
+  function accionesAlTerminar() {
+    const siguiente = siguienteNivelPilasColas(nivel);
+    return siguiente
+      ? [{ texto: `Siguiente: nivel ${siguiente.numero}`, href: hrefDe(RUTAS.pilasColas, { nivel: siguiente.numero }) }]
+      : [{ texto: 'Volver al menú', href: hrefDe(RUTAS.inicio) }];
+  }
+
+  /** Valor para push / enqueue en Práctica libre: el escrito, o uno generado del 1 al 99. */
+  function valorLibre() {
+    const entrada = $('#valor-libre');
+    if (!entrada) return undefined;
+    const escrito = entrada.value.trim();
+    if (!escrito) return Math.floor(Math.random() * 99) + 1;
+    return normalizarValor(escrito);
+  }
+
+  function operar(op) {
+    const antes = partida();
+    const insertar = op === 'push' || op === 'enqueue';
+    const r = aplicar(antes, op, !nivel && insertar ? valorLibre() : undefined);
+    if (!nivel && insertar && r.partida.historial !== antes.historial) $('#valor-libre').value = '';
+    const cambio =
+      r.partida.historial !== antes.historial || r.partida.ronda !== antes.ronda || r.partida.terminado !== antes.terminado;
+    // Si la operación no cambió nada (un error), se reemplaza el último estado solo para quitar la animación.
+    historial = cambio ? [...historial, r.partida] : [...historial.slice(0, -1), r.partida];
+    mensaje = r.mensaje;
+    if (r.partida.terminado && r.partida.logrado) mensaje = { ...mensaje, acciones: accionesAlTerminar() };
+    dibujar();
+    if (r.partida.terminado) $('.mensaje').scrollIntoView({ block: 'nearest', behavior: quieto() ? 'auto' : 'smooth' });
+  }
+
+  function alTocar(evento) {
+    const boton = evento.target.closest('button');
+    if (!boton || boton.disabled || !raiz.contains(boton)) return;
+    if (boton.dataset.op) return operar(boton.dataset.op);
+    if (boton.dataset.tda) {
+      if (boton.dataset.tda === tdaLibre) return undefined;
+      tdaLibre = boton.dataset.tda;
+      historial = [nuevaPartida()];
+      mensaje = {
+        tipo: 'info',
+        textos: [
+          tdaLibre === TDA.PILA
+            ? 'Pila: el último que entra con `push` es el primero que sale con `pop` (LIFO).'
+            : 'Cola: el primero que entra con `enqueue` es el primero que sale con `dequeue` (FIFO).',
+        ],
+      };
+      dibujarControles();
+      return dibujar();
+    }
+    if (boton.dataset.control === 'deshacer' && historial.length > 1) {
+      historial = historial.slice(0, -1);
+      historial[historial.length - 1] = { ...partida(), ultimo: null };
+      mensaje = { tipo: 'ok', textos: ['Se deshizo la última operación.'] };
+      return dibujar();
+    }
+    if (boton.dataset.control === 'reiniciar') {
+      historial = [nuevaPartida()];
+      mensaje = { tipo: 'ok', textos: [nivel ? 'El nivel volvió a su estado inicial.' : `La ${tdaLibre} quedó vacía otra vez.`] };
+      return dibujar();
+    }
+  }
+
+  /** Enter en el campo de valor equivale a push / enqueue. */
+  function alTeclado(evento) {
+    if (evento.key === 'Enter' && evento.target.id === 'valor-libre') {
+      evento.preventDefault();
+      operar(tdaLibre === TDA.PILA ? 'push' : 'enqueue');
+    }
+  }
+
+  raiz.addEventListener('click', alTocar);
+  raiz.addEventListener('keydown', alTeclado);
+  dibujarControles();
+  dibujar();
+  if (document.activeElement === document.body && window.location.hash.includes('nivel=')) {
+    raiz.querySelector('h1').focus({ preventScroll: true });
+  }
+
+  return function desmontar() {
+    raiz.removeEventListener('click', alTocar);
+    raiz.removeEventListener('keydown', alTeclado);
+  };
+}

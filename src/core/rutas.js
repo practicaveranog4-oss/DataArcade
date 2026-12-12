@@ -25,7 +25,21 @@ export function parsearRuta(hash) {
   return RUTAS_VALIDAS.has(ruta) ? ruta : null;
 }
 
-/** Construye el href de un enlace interno, p. ej. hrefDe('/listas') → '#/listas'. */
-export function hrefDe(ruta) {
-  return '#' + ruta;
+/**
+ * Parámetros después de '?' en el hash, p. ej. '#/listas?nivel=2' → { nivel: '2' }.
+ * @param {string} hash valor de window.location.hash
+ * @returns {Record<string, string>}
+ */
+export function parsearParametros(hash) {
+  const consulta = (hash ?? '').split('?')[1] ?? '';
+  return Object.fromEntries(new URLSearchParams(consulta));
+}
+
+/**
+ * Construye el href de un enlace interno, p. ej. hrefDe('/listas') → '#/listas' y
+ * hrefDe('/listas', { nivel: 2 }) → '#/listas?nivel=2'.
+ */
+export function hrefDe(ruta, parametros) {
+  const consulta = parametros ? new URLSearchParams(parametros).toString() : '';
+  return '#' + ruta + (consulta ? `?${consulta}` : '');
 }

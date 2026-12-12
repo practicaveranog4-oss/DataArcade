@@ -2,13 +2,9 @@
 .pantalla-ancha { max-width: 1200px; }
 
 .listas-cabecera h1 { margin: 16px 0 4px; font-size: clamp(1.6rem, 5vw, 2.2rem); }
-.listas-intro { color: var(--texto-suave); margin: 0 0 12px; max-width: 70ch; }
-.listas-intro code { color: var(--marca-basura); font-weight: 700; }
+.listas-cabecera h1:focus { outline: none; }
 
-/* Selector lista doble / simple (práctica libre) */
-.selector-tipo { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-.boton-tipo { font-family: inherit; }
-.boton-tipo[aria-pressed='true'] { background: var(--acento); border-color: var(--acento); color: #1b1f3b; }
+
 
 .listas-juego {
   display: grid;
@@ -215,28 +211,6 @@
 .punta-variable path { fill: var(--acento-2); }
 .punta-prev path { fill: #8fa8ff; }
 
-/* Panel de código */
-.panel-codigo {
-  padding: 14px;
-  border-radius: 16px;
-  background: #11142a;
-  border: 1px solid #2f3566;
-}
-.panel-codigo h2 { font-size: 1.05rem; margin: 0 0 8px; }
-.lineas-codigo {
-  margin: 0 0 12px;
-  padding-left: 2.2em;
-  max-height: 320px;
-  overflow-y: auto;
-  font: 0.92rem/1.7 ui-monospace, Menlo, Consolas, monospace;
-  color: #d9dcf7;
-}
-.lineas-codigo li::marker { color: #6b70a3; }
-.lineas-codigo li.ultima code { color: var(--acento); }
-.lineas-codigo code { overflow-wrap: anywhere; }
-.sin-lineas { list-style: none; margin-left: -2.2em; color: var(--texto-suave); font-family: system-ui, sans-serif; font-size: 0.9rem; }
-.panel-codigo-botones { display: flex; gap: 8px; flex-wrap: wrap; }
-.panel-codigo-botones .boton { font-family: inherit; }
 .boton-comprobar { flex: 1 0 100%; background: var(--acento-2); border-color: var(--acento-2); color: #10231d; }
 .boton-comprobar:hover:not(:disabled) { border-color: var(--texto); }
 

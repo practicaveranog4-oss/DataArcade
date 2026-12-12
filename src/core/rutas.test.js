@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parsearRuta, hrefDe, RUTAS } from './rutas.js';
+import { parsearRuta, parsearParametros, hrefDe, RUTAS } from './rutas.js';
 
 describe('parsearRuta', () => {
   it('sin hash lleva al inicio', () => {
@@ -30,5 +30,14 @@ describe('parsearRuta', () => {
 describe('hrefDe', () => {
   it('antepone # a la ruta', () => {
     expect(hrefDe(RUTAS.listas)).toBe('#/listas');
+  });
+
+  it('lee y escribe parámetros del hash', () => {
+    expect(parsearRuta('#/listas?nivel=2')).toBe('/listas');
+    expect(parsearParametros('#/listas?nivel=2')).toEqual({ nivel: '2' });
+    expect(parsearParametros('#/listas')).toEqual({});
+    expect(parsearParametros('')).toEqual({});
+    expect(hrefDe('/listas', { nivel: 2 })).toBe('#/listas?nivel=2');
+    expect(hrefDe('/listas', {})).toBe('#/listas');
   });
 });

@@ -5,7 +5,8 @@ punteros) e **[IDE C](https://practicaveranog4-oss.github.io/ide-c-mejorado/)** 
 probarla en C real). Este archivo es la referencia común: si una decisión cambia, se actualiza aquí
 primero, con fecha y motivo, y después el código.
 
-Última actualización: 10-12-2026 (sesión presencial con el profesor y acuerdo con IDE C).
+Última actualización: 11-12-2026 (nombres de pilas y colas confirmados por el profesor, enlace por
+función de IDE C, bibliografía y ajustes tras la prueba de MVP-06 y MVP-07).
 
 ## 1. Nombres: convención del Lab 2
 
@@ -77,19 +78,39 @@ inicializar sus variables, que es donde más se equivoca en C.
 
 ## 4. Pilas y colas
 
-IDE C no tiene un lab de pilas ni de colas (revisado el 10-12-2026). Se usan estos nombres:
+Convención oficial confirmada por el profesor el 11-12-2026:
 
-| TDA | Operaciones | Cómo se programa con la lista del Lab 2 |
-|---|---|---|
-| Pila | `push`, `pop`, `top` | `pushFront`, `popFront`, `firstList` |
-| Cola | `pushBack`, `popFront`, `front` | `pushBack`, `popFront`, `firstList` |
+| TDA | Operaciones |
+|---|---|
+| Pila | `push`, `pop`, `top`, `isEmpty` |
+| Cola | `enqueue`, `dequeue`, `front`, `isEmpty` |
 
-Para consultar si está vacía se usa `isEmpty` de forma provisoria (el curso no define un nombre).
+- **Pilas y colas no enlazan a IDE C** (decidido el 11-12-2026): IDE C no tiene un lab de pilas
+  ni de colas, y mostrar cómo se programan sobre la lista del Lab 2 desviaba el objetivo del
+  minijuego, que es usar cada TDA solo a través de su interfaz. Cuando IDE C publique un lab
+  propio de pilas y colas, se agregará el enlace a ese lab.
+- El minijuego tiene **Práctica libre** (selector Pila / Cola, sin objetivo; `push` y `enqueue`
+  usan el valor que escribe el estudiante o generan uno) y 3 niveles: invertir una secuencia
+  (pila), atender clientes con capacidad 3 (cola) y paréntesis balanceados (pila).
+- En paréntesis balanceados, como en el algoritmo, el estudiante puede declarar «No está
+  balanceada» apenas lee un cierre que no coincide con `top` o llega un cierre con la pila vacía,
+  sin procesar el resto (ajuste tras la prueba manual del 11-12-2026).
+
+**Por qué:** usar los mismos nombres que pide el profesor en clases y en las evaluaciones.
 
 ## 5. Labs de IDE C
 
 Revisado en el repositorio de IDE C el 10-12-2026 (solo lectura). Cada lab se abre con
 `https://practicaveranog4-oss.github.io/ide-c-mejorado/?ej=<id>`.
+
+Desde el 11-12-2026, IDE C también abre directamente una función del Lab 2:
+
+```
+https://practicaveranog4-oss.github.io/ide-c-mejorado/?ej=lab2-lista&funcion=NOMBRE
+```
+
+Valores de `NOMBRE`: `createList`, `firstList`, `nextList`, `lastList`, `prevList`, `pushFront`,
+`pushCurrent` y `popCurrent`. Si el nombre no existe, IDE C abre el Lab 2 normal.
 
 ### Lab 2. Lista enlazada (`?ej=lab2-lista`)
 
@@ -103,9 +124,9 @@ La interfaz (`list.h`) tiene 12 funciones; el estudiante implementa 8, en este o
 | 3 | `nextList` | `current` al siguiente; retorna su dato | Mover `list->current` |
 | 4 | `lastList` | `current` al último nodo; retorna su dato | Mover `list->current` |
 | 5 | `prevList` | `current` al anterior; retorna su dato | Mover `list->current` |
-| 6 | `pushFront` | Inserta al inicio; actualiza `head` (y `tail` si estaba vacía) | Nivel 1 · se felicita |
-| 7 | `pushCurrent` | Inserta después de `current`; `current` no se mueve; actualiza `tail` si queda al final | Nivel 2 · se felicita |
-| 8 | `popCurrent` | Elimina `current` con `free`, retorna su dato; `current` pasa al siguiente | Nivel 3 · se felicita |
+| 6 | `pushFront` | Inserta al inicio; actualiza `head` (y `tail` si estaba vacía) | Nivel 1 |
+| 7 | `pushCurrent` | Inserta después de `current`; `current` no se mueve; actualiza `tail` si queda al final | Nivel 2 |
+| 8 | `popCurrent` | Elimina `current` con `free`, retorna su dato; `current` pasa al siguiente | Nivel 3 |
 
 Funciones de la interfaz que el estudiante no implementa (las da el curso):
 
@@ -129,8 +150,9 @@ Cuando se construyan los minijuegos de tablas hash y ABB, usar los nombres de es
 - **Complementariedad:** DataArcade sirve para entender la estructura moviendo punteros a mano; IDE C,
   para implementarla y probarla en código real.
 - **Detección de operaciones:** cuando el estudiante completa en DataArcade los pasos equivalentes
-  a una función del Lab 2, el juego la reconoce y lo felicita (p. ej. «¡Felicidades, acabas de
-  implementar un `pushFront`!»). Se reconoce por el resultado (estado antes y después), no por una
+  a una función del Lab 2 en **Práctica libre**, el juego la reconoce y lo felicita (p. ej.
+  «¡Felicidades, acabas de implementar un `pushFront`!»). En los niveles no hay felicitación
+  automática: el estudiante valida su solución con **Comprobar** (ver «Niveles» más abajo). Se reconoce por el resultado (estado antes y después), no por una
   secuencia fija de clics, así que vale cualquier orden correcto de pasos. Solo se felicita si no
   hay fugas ni punteros `?` en la lista y si `head`, `tail`, `current` y los `prev` quedaron como
   los deja la función del curso.
@@ -138,10 +160,18 @@ Cuando se construyan los minijuegos de tablas hash y ABB, usar los nombres de es
   nodo del medio sin usar `list->current` no se felicita, porque en el Lab 2 esa operación es
   `popCurrent`. Con los toques el estudiante nunca sigue ni copia un puntero `?` (toca nodos
   directamente); esos errores los bloquea el modelo por si más adelante se agrega escribir código.
-- **Botón hacia IDE C:** junto a la felicitación, un botón «Prográmalo en IDE C» abre el lab
-  correspondiente en otra pestaña e indica el paso (por ejemplo, «Lab 2 · paso 6: `pushFront`»).
-- **Pendiente con IDE C:** hoy solo se puede abrir un lab (`?ej=`), no una función. Si IDE C agrega
-  un parámetro para abrir el paso (por ejemplo `&fn=pushFront`), DataArcade lo usará.
+- **Botón hacia IDE C:** junto a la felicitación, un botón «Prográmalo en IDE C» abre en otra
+  pestaña la función del Lab 2 con `?ej=lab2-lista&funcion=NOMBRE` (sección 5) e indica el paso
+  (por ejemplo, «Lab 2 · paso 6: `pushFront`»). `pushBack` abre `pushCurrent`; `popFront` y
+  `popBack` abren `popCurrent`, porque así se implementan en el Lab 2.
+- **Niveles de Listas enlazadas (MVP-06):** nivel 1 `pushFront`, nivel 2 `pushCurrent`, nivel 3
+  `popCurrent`, en lista doble. Se definen como datos (`src/core/nivelesListas.js`); al superar un
+  nivel con **Comprobar** aparece «¡Nivel N superado!» con dos botones: «Programa NOMBRE en
+  IDE C» (con `&funcion=`) y «Siguiente: nivel N+1».
+- **Acceso permanente a IDE C:** en Listas enlazadas (Práctica libre y niveles) hay siempre un
+  bloque «Si quieres practicar código, pruébalo en IDE C» con el botón «IDE C - Lab 2», que abre
+  `?ej=lab2-lista` (sin `&funcion=`) en otra pestaña.
+- **Pilas y colas:** no enlazan a IDE C (sección 4).
 
 ## 7. Diferencias con C real y con IDE C
 
@@ -156,10 +186,21 @@ Para explicarlas si un estudiante nota la diferencia al pasar de un proyecto al 
   DataArcade, los deja con basura.
 - IDE C también marca los punteros basura con `?` en su visualización: es la misma notación.
 
-## 8. Decisiones reemplazadas
+## 8. Bibliografía
+
+- Reema Thareja, *Data Structures Using C* (Oxford University Press). Recomendado por el profesor
+  el 11-12-2026 como base conceptual del juego (listas enlazadas, pilas y colas). Cuando el juego
+  explique un concepto, la explicación debe ser coherente con este libro; si difiere en nombres,
+  mandan los del curso (secciones 1 y 4).
+
+## 9. Decisiones reemplazadas
 
 | Fecha | Decisión anterior | Reemplazada por |
 |---|---|---|
 | 09-12-2026 | `struct nodo` con `int dato`, `next`, `prev`, tipo `Nodo`; variables `head`, `aux` y `nuevo` sueltas | Convención del Lab 2 (sección 1), 10-12-2026 |
 | 09-12-2026 | `malloc` deja `next` y `prev` en `NULL` (simplificación) | `malloc` deja basura `?` (sección 2), 10-12-2026 |
 | MVP-07 original | Pila `push`/`pop`/`tope`/`estaVacia`; Cola `encolar`/`desencolar`/`frente` | Nombres de la sección 4, 10-12-2026 |
+| 10-12-2026 | Cola `pushBack`/`popFront`/`front`; `isEmpty` provisorio | Convención confirmada por el profesor: Cola `enqueue`/`dequeue`/`front`, `isEmpty` oficial (sección 4), 11-12-2026 |
+| 10-12-2026 | «Prográmalo en IDE C» abre solo el lab (`?ej=lab2-lista`) | Abre la función con `&funcion=NOMBRE` (secciones 5 y 6), 11-12-2026 |
+| 10-12-2026 | Pilas y colas con botón «¿Cómo se programa?» hacia el Lab 2 (equivalencia con `pushFront`, `pushBack`, `popFront`, `firstList`) | Sin enlace a IDE C hasta que exista un lab de pilas y colas (sección 4), 11-12-2026 |
+| 11-12-2026 | Felicitación automática también dentro de los niveles de Listas enlazadas | Solo en Práctica libre; en los niveles se valida con Comprobar (sección 6), 11-12-2026 |

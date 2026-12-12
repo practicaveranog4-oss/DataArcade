@@ -6,7 +6,10 @@
 // Retroalimentación (MVP-05): los errores graves se avisan al momento y la acción no se aplica;
 // Comprobar revisa la memoria; el elemento con problema se resalta en el tablero.
 // Operaciones del TDA (MVP-11): al completar a mano un pushFront, pushCurrent, popCurrent...
-// se felicita al estudiante y se ofrece programarlo en IDE C.
+// se felicita al estudiante y se ofrece programarlo en IDE C (solo en Práctica libre: en los
+// niveles se valida con Comprobar).
+// Niveles con objetivo (MVP-06): #/listas?nivel=N carga un nivel de nivelesListas.js, con
+// enunciado, objetivo visible y Comprobar contra el objetivo; #/listas es la práctica libre.
 //
 // Interacción "toque-toque":
 //   1. Toca un puntero: un campo de list, una variable local o el next/prev de un nodo.
@@ -38,9 +41,17 @@ import {
   ubicarExpresion,
 } from '../../core/listaEnlazada.js';
 import { detectarEnPasos } from '../../core/operacionesTDA.js';
-import { enlaceLab } from '../../core/ideC.js';
+import { enlaceOperacion, enlaceLab, LABS } from '../../core/ideC.js';
 import { htmlMensaje, esc } from '../componentes/mensaje.js';
 import { hrefDe, RUTAS } from '../../core/rutas.js';
+import {
+  NIVELES_LISTAS,
+  comprobarNivel,
+  operacionDelNivel,
+  siguienteNivel,
+  textoCurrentObjetivo,
+  textoObjetivo,
+} from '../../core/nivelesListas.js';
 import { dibujarFlechas } from './flechas.js';
 import './listas.css';
 
@@ -110,20 +121,55 @@ function mensajeFelicitacion(op) {
     tipo: 'exito',
     titulo: `¡Felicidades, acabas de implementar un <code>${esc(op.id)}</code>!`,
     textos,
-    acciones: [{ texto: 'Prográmalo en IDE C', href: enlaceLab(op.lab), externo: true }],
+    acciones: [{ texto: 'Prográmalo en IDE C', href: enlaceOperacion(op), externo: true }],
   };
+}
+
+/** Pestañas: práctica libre y un enlace por nivel (#/listas?nivel=N). */
+function htmlNavNiveles(nivel) {
+  const pestaña = (href, texto, actual) =>
+    `<li><a class="pestaña-nivel" href="${href}"${actual ? ' aria-current="page"' : ''} data-foco="nav-${esc(texto)}">${texto}</a></li>`;
+  return `
+    <nav class="nav-niveles" aria-label="Niveles">
+      <ul>
+        ${pestaña(hrefDe(RUTAS.listas), 'Práctica libre', !nivel)}
+        ${NIVELES_LISTAS.map((n) => pestaña(hrefDe(RUTAS.listas, { nivel: n.numero }), `Nivel ${n.numero}`, nivel?.numero === n.numero)).join('')}
+      </ul>
+    </nav>`;
+}
+
+/** Enunciado, objetivo visible y pista de un nivel. */
+function htmlEnunciado(nivel) {
+  const op = operacionDelNivel(nivel);
+  return `
+    <section class="enunciado" aria-labelledby="titulo-nivel">
+      <h2 id="titulo-nivel">Nivel ${nivel.numero}: ${esc(nivel.titulo)} <span class="etiqueta-op">${esc(op.id)}</span></h2>
+      <p>${nivel.enunciado}</p>
+      <dl class="objetivo">
+        <div><dt>Objetivo</dt><dd><code>${esc(textoObjetivo(nivel))}</code></dd></div>
+        <div><dt><code>list->current</code></dt><dd>${esc(textoCurrentObjetivo(nivel))}</dd></div>
+      </dl>
+      <p class="objetivo-nota">Al terminar, presiona <b>Comprobar</b>: también se revisan <code>list->tail</code>, los <code>prev</code> y que no queden fugas.</p>
+      ${nivel.pista ? `<details class="pista"><summary>Ver pista</summary><p>${nivel.pista}</p></details>` : ''}
+    </section>`;
 }
 
 /**
  * Monta el minijuego en `raiz`. Devuelve una función para desmontarlo (al cambiar de pantalla).
  * @param {object} opciones
  * @param {string} [opciones.titulo]
+ * @param {object} [opciones.nivel] nivel de nivelesListas.js (sin nivel: práctica libre)
  * @param {object} [opciones.configuracion] estado inicial (ver crearEstado)
  * @param {boolean} [opciones.selectorTipo] muestra el selector lista doble / simple (práctica libre)
  */
 export function montarListas(
   raiz,
-  { titulo = 'Listas enlazadas', configuracion = CONFIGURACION_LIBRE, selectorTipo = true } = {},
+  {
+    titulo = 'Listas enlazadas',
+    nivel = null,
+    configuracion = nivel ? nivel.inicial : CONFIGURACION_LIBRE,
+    selectorTipo = !nivel,
+  } = {},
 ) {
   let sesion = crearSesion(configuracion);
   // modo: null | { tipo: 'puntero', fuente } | { tipo: 'free' } | { tipo: 'dato', nodo }
@@ -134,8 +180,13 @@ export function montarListas(
   raiz.innerHTML = `
     <a class="volver" href="${hrefDe(RUTAS.inicio)}">← Volver al menú</a>
     <div class="listas-cabecera">
-      <h1>${esc(titulo)}</h1>
-      <p class="listas-intro">Práctica libre: reasigna punteros tocando primero el puntero y luego su destino. Cada acción escribe su línea de C. Los punteros sin inicializar tienen basura (<code>?</code>): asígnalos antes de usarlos.</p>
+      <h1 tabindex="-1">${esc(titulo)}</h1>
+      ${htmlNavNiveles(nivel)}
+      ${
+        nivel
+          ? htmlEnunciado(nivel)
+          : '<p class="listas-intro">Práctica libre: reasigna punteros tocando primero el puntero y luego su destino. Cada acción escribe su línea de C. Los punteros sin inicializar tienen basura (<code>?</code>): asígnalos antes de usarlos.</p>'
+      }
       ${
         selectorTipo
           ? `<div class="selector-tipo" role="group" aria-label="Tipo de lista">
@@ -171,6 +222,10 @@ export function montarListas(
           <button type="button" class="boton boton-comprobar" data-accion="comprobar" data-foco="comprobar">Comprobar</button>
           <button type="button" class="boton" data-accion="deshacer" data-foco="deshacer">Deshacer</button>
           <button type="button" class="boton boton-sutil" data-accion="reiniciar" data-foco="reiniciar">Reiniciar</button>
+        </div>
+        <div class="acceso-ide-c">
+          <p>Si quieres practicar código, pruébalo en IDE C</p>
+          <a class="boton boton-ide-c" href="${esc(enlaceLab(LABS.lista))}" target="_blank" rel="noopener noreferrer">IDE C - Lab 2 <span aria-hidden="true">↗</span><span class="solo-lector"> (se abre en otra pestaña)</span></a>
         </div>
       </aside>
     </div>`;
@@ -388,7 +443,8 @@ export function montarListas(
     if (resultado.ok) {
       sesion = registrar(sesion, resultado);
       const linea = `<code>${esc(resultado.linea)}</code>`;
-      const operacion = detectarEnPasos(sesion.pasos);
+      // En los niveles no hay felicitación automática: el estudiante valida con Comprobar.
+      const operacion = nivel ? null : detectarEnPasos(sesion.pasos);
       if (operacion) {
         mensaje = mensajeFelicitacion(operacion);
       } else if (resultado.avisos.length) {
@@ -408,12 +464,37 @@ export function montarListas(
     dibujar();
   }
 
-  /** Revisa la memoria (en práctica libre no hay una lista objetivo). */
+  /** Mensaje al superar un nivel: qué operación se implementó y botones a IDE C y al siguiente. */
+  function mensajeNivelSuperado() {
+    const op = operacionDelNivel(nivel);
+    const siguiente = siguienteNivel(nivel);
+    const acciones = [{ texto: `Programa ${op.funcion} en IDE C`, href: enlaceOperacion(op), externo: true }];
+    acciones.push(
+      siguiente
+        ? { texto: `Siguiente: nivel ${siguiente.numero}`, href: hrefDe(RUTAS.listas, { nivel: siguiente.numero }) }
+        : { texto: 'Volver al menú', href: hrefDe(RUTAS.inicio) },
+    );
+    return {
+      tipo: 'exito',
+      titulo: `¡Nivel ${nivel.numero} superado!`,
+      textos: [
+        `La lista quedó <code>${esc(textoObjetivo(nivel))}</code>, sin fugas y con <code>tail</code>, los <code>prev</code> y <code>current</code> bien. Acabas de hacer a mano un <code>${esc(op.id)}</code>.`,
+        `En IDE C se programa en el <b>paso ${op.paso} del ${esc(op.lab.titulo)}</b>: <code>${esc(op.firma)}</code>.`,
+        ...(siguiente ? [] : ['Completaste los 3 niveles de listas enlazadas.']),
+      ],
+      acciones,
+    };
+  }
+
+  /** Revisa la memoria y, en un nivel, el objetivo. */
   function comprobar() {
     modo = null;
     const estado = estadoActual(sesion);
-    const { cumple, problemas } = compararConObjetivo(estado);
-    if (cumple) {
+    const { cumple, problemas } = nivel ? comprobarNivel(nivel, estado) : compararConObjetivo(estado);
+    if (cumple && nivel) {
+      mensaje = mensajeNivelSuperado();
+      resaltado = SIN_RESALTAR;
+    } else if (cumple) {
       const { datos } = recorrerLista(estado);
       const lista = datos.length ? `${datos.join(' → ')} → NULL` : 'vacía';
       const prev = estado.doble ? ', los <code>prev</code> están bien' : '';
@@ -531,6 +612,10 @@ export function montarListas(
   const observador = new ResizeObserver(() => redibujarFlechas());
   observador.observe(contenido);
   dibujar();
+  // Al cambiar de nivel con las pestañas, el foco queda en el título de la pantalla nueva.
+  if (document.activeElement === document.body && window.location.hash.includes('nivel=')) {
+    raiz.querySelector('h1').focus({ preventScroll: true });
+  }
 
   return function desmontar() {
     raiz.removeEventListener('click', alTocar);

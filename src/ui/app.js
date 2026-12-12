@@ -1,8 +1,9 @@
 // Capa de interfaz: dibuja la pantalla según la ruta actual.
-// Pilas y colas es provisoria hasta MVP-07.
-import { parsearRuta, hrefDe, RUTAS } from '../core/rutas.js';
+import { parsearRuta, parsearParametros, hrefDe, RUTAS } from '../core/rutas.js';
+import { nivelPorNumero } from '../core/nivelesListas.js';
 import { CATEGORIAS, estaDisponible, minijuegoPorRuta } from '../core/catalogo.js';
 import { montarListas } from './listas/vistaListas.js';
+import { montarPilasColas } from './pilasColas/vistaPilasColas.js';
 
 function tarjetaMinijuego(minijuego) {
   if (estaDisponible(minijuego)) {
@@ -62,9 +63,15 @@ function pantallaNoEncontrada() {
   `;
 }
 
-/** Minijuegos con pantalla propia: reciben el contenedor y devuelven una función para desmontarse. */
+/**
+ * Minijuegos con pantalla propia: reciben el contenedor, el minijuego y los parámetros del hash
+ * (p. ej. #/listas?nivel=2 → { nivel: '2' }) y devuelven una función para desmontarse.
+ */
 const MONTAJES = {
-  [RUTAS.listas]: (main, minijuego) => montarListas(main, { titulo: minijuego.titulo }),
+  [RUTAS.listas]: (main, minijuego, parametros) =>
+    montarListas(main, { titulo: minijuego.titulo, nivel: nivelPorNumero(parametros.nivel) ?? null }),
+  [RUTAS.pilasColas]: (main, minijuego, parametros) =>
+    montarPilasColas(main, { titulo: minijuego.titulo, numeroNivel: parametros.nivel }),
 };
 
 /** Monta la aplicación en el contenedor y escucha los cambios de ruta. */
@@ -85,7 +92,7 @@ export function iniciarApp(contenedor) {
       document.title = 'DataArcade';
     } else if (minijuego && MONTAJES[ruta]) {
       main.classList.add('pantalla-ancha');
-      desmontar = MONTAJES[ruta](main, minijuego);
+      desmontar = MONTAJES[ruta](main, minijuego, parsearParametros(window.location.hash));
       document.title = `${minijuego.titulo} · DataArcade`;
     } else if (minijuego) {
       main.innerHTML = pantallaEnConstruccion(minijuego);

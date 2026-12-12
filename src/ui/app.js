@@ -78,6 +78,12 @@ const MONTAJES = {
 export function iniciarApp(contenedor) {
   let desmontar = null;
 
+  // Safari en iPhone solo respeta `touch-action: manipulation` (sin zoom al tocar dos veces)
+  // dentro de elementos con un manejador de clic. Las pantallas de juego ya tienen uno; el menú
+  // solo tiene enlaces, y ahí el doble toque hacía zoom (prueba de MVP-08 en iPhone, 11-12-2026).
+  // Este manejador vacío en el contenedor de toda la app cubre todas las pantallas.
+  contenedor.addEventListener('click', () => {});
+
   function dibujar() {
     desmontar?.();
     desmontar = null;

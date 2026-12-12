@@ -45,7 +45,7 @@ navegadores. Marcar cada caso con ✅ (funciona), ❌ (falla: anotar qué pasó)
 |---|---|---|---|---|
 | 1 | El menú carga y las tarjetas «Listas enlazadas» y «Pilas y colas» abren su minijuego; las de «Próximamente» no se pueden tocar | ✅ | ✅ | ✅ |
 | 2 | Todo botón, pestaña y celda de nodo se toca sin errar al vecino (mínimo 44 × 44 px) | ✅ | ✅ | ✅ |
-| 3 | Tocar dos veces seguidas un botón (p. ej. `push`, o un puntero en el tablero) no hace zoom | ✅ | ❌ ¹ | ✅ |
+| 3 | Tocar dos veces seguidas un botón (p. ej. `push`, o un puntero en el tablero) no hace zoom | ✅ | ✅ ¹ | ✅ |
 | 4 | Pellizcar para hacer zoom sí funciona (accesibilidad) | ✅ | ✅ | — |
 | 5 | Escribir en `data` (Listas) o en el valor de `push`/`enqueue` (Pilas) no hace zoom automático | ✅ | ✅ | — |
 | 6 | No hay scroll horizontal de la página; solo el tablero de Listas se desliza de lado cuando la lista no cabe | ✅ | ✅ | ✅ |
@@ -59,12 +59,12 @@ navegadores. Marcar cada caso con ✅ (funciona), ❌ (falla: anotar qué pasó)
 | 14 | Las animaciones de Pilas y colas se ven fluidas; con «reducir movimiento» activado en el sistema no hay animación | ✅ ² | ✅ ² | ✅ ² |
 | 15 | «Volver al menú» y las pestañas de niveles funcionan, y el botón Atrás del navegador vuelve a la pantalla anterior | ✅ | ✅ | ✅ |
 
-**Resultado en dispositivos reales (11-12-2026)**, sobre la versión publicada (commit `48fd951`):
-Android (Chrome), iPhone (Safari) y computador.
+**Resultado en dispositivos reales (11-12-2026)**: los 15 casos aprobados en Android (Chrome),
+iPhone (Safari) y computador, sobre la versión publicada.
 
-1. En iPhone (Safari), el doble toque hacía zoom en el menú principal (en las pantallas de juego
-   no). Corregido con un manejador de clic en el contenedor de la app (ver `src/ui/app.js`);
-   falta volver a probarlo en iPhone.
+1. En la primera pasada (commit `48fd951`), el doble toque hacía zoom en el menú principal en
+   iPhone (Safari). Se corrigió con un manejador de clic en el contenedor de la app (commit
+   `e8eb6d7`, ver `src/ui/app.js`) y se volvió a probar: ya no hace zoom.
 2. Animaciones fluidas en los tres; el ajuste «Reducir movimiento» del sistema no se probó.
 
 Revisión automática (Chrome, 11-12-2026), en 360 × 780, 390 × 844, 780 × 360, 844 × 390 y

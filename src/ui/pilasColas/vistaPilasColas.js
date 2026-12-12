@@ -115,8 +115,9 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel }
     </div>
     <div class="pc-juego">
       <div class="pc-principal">
-        <div class="mensaje" role="status"></div>
         <div class="escenario"></div>
+        <!-- El mensaje va entre el escenario y los botones: queda a la vista al tocar (MVP-08). -->
+        <div class="mensaje" role="status"></div>
         <div class="pc-controles"></div>
         ${
           nivel?.tipo === 'parentesis'

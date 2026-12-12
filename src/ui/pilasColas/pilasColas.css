@@ -158,3 +158,19 @@
 .pc-veredicto .boton-op { flex: 1 1 140px; font-family: inherit; font-size: 1rem; }
 
 .devuelve { color: var(--acento-2); font-size: 0.85rem; }
+
+/* Pantallas anchas (celular en horizontal, tablet, escritorio): en los niveles de traspaso,
+   entrada, pila y salida van lado a lado para que todo entre sin desplazarse (MVP-08). */
+@media (min-width: 600px) {
+  .escenario-pila.escenario-traspaso {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(140px, 200px) minmax(0, 1fr);
+    align-items: start;
+  }
+  .escenario-pila.escenario-traspaso .contenedor-pila { width: 100%; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .escenario { padding: 10px 14px; gap: 8px; margin-bottom: 10px; }
+  .contenedor-pila { min-height: 90px; }
+  .boton-op { min-height: 48px; }
+}

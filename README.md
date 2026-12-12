@@ -36,6 +36,34 @@ src/
 Las rutas usan hash (`#/listas`, `#/pilas-colas`) para que recargar la página en GitHub
 Pages no dé error 404.
 
+## Lista de verificación en celular y computador (MVP-08)
+
+Probar con la versión publicada (https://practicaveranog4-oss.github.io/DataArcade/) en los tres
+navegadores. Marcar cada caso con ✅ (funciona), ❌ (falla: anotar qué pasó) o — (no aplica).
+
+| # | Caso | Chrome (Android) | Safari (iPhone) | Escritorio |
+|---|---|---|---|---|
+| 1 | El menú carga y las tarjetas «Listas enlazadas» y «Pilas y colas» abren su minijuego; las de «Próximamente» no se pueden tocar | | | |
+| 2 | Todo botón, pestaña y celda de nodo se toca sin errar al vecino (mínimo 44 × 44 px) | | | |
+| 3 | Tocar dos veces seguidas un botón (p. ej. `push`, o un puntero en el tablero) no hace zoom | | | |
+| 4 | Pellizcar para hacer zoom sí funciona (accesibilidad) | | | — |
+| 5 | Escribir en `data` (Listas) o en el valor de `push`/`enqueue` (Pilas) no hace zoom automático | | | — |
+| 6 | No hay scroll horizontal de la página; solo el tablero de Listas se desliza de lado cuando la lista no cabe | | | |
+| 7 | En vertical: Listas (práctica libre y niveles 1 a 3) y Pilas y colas (práctica libre y niveles 1 a 3) se pueden jugar completos | | | — |
+| 8 | En horizontal: lo mismo que el caso 7; la cabecera se compacta y el mensaje queda junto a los botones de Pilas y colas | | | — |
+| 9 | Al girar el celular en medio de un nivel no se pierde lo hecho y las flechas de Listas se redibujan bien | | | — |
+| 10 | Listas, Comprobar en un nivel superado: «Programa NOMBRE en IDE C» abre el Lab 2 en la función correcta (`&funcion=pushFront`, `pushCurrent` o `popCurrent`) en otra pestaña | | | |
+| 11 | Listas, Práctica libre: la felicitación «Prográmalo en IDE C» abre la función correcta (`pushBack` → `pushCurrent`; `popFront`/`popBack` → `popCurrent`) | | | |
+| 12 | Botón «IDE C - Lab 2» (Listas): abre `?ej=lab2-lista` en otra pestaña | | | |
+| 13 | Después de abrir IDE C se puede volver a DataArcade (cambiando de pestaña) y el nivel sigue como estaba | | | |
+| 14 | Las animaciones de Pilas y colas se ven fluidas; con «reducir movimiento» activado en el sistema no hay animación | | | |
+| 15 | «Volver al menú» y las pestañas de niveles funcionan, y el botón Atrás del navegador vuelve a la pantalla anterior | | | |
+
+Revisión automática (Chrome, 11-12-2026), en 360 × 780, 390 × 844, 780 × 360, 844 × 390 y
+1280 × 800, en las 9 pantallas (menú, Listas libre y niveles 1 a 3, Pilas y colas libre y
+niveles 1 a 3): ningún elemento tocable mide menos de 44 × 44 px y ninguna pantalla tiene scroll
+horizontal.
+
 ## Privacidad
 
 El sitio no usa analítica, cookies ni formularios: no recopila ningún dato.

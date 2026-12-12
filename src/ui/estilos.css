@@ -22,9 +22,12 @@ body {
   min-height: 100vh;
   min-height: 100dvh;
   overflow-x: hidden;
-  /* Evita el zoom accidental al tocar dos veces en celulares. */
-  touch-action: manipulation;
 }
+
+/* Evita el zoom accidental al tocar dos veces en celulares (MVP-08). touch-action no se hereda
+   y Safari lo revisa solo hasta el contenedor con scroll más cercano (tablero, cola, código C),
+   por eso se aplica a todos los elementos. Pellizcar para hacer zoom sigue funcionando. */
+*, *::before, *::after { touch-action: manipulation; }
 
 .pantalla {
   max-width: 960px;
@@ -231,7 +234,7 @@ a.boton { display: inline-flex; align-items: center; gap: 6px; text-decoration: 
 .objetivo dd { margin: 0; }
 .objetivo dd code { font-size: 1.05rem; font-weight: 700; }
 .objetivo-nota { color: var(--texto-suave); font-size: 0.92rem; }
-.pista summary { cursor: pointer; color: var(--acento); font-weight: 600; min-height: 32px; display: flex; align-items: center; }
+.pista summary { cursor: pointer; color: var(--acento); font-weight: 600; min-height: 44px; display: flex; align-items: center; }
 .pista p { margin: 6px 0 0; color: var(--texto-suave); }
 
 /* Panel de código o de llamadas (a la derecha en escritorio) */
@@ -276,3 +279,14 @@ a.boton { display: inline-flex; align-items: center; gap: 6px; text-decoration: 
 .selector-tipo { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
 .boton-tipo { font-family: inherit; }
 .boton-tipo[aria-pressed='true'] { background: var(--acento); border-color: var(--acento); color: #1b1f3b; }
+
+/* Celular en horizontal (poca altura): cabecera compacta para que el juego entre antes en pantalla */
+@media (orientation: landscape) and (max-height: 500px) {
+  .pantalla { padding-top: 8px; }
+  .volver { margin-bottom: 0; }
+  .listas-cabecera h1,
+  .pc-cabecera h1 { margin: 6px 0 2px; font-size: 1.4rem; }
+  .nav-niveles ul { margin: 4px 0 8px; }
+  .enunciado { padding: 8px 14px; margin-bottom: 10px; }
+  .enunciado p { margin-bottom: 4px; }
+}

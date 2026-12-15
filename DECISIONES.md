@@ -8,7 +8,8 @@ primero, con fecha y motivo, y después el código.
 Última actualización: 14-12-2026 (acuerdos de la reunión con el profesor: bloqueo de nodos
 inaccesibles, recorrido completo en el caso 2 de paréntesis, código C y varias estructuras en Pilas
 y colas, modo laboratorio, variables auxiliares, funciones desbloqueables y Tabla hash como
-siguiente módulo; tarjetas MVP-12 a MVP-22, #22 a #32).
+siguiente módulo; tarjetas MVP-12 a MVP-22, #22 a #32; DataArcade puede tener ejercicios propios
+además de los de IDE C).
 
 ## 1. Nombres: convención del Lab 2
 
@@ -187,6 +188,12 @@ Sigue el Lab 3 de IDE C (revisado el 14-12-2026, solo lectura):
 
 - **Complementariedad:** DataArcade sirve para entender la estructura moviendo punteros a mano; IDE C,
   para implementarla y probarla en código real.
+- **Ejercicios propios (desde el 14-12-2026):** DataArcade no se limita a las funciones de los labs
+  de IDE C. Puede tener ejercicios, niveles y operaciones propias para practicar la materia (por
+  ejemplo, buscar un dato en una lista). El enlace a IDE C es un complemento que aparece solo
+  cuando la operación coincide con una función de un lab; si no coincide, no hay botón hacia IDE
+  C. Las operaciones propias siguen la convención de nombres del curso (sección 1).
+  **Por qué:** el objetivo es practicar Estructura de Datos, no solo preparar el Lab 2.
 - **Detección de operaciones:** cuando el estudiante completa en DataArcade los pasos equivalentes
   a una función del Lab 2 en **Práctica libre**, el juego la reconoce y lo felicita (p. ej.
   «¡Felicidades, acabas de implementar un `pushFront`!»). En los niveles no hay felicitación
@@ -194,8 +201,9 @@ Sigue el Lab 3 de IDE C (revisado el 14-12-2026, solo lectura):
   secuencia fija de clics, así que vale cualquier orden correcto de pasos. Solo se felicita si no
   hay fugas ni punteros `?` en la lista y si `head`, `tail`, `current` y los `prev` quedaron como
   los deja la función del curso.
-- **Comportamiento esperado:** solo se reconocen operaciones del Lab 2. Por ejemplo, eliminar un
-  nodo del medio sin usar `list->current` no se felicita, porque en el Lab 2 esa operación es
+- **Comportamiento esperado:** se reconocen las operaciones del Lab 2 y las operaciones propias
+  que DataArcade defina (ver «Ejercicios propios»); el resto no se felicita. Por ejemplo, eliminar
+  un nodo del medio sin usar `list->current` no se felicita, porque en el Lab 2 esa operación es
   `popCurrent`. Con los toques el estudiante nunca sigue ni copia un puntero `?` (toca nodos
   directamente); esos errores los bloquea el modelo por si más adelante se agrega escribir código.
 - **Botón hacia IDE C:** junto a la felicitación, un botón «Prográmalo en IDE C» abre en otra
@@ -267,4 +275,5 @@ Para explicarlas si un estudiante nota la diferencia al pasar de un proyecto al 
 | 10-12-2026 | Pilas y colas con botón «¿Cómo se programa?» hacia el Lab 2 (equivalencia con `pushFront`, `pushBack`, `popFront`, `firstList`) | Sin enlace a IDE C hasta que exista un lab de pilas y colas (sección 4), 11-12-2026 |
 | 11-12-2026 | Felicitación automática también dentro de los niveles de Listas enlazadas | Solo en Práctica libre; en los niveles se valida con Comprobar (sección 6), 11-12-2026 |
 | 11-12-2026 | Paréntesis balanceados: se puede declarar «No está balanceada» apenas falla un cierre (parada temprana) | Caso 2 con recorrido completo con `top` y `pop`; la decisión se habilita al final (sección 4), 14-12-2026, por pedido del profesor |
+| 11-12-2026 | Solo se reconocen operaciones del Lab 2 | También ejercicios y operaciones propias de DataArcade; el enlace a IDE C solo cuando la función coincide con un lab (sección 6), 14-12-2026 |
 | 10-12-2026 | Nodo inaccesible: solo un aviso de fuga y se sigue jugando | Bloqueo inmediato del tablero con Deshacer como única salida, en Práctica libre y niveles (sección 2), 14-12-2026 |

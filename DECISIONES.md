@@ -5,8 +5,10 @@ punteros) e **[IDE C](https://practicaveranog4-oss.github.io/ide-c-mejorado/)** 
 probarla en C real). Este archivo es la referencia común: si una decisión cambia, se actualiza aquí
 primero, con fecha y motivo, y después el código.
 
-Última actualización: 11-12-2026 (nombres de pilas y colas confirmados por el profesor, enlace por
-función de IDE C, bibliografía y ajustes tras la prueba de MVP-06 y MVP-07).
+Última actualización: 14-12-2026 (acuerdos de la reunión con el profesor: bloqueo de nodos
+inaccesibles, recorrido completo en el caso 2 de paréntesis, código C y varias estructuras en Pilas
+y colas, modo laboratorio, variables auxiliares, funciones desbloqueables y Tabla hash como
+siguiente módulo; tarjetas MVP-12 a MVP-22, #22 a #32).
 
 ## 1. Nombres: convención del Lab 2
 
@@ -55,8 +57,14 @@ DataArcade muestra el código C equivalente, pero no lo ejecuta: simula la memor
 | `free` de un puntero `?` | Error: se intentó liberar un puntero no inicializado | Error pedagógico |
 | `free` de un nodo ya liberado (doble free) | Error | Error |
 | Usar un nodo ya liberado | Error | Error |
-| Un nodo sin liberar al que no llega ningún puntero | Aviso: fuga de memoria (nodo perdido) | Aviso |
+| Un nodo sin liberar al que no llega ningún puntero | Fuga de memoria (nodo inaccesible): el tablero se bloquea y la única acción disponible es **Deshacer** | Bloqueo |
 | Liberar un nodo por el que todavía pasa la lista | Aviso | Aviso |
+
+**Nodos inaccesibles (desde el 14-12-2026, MVP-12 #22):** apenas una acción deja un nodo sin liberar
+y sin ningún puntero que llegue a él, el tablero se bloquea: el nodo se marca, el mensaje explica la
+fuga y todas las acciones quedan deshabilitadas salvo **Deshacer**, que vuelve al estado anterior.
+Aplica igual en Práctica libre y en los niveles 1, 2 y 3. Así el estudiante ve la fuga en el
+momento en que la provoca, como en C, donde ese nodo ya no se puede recuperar.
 
 Al presionar **Comprobar**, además de los datos de la lista, se revisa que:
 
@@ -64,7 +72,8 @@ Al presionar **Comprobar**, además de los datos de la lista, se revisa que:
 - ningún nodo de la lista tenga `data` con basura (`?`);
 - `list->tail` apunte al último nodo (y `list->head` al primero);
 - en lista doble, cada `prev` apunte al nodo anterior y el `prev` del primero sea `NULL`;
-- no queden fugas: todo nodo que salió de la lista fue liberado con `free`.
+- no queden fugas: todo nodo que salió de la lista fue liberado con `free` (un nodo que sigue
+  guardado en una variable, como `aux`, no es inaccesible, pero Comprobar exige liberarlo).
 
 **Por qué:** obliga al estudiante a asignar explícitamente cada puntero después de `malloc` y a
 inicializar sus variables, que es donde más se equivoca en C.
@@ -90,11 +99,26 @@ Convención oficial confirmada por el profesor el 11-12-2026:
   minijuego, que es usar cada TDA solo a través de su interfaz. Cuando IDE C publique un lab
   propio de pilas y colas, se agregará el enlace a ese lab.
 - El minijuego tiene **Práctica libre** (selector Pila / Cola, sin objetivo; `push` y `enqueue`
-  usan el valor que escribe el estudiante o generan uno) y 3 niveles: invertir una secuencia
-  (pila), atender clientes con capacidad 3 (cola) y paréntesis balanceados (pila).
-- En paréntesis balanceados, como en el algoritmo, el estudiante puede declarar «No está
-  balanceada» apenas lee un cierre que no coincide con `top` o llega un cierre con la pila vacía,
-  sin procesar el resto (ajuste tras la prueba manual del 11-12-2026).
+  usan el valor que escribe el estudiante o generan uno) y niveles: 1 invertir una secuencia
+  (pila), 2 atender clientes con capacidad 3 (cola), 3 paréntesis balanceados (pila) y, desde el
+  14-12-2026, 4 **invertir una pila** (MVP-16 #26): la pila parte con `1, 2, 3, 4` y debe quedar
+  invertida en la misma pila usando estructuras auxiliares; se acepta cualquier solución correcta.
+- **Paréntesis balanceados, caso 2 (`([)]`), desde el 14-12-2026 (MVP-13 #23):** por pedido del
+  profesor se recorre la expresión completa. Cada cierre se compara con `top` y se saca con `pop`
+  aunque no coincida; los desajustes quedan registrados y «No está balanceada» se habilita solo al
+  procesar el último símbolo. El caso 1 no cambia. Reemplaza la parada temprana del 11-12-2026
+  (sección 9). **Por qué:** el profesor quiere que el estudiante practique el recorrido completo con
+  `top` y `pop`, no solo el atajo de detenerse en el primer error.
+- **Código C equivalente (MVP-14 #24):** un panel «Ver código C», **cerrado por defecto**, muestra
+  el código de lo que hace el estudiante (`push(pila, 3);`, `int x = pop(pila);`,
+  `enqueue(cola, 7);`). La lista «Llamadas» sigue visible. Los tipos y la creación son
+  **provisorios** hasta que los confirme el profesor: `Stack * pila = createStack();` y
+  `Queue * cola = createQueue();`.
+- **Varias estructuras en Práctica libre (MVP-15 #25):** se pueden agregar pilas y colas auxiliares
+  (`aux1`, `aux2`…, máximo 3 además de la principal). Mover el elemento de arriba genera
+  `push(aux1, pop(pila));`; mover un rango de k elementos desde arriba genera
+  `for (int i = 0; i < k; i++) push(aux1, pop(pila));`, y moverlo todo hasta vaciarla genera
+  `while (!isEmpty(pila)) push(aux1, pop(pila));` (con `enqueue`/`dequeue` si es una cola).
 
 **Por qué:** usar los mismos nombres que pide el profesor en clases y en las evaluaciones.
 
@@ -145,6 +169,20 @@ Cuando se construyan los minijuegos de tablas hash y ABB, usar los nombres de es
 (`HashMap` con `buckets`, `size`, `capacity`, `current` y `Pair` con `key`, `value`; `TreeMap` con
 `root`, `current` y `TreeNode` con `pair`, `left`, `right`, `parent`).
 
+### Tabla hash: siguiente módulo (desde el 14-12-2026)
+
+Acordado con el profesor: Tablas hash es el próximo módulo del menú (MVP-21 #31 y MVP-22 #32).
+Sigue el Lab 3 de IDE C (revisado el 14-12-2026, solo lectura):
+
+- Direccionamiento abierto con **sondeo lineal circular** y la misma función `hash` del Lab 3.
+- `insertMap` no inserta claves repetidas y llama a `enlarge` si `size > 0.7 * capacity`.
+- `eraseMap` no libera el par: lo invalida con `key = NULL` (se dibuja `~`, como en IDE C).
+- `searchMap` pasa los pares inválidos y se detiene en una casilla `NULL`.
+- `enlarge` duplica `capacity` y reinserta los pares válidos.
+- IDE C lee `&funcion=NOMBRE` en cualquier lab, así que el botón hacia IDE C abrirá
+  `?ej=lab3-hash&funcion=NOMBRE` (se confirma en la prueba de MVP-22).
+- Por confirmar con el profesor: si `value` es `int` en el juego, como `data` en Listas.
+
 ## 6. Integración entre DataArcade e IDE C
 
 - **Complementariedad:** DataArcade sirve para entender la estructura moviendo punteros a mano; IDE C,
@@ -172,6 +210,30 @@ Cuando se construyan los minijuegos de tablas hash y ABB, usar los nombres de es
   bloque «Si quieres practicar código, pruébalo en IDE C» con el botón «IDE C - Lab 2», que abre
   `?ej=lab2-lista` (sin `&funcion=`) en otra pestaña.
 - **Pilas y colas:** no enlazan a IDE C (sección 4).
+
+### Modo laboratorio y elementos para todos los TDAs (desde el 14-12-2026)
+
+- **Modo laboratorio** es la Práctica libre de cada minijuego: sin objetivo, para construir y
+  probar. Los niveles mantienen su objetivo y se validan con Comprobar.
+- **Listas enlazadas como laboratorio visual (MVP-17 #27):** botón «Crear nodo», que hace `malloc`
+  en una variable local nueva o libre (`nuevo`, `nuevo2`…) con todos los campos en `?`; conexión
+  estilo diagrama tocando un campo puntero y luego el nodo destino; `list->head`, `list->tail`,
+  `list->current` y `aux` siempre visibles y manipulables. Mover un nodo en el tablero es solo
+  visual: no cambia ningún puntero.
+- **Cortar un enlace (MVP-18 #28)** equivale a asignar `NULL` (`nuevo->next = NULL;`). Propuesta:
+  tocar la flecha la selecciona y muestra «Cortar (= NULL)»; en escritorio, también doble clic. Si
+  el corte deja un nodo inaccesible, se bloquea el tablero (sección 2).
+- **Variables auxiliares (MVP-19 #29):** en todos los TDAs se puede guardar un dato en una variable
+  `int` en pantalla (`int x = pop(pila);`, `int x = aux->data;`) y después imprimirlo
+  (`printf("%d\n", x);`, en una zona «Salida») o retornarlo (`return x;`). Una variable sin
+  asignar parte en `?` e imprimirla o retornarla es error pedagógico, como en la sección 2.
+- **Funciones desbloqueables (MVP-20 #30):** cuando el modo laboratorio reconoce una operación
+  clave resuelta sin errores (por ejemplo `pushBack` en Listas o `searchMap` en Tabla hash), queda
+  como botón que la aplica en un paso y escribe la llamada en el código C. Dura la sesión;
+  guardarla entre visitas depende de EXTRA-03 (#11).
+- **Orden de trabajo:** primero las reglas y ajustes de Pilas y colas y de Listas, después los
+  elementos transversales y Tabla hash; las tarjetas EXTRA y los detalles cosméticos quedan para
+  el final.
 
 ## 7. Diferencias con C real y con IDE C
 
@@ -204,3 +266,5 @@ Para explicarlas si un estudiante nota la diferencia al pasar de un proyecto al 
 | 10-12-2026 | «Prográmalo en IDE C» abre solo el lab (`?ej=lab2-lista`) | Abre la función con `&funcion=NOMBRE` (secciones 5 y 6), 11-12-2026 |
 | 10-12-2026 | Pilas y colas con botón «¿Cómo se programa?» hacia el Lab 2 (equivalencia con `pushFront`, `pushBack`, `popFront`, `firstList`) | Sin enlace a IDE C hasta que exista un lab de pilas y colas (sección 4), 11-12-2026 |
 | 11-12-2026 | Felicitación automática también dentro de los niveles de Listas enlazadas | Solo en Práctica libre; en los niveles se valida con Comprobar (sección 6), 11-12-2026 |
+| 11-12-2026 | Paréntesis balanceados: se puede declarar «No está balanceada» apenas falla un cierre (parada temprana) | Caso 2 con recorrido completo con `top` y `pop`; la decisión se habilita al final (sección 4), 14-12-2026, por pedido del profesor |
+| 10-12-2026 | Nodo inaccesible: solo un aviso de fuga y se sigue jugando | Bloqueo inmediato del tablero con Deshacer como única salida, en Práctica libre y niveles (sección 2), 14-12-2026 |

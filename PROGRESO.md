@@ -1,0 +1,62 @@
+# Progreso de DataArcade
+
+Avance por funcionalidad y por tarjeta. El día a día está en la bitácora; los requisitos, en
+[SPEC.md](SPEC.md).
+
+Última actualización: 14-12-2026. Versión publicada: commit `2db9a59` (MVP-08), en
+https://practicaveranog4-oss.github.io/DataArcade/.
+
+## En números
+
+- Tarjetas MVP: 11 cerradas y 11 abiertas (planificadas el 14-12-2026). Tarjetas EXTRA: 8 abiertas.
+- Pruebas unitarias: 145, todas pasan.
+- Prueba en dispositivos reales: 15 de 15 casos aprobados en Android (Chrome), iPhone (Safari) y
+  computador (11-12-2026; detalle en el README).
+
+## Por funcionalidad
+
+| Funcionalidad | Estado | Qué falta |
+|---|---|---|
+| Menú con Estructuras y TDAs | Publicado | Abrir «Tablas hash» (MVP-22) |
+| Listas enlazadas: Práctica libre y niveles 1 a 3 | Publicado | Bloqueo de nodos inaccesibles (MVP-12); laboratorio visual y cortar enlaces (MVP-17, MVP-18) |
+| Pilas y colas: Práctica libre y niveles 1 a 3 | Publicado | Caso 2 del nivel 3 (MVP-13); código C desplegable (MVP-14); varias estructuras (MVP-15); nivel 4 (MVP-16) |
+| Conexión con IDE C (Lab 2, por función) | Publicado | Lab 3 con Tabla hash (MVP-22) |
+| Celular y computador | Publicado y probado | Revisar en 360 px cada tarjeta nueva |
+| Variables y funciones desbloqueables (todos los TDAs) | Planificado | MVP-19, MVP-20 |
+| Tabla hash | Planificado | MVP-21 (modelo), MVP-22 (vista y niveles) |
+
+## Tarjetas cerradas
+
+| Tarjeta | Qué | Fecha | Commit |
+|---|---|---|---|
+| MVP-01 (#1) | Proyecto base y publicación automática | 09-12-2026 | `d120bb0` |
+| MVP-02 (#2) | Menú con Estructuras y TDAs | 09-12-2026 | `9554f6e` |
+| MVP-03 (#3) | Lógica de lista enlazada con pruebas | 09-12-2026 | `1198c4a` |
+| MVP-04 (#4) | Vista e interacción de Listas (táctil y mouse) | 09-12-2026 | `e949fd3` |
+| MVP-09 (#17) | Decisiones compartidas con IDE C | 10-12-2026 | `a716ecf` |
+| MVP-10 (#18) | Convención del Lab 2 y basura tras `malloc` | 10-12-2026 | `0fae54e` |
+| MVP-05 (#5) | Retroalimentación y Comprobar | 10-12-2026 | `2d8f48f` |
+| MVP-11 (#19) | Detección de operaciones y enlace a IDE C | 10-12-2026 | `2d8f48f` |
+| MVP-06 (#6) | Niveles 1 a 3 de Listas | 11-12-2026 | `8187cc4` |
+| MVP-07 (#7) | Pilas y colas: Práctica libre y 3 niveles | 11-12-2026 | `8187cc4` |
+| MVP-08 (#8) | Prueba en celular y computador | 11-12-2026 | `2db9a59` |
+
+## Semana del 15 al 18-12-2026
+
+Orden de trabajo (una persona, una tarjeta tras otra). Acordado con el profesor el 14-12-2026.
+
+| Prioridad | Tarjeta | Qué | Estado |
+|---|---|---|---|
+| 1 | MVP-13 (#23) | Pilas y colas: caso 2 del nivel 3 con recorrido completo | Por hacer (martes) |
+| 2 | MVP-12 (#22) | Listas: bloqueo inmediato de nodos inaccesibles | Por hacer (martes) |
+| 3 | MVP-14 (#24) | Pilas y colas: código C en panel desplegable | Por hacer (miércoles) |
+| 4 | MVP-15 (#25) | Pilas y colas: varias estructuras y ciclos | Por hacer (jueves) |
+| 5 | MVP-16 (#26) | Pilas y colas: nivel 4 «Invertir una pila» | Por hacer (viernes) |
+| 6 | MVP-17 (#27) | Listas: laboratorio visual | Semana siguiente |
+| 7 | MVP-18 (#28) | Listas: cortar enlaces | Semana siguiente |
+| 8 | MVP-19 (#29) | Variables con `printf` y `return` | Semana siguiente |
+| 9 | MVP-20 (#30) | Funciones desbloqueables | Semana siguiente |
+| 10 | MVP-21 (#31) | Tabla hash: modelo del Lab 3 | Semana siguiente |
+| 11 | MVP-22 (#32) | Tabla hash: vista, niveles y enlace a IDE C | Semana siguiente |
+
+Las tarjetas EXTRA-01 a EXTRA-08 (#9 a #16) y los detalles cosméticos van al final.

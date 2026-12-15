@@ -1,0 +1,76 @@
+# Arquitectura de DataArcade
+
+Cómo está construida la app. Qué debe hacer está en [SPEC.md](SPEC.md) y las reglas compartidas
+con IDE C, en [DECISIONES.md](DECISIONES.md).
+
+Última actualización: 14-12-2026.
+
+## Tecnología
+
+- **JavaScript sin framework** (módulos ES), HTML y CSS.
+- **Vite** para el servidor de desarrollo y la compilación (`base: '/DataArcade/'`).
+- **Vitest** para las pruebas unitarias: 145 pruebas en 8 archivos (14-12-2026).
+- **GitHub Actions** (`.github/workflows/deploy.yml`): en cada push a `main` instala, corre las
+  pruebas, compila y publica en GitHub Pages. Si una prueba falla, no se publica.
+
+## Principio: lógica pura separada de la interfaz
+
+```
+src/
+  core/   lógica del juego, sin DOM: modelos, reglas, niveles, rutas (se prueba con Vitest)
+  ui/     interfaz: pantallas, estilos e interacción (lee y dibuja lo que entrega core)
+  main.js punto de entrada: carga los estilos y monta la app
+```
+
+- `core` no importa nada de `ui`. Cada operación del modelo recibe un estado y devuelve un
+  resultado nuevo, sin modificar el anterior: `{ ok: true, estado, linea, avisos }` o
+  `{ ok: false, error, mensaje }`. `linea` es la línea de C equivalente.
+- Deshacer y Reiniciar funcionan porque la sesión guarda la lista de estados anteriores.
+- Niveles, catálogo de minijuegos y operaciones de IDE C se definen **como datos**: agregar un
+  nivel o un minijuego es sumar una entrada.
+- Las rutas usan hash (`#/listas`, `#/pilas-colas?nivel=2`) para que recargar en GitHub Pages no
+  dé error 404.
+
+## Módulos actuales
+
+### `src/core`
+
+| Módulo | Qué hace |
+|---|---|
+| `listaEnlazada.js` | Simulación de la memoria de C con la convención del Lab 2: `malloc` con basura `?`, asignación de punteros, `data`, `free`, nodos alcanzables y perdidos, recorrido y comparación con el objetivo de un nivel |
+| `accionesLista.js` | Traduce los toques (puntero y luego destino) a operaciones del modelo; sesión con historial para Deshacer y Reiniciar |
+| `nivelesListas.js` | Niveles 1 a 3 de Listas (`pushFront`, `pushCurrent`, `popCurrent`) como datos |
+| `operacionesTDA.js` | Reconoce por el resultado (estado antes y después) cuándo el estudiante completó una operación del Lab 2 en Práctica libre |
+| `ideC.js` | Todo lo que depende de IDE C en un solo lugar: enlaces `?ej=<lab>&funcion=<nombre>` y equivalencias (`pushBack` → `pushCurrent`) |
+| `pilasColas.js` | Modelos de Pila y Cola con los nombres del profesor, capacidad opcional y errores |
+| `nivelesPilasColas.js` | Niveles 1 a 3 de Pilas y colas (traspaso y paréntesis) y la lógica de una partida |
+| `catalogo.js` | Minijuegos por categoría; `ruta: null` = «Próximamente» |
+| `rutas.js` | Rutas con hash y sus parámetros |
+
+### `src/ui`
+
+| Módulo | Qué hace |
+|---|---|
+| `app.js` | Dibuja la pantalla según la ruta: menú o minijuego. Evita el zoom por doble toque en iPhone |
+| `listas/vistaListas.js` | Tablero de Listas: caja `List * list`, nodos, variables locales, panel de código C, Deshacer, memoria perdida o liberada |
+| `listas/flechas.js` | Flechas SVG de los punteros, recalculadas al cambiar el estado o el tamaño |
+| `pilasColas/vistaPilasColas.js` | Pila vertical y cola horizontal animadas, lista «Llamadas», Deshacer y Reiniciar |
+| `componentes/mensaje.js` | Mensajes de retroalimentación comunes (éxito, felicitación, aviso, error) |
+| `estilos.css` y los `.css` de cada minijuego | Estilos; botones y celdas de al menos 44 × 44 px |
+
+## Cambios previstos (semana del 15-12-2026 y siguiente)
+
+Propuesta de dónde va cada tarjeta nueva; se ajusta al implementarla.
+
+| Tarjeta | Cambio en la arquitectura |
+|---|---|
+| MVP-12 (#22) | `accionesLista.js`: estado «bloqueado» de la sesión cuando `nodosPerdidos` no está vacío; solo `deshacer` lo saca. La vista deshabilita todo salvo Deshacer |
+| MVP-13 (#23) | `nivelesPilasColas.js`: en el caso 2, registrar desajustes y habilitar la decisión solo al final |
+| MVP-14 (#24) | Nuevo `core/codigoPilasColas.js`: genera el código C desde el historial de la partida. Panel desplegable en la vista |
+| MVP-15 (#25) | Partida con varias estructuras (principal y auxiliares) y operación «mover k elementos», que genera `for` o `while` |
+| MVP-16 (#26) | Nivel 4 como datos en `nivelesPilasColas.js` |
+| MVP-17 y MVP-18 (#27, #28) | Práctica libre de Listas como laboratorio: posición visual de cada nodo (no cambia punteros), «Crear nodo» y «Cortar (= NULL)» como acciones de `accionesLista.js` |
+| MVP-19 (#29) | Nuevo `core/variables.js`, común a todos los minijuegos: variables `int`, `printf` y `return` con sus líneas de C |
+| MVP-20 (#30) | Nuevo `core/funcionesDesbloqueables.js`: registra las operaciones reconocidas (Lab 2 y propias) y las aplica en un paso |
+| MVP-21 (#31) | Nuevo `core/tablaHash.js` con `HashMap` y `Pair` del Lab 3, y sus pruebas |
+| MVP-22 (#32) | Nuevos `core/nivelesHash.js` y `ui/hash/vistaHash.js`; ruta `#/hash`; la tarjeta del menú deja de ser «Próximamente» |

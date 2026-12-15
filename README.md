@@ -8,6 +8,10 @@ Complementa a [IDE C](https://practicaveranog4-oss.github.io/ide-c-mejorado/): e
 entiende la estructura moviendo punteros; en IDE C se programa en C. Las convenciones que comparten
 (nombres del Lab 2, reglas de `malloc` y `free`) están en [DECISIONES.md](DECISIONES.md).
 
+Documentación técnica: [SPEC.md](SPEC.md) (qué hace y qué debe cumplir),
+[ARQUITECTURA.md](ARQUITECTURA.md) (cómo está construida) y [PROGRESO.md](PROGRESO.md) (avance
+por funcionalidad y por tarjeta).
+
 ## Cómo ejecutarlo en tu computador
 
 Requisitos: [Node.js](https://nodejs.org/) 20.19 o superior (recomendado 22).

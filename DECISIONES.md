@@ -103,7 +103,14 @@ Convención oficial confirmada por el profesor el 11-12-2026:
   usan el valor que escribe el estudiante o generan uno) y niveles: 1 invertir una secuencia
   (pila), 2 atender clientes con capacidad 3 (cola), 3 paréntesis balanceados (pila) y, desde el
   14-12-2026, 4 **invertir una pila** (MVP-16 #26): la pila parte con `1, 2, 3, 4` y debe quedar
-  invertida en la misma pila usando estructuras auxiliares; se acepta cualquier solución correcta.
+  invertida en la misma pila usando estructuras auxiliares.
+- **Nivel 4: se resuelve con pilas (15-12-2026).** El profesor pidió que el estudiante pueda elegir
+  entre pila y cola como auxiliar, porque lo que se necesita es una pila. Una cola también deja la
+  pila invertida, así que es una **regla del nivel**, no un error del resultado: si se usó una cola,
+  Comprobar explica que este nivel se resuelve con pilas auxiliares, sin decir que la pila quedó
+  mal. Con pilas se acepta cualquier solución correcta (por ejemplo, dos auxiliares).
+  **Por qué:** el ejercicio practica el uso de pilas; elegir la estructura es parte de lo que se
+  evalúa.
 - **Paréntesis balanceados, caso 2 (`([)]`), desde el 14-12-2026 (MVP-13 #23):** por pedido del
   profesor se recorre la expresión completa. Cada cierre se compara con `top` y se saca con `pop`
   aunque no coincida; los desajustes quedan registrados y «No está balanceada» se habilita solo al
@@ -112,9 +119,8 @@ Convención oficial confirmada por el profesor el 11-12-2026:
   `top` y `pop`, no solo el atajo de detenerse en el primer error.
 - **Código C equivalente (MVP-14 #24):** un panel «Ver código C», **cerrado por defecto**, muestra
   el código de lo que hace el estudiante (`push(pila, 3);`, `int x = pop(pila);`,
-  `enqueue(cola, 7);`). La lista «Llamadas» sigue visible. Los tipos y la creación son
-  **provisorios** hasta que los confirme el profesor: `Stack * pila = createStack();` y
-  `Queue * cola = createQueue();`.
+  `enqueue(cola, 7);`). La lista «Llamadas» sigue visible. Tipos y creación **confirmados por el
+  profesor el 15-12-2026**: `Stack * pila = createStack();` y `Queue * cola = createQueue();`.
 - **Varias estructuras en Práctica libre (MVP-15 #25):** se pueden agregar pilas y colas auxiliares
   (`aux1`, `aux2`…, máximo 3 además de la principal). Mover el elemento de arriba genera
   `push(aux1, pop(pila));`; mover un rango de k elementos desde arriba genera
@@ -180,9 +186,9 @@ Sigue el Lab 3 de IDE C (revisado el 14-12-2026, solo lectura):
 - `eraseMap` no libera el par: lo invalida con `key = NULL` (se dibuja `~`, como en IDE C).
 - `searchMap` pasa los pares inválidos y se detiene en una casilla `NULL`.
 - `enlarge` duplica `capacity` y reinserta los pares válidos.
-- IDE C lee `&funcion=NOMBRE` en cualquier lab, así que el botón hacia IDE C abrirá
-  `?ej=lab3-hash&funcion=NOMBRE` (se confirma en la prueba de MVP-22).
-- Por confirmar con el profesor: si `value` es `int` en el juego, como `data` en Listas.
+- El botón hacia IDE C abre `?ej=lab3-hash&funcion=NOMBRE`: confirmado por el compañero de IDE C
+  el 15-12-2026 (abre directo la función).
+- `value` es `int` en el juego, como `data` en Listas: confirmado por el profesor el 15-12-2026.
 
 ## 6. Integración entre DataArcade e IDE C
 
@@ -277,3 +283,4 @@ Para explicarlas si un estudiante nota la diferencia al pasar de un proyecto al 
 | 11-12-2026 | Paréntesis balanceados: se puede declarar «No está balanceada» apenas falla un cierre (parada temprana) | Caso 2 con recorrido completo con `top` y `pop`; la decisión se habilita al final (sección 4), 14-12-2026, por pedido del profesor |
 | 11-12-2026 | Solo se reconocen operaciones del Lab 2 | También ejercicios y operaciones propias de DataArcade; el enlace a IDE C solo cuando la función coincide con un lab (sección 6), 14-12-2026 |
 | 10-12-2026 | Nodo inaccesible: solo un aviso de fuga y se sigue jugando | Bloqueo inmediato del tablero con Deshacer como única salida, en Práctica libre y niveles (sección 2), 14-12-2026 |
+| 14-12-2026 | Nivel 4 «Invertir una pila»: cualquier solución correcta, con pila o cola auxiliar | Se elige pila o cola, pero el nivel se resuelve con pilas; con cola, Comprobar explica la regla (sección 4), 15-12-2026, por pedido del profesor |

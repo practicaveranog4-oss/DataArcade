@@ -9,6 +9,10 @@
 //                cada cierre se compara con top y se saca con pop, aunque no coincida (el
 //                desajuste queda registrado). Se recorre la expresión completa (MVP-13, pedido
 //                del profesor) y solo al final el estudiante decide si está balanceada.
+//   'invertirPila' (MVP-16) la pila parte con `inicial` y debe quedar como `objetivo` en la misma
+//                pila, usando pilas o colas auxiliares (estructurasAuxiliares.js) y el panel «Mover».
+//                Comprobar revisa el contenido y que las auxiliares queden vacías. Se resuelve con
+//                pilas (profesor, 15-12-2026): si se usó una cola, se explica la regla.
 // Además, la Práctica libre (crearPartidaLibre) usa la pila o la cola sin objetivo:
 // push/enqueue reciben el valor que escribe el estudiante (o uno generado por la vista).
 //
@@ -63,6 +67,16 @@ export const NIVELES_PILAS_COLAS = [
       'Procesa la expresión completa, símbolo a símbolo: cada apertura `(`, `[`, `{` va a la pila con `push`; cada cierre se compara con `top` y se saca con `pop`, aunque no coincida (el desajuste queda anotado). Al procesar el último símbolo, decide si está balanceada.',
     expresiones: ['({[]})', '([)]'],
   },
+  {
+    numero: 4,
+    tipo: 'invertirPila',
+    tda: TDA.PILA,
+    titulo: 'Invertir una pila',
+    enunciado:
+      'La pila parte con `1, 2, 3, 4` (el 4 arriba). Déjala invertida en la misma pila, con el 1 arriba. Agrega las estructuras auxiliares que necesites y mueve elementos con el panel «Mover». Al terminar, las auxiliares deben quedar vacías. Cuando creas que está lista, usa Comprobar.',
+    inicial: [1, 2, 3, 4],
+    objetivo: [4, 3, 2, 1],
+  },
 ];
 
 const PAREJAS = { ')': '(', ']': '[', '}': '{' };
@@ -104,6 +118,9 @@ export function crearPartida(nivel) {
   const base = { nivel, historial: [], terminado: false, ultimo: null };
   if (nivel.tipo === 'parentesis') {
     return { ...base, estructura: crear(nivel.tda), ronda: 0, indice: 0, desajustes: [] };
+  }
+  if (nivel.tipo === 'invertirPila') {
+    return { ...base, estructura: crear(nivel.tda, { elementos: nivel.inicial }), auxiliares: [] };
   }
   return {
     ...base,
@@ -335,6 +352,69 @@ function decidir(partida, diceBalanceada) {
 }
 
 // ---------------------------------------------------------------------------
+// Nivel 4: invertir una pila (MVP-16)
+// ---------------------------------------------------------------------------
+
+/** ¿Se usó una cola auxiliar en algún movimiento? */
+const usoCola = (partida) =>
+  partida.historial.some((h) => h.operacion === 'mover' && (h.tdaOrigen === TDA.COLA || h.tdaDestino === TDA.COLA));
+
+/**
+ * Comprobar del nivel 4. Si se usó una cola, explica la regla del nivel sin juzgar el resultado
+ * (una cola también puede dejar la pila invertida). Si no, revisa el contenido de la pila y que
+ * las auxiliares queden vacías.
+ */
+export function comprobarInversion(partida) {
+  const { nivel, estructura } = partida;
+  if (usoCola(partida)) {
+    return sinCambio(
+      partida,
+      'info',
+      'Este nivel se resuelve con pilas auxiliares: lo que se practica es usar pilas para invertir.',
+      'Usa Deshacer o Reiniciar y vuelve a intentarlo usando solo pilas como auxiliares.',
+    );
+  }
+  const actual = estructura.elementos;
+  const invertida = actual.length === nivel.objetivo.length && actual.every((v, i) => v === nivel.objetivo[i]);
+  const conElementos = (partida.auxiliares ?? []).filter((a) => !isEmpty(a.estructura)).map((a) => `\`${a.nombre}\``);
+  const desdeArriba = (xs) => lista([...xs].reverse());
+  const unidas = conElementos.length > 1 ? `${conElementos.slice(0, -1).join(', ')} y ${conElementos.at(-1)}` : conElementos[0];
+  const auxConElementos = conElementos.length
+    ? [`Además, ${unidas} ${conElementos.length > 1 ? 'todavía tienen' : 'todavía tiene'} elementos: al terminar, las auxiliares deben quedar vacías.`]
+    : [];
+  // Los elementos no se pierden ni se duplican: si la pila quedó con los 4 en orden, las auxiliares
+  // están vacías. Igual se revisan ambas cosas, como pide la tarjeta.
+  if (!invertida || conElementos.length) {
+    return sinCambio(
+      partida,
+      'error',
+      `La pila todavía no está invertida: de arriba hacia abajo tiene ${actual.length ? desdeArriba(actual) : 'nada'}, y debe quedar ${desdeArriba(nivel.objetivo)}.`,
+      ...auxConElementos,
+      'Pista: mover todos los elementos de una pila a otra los deja al revés. ¿Cuántas veces hay que hacerlo para que vuelvan a la misma pila invertidos?',
+    );
+  }
+  return {
+    partida: { ...partida, terminado: true, logrado: true, ultimo: null },
+    mensaje: {
+      tipo: 'exito',
+      titulo: `¡Nivel ${nivel.numero} superado!`,
+      textos: [
+        `La pila quedó con ${desdeArriba(actual)} de arriba hacia abajo y las auxiliares, vacías.`,
+        'Cada traspaso completo de una pila a otra invierte el orden: con tres traspasos (pila → aux → aux → pila) los elementos vuelven invertidos a la misma pila.',
+      ],
+    },
+  };
+}
+
+function aplicarInvertir(partida, operacion) {
+  if (operacion === 'comprobar') return comprobarInversion(partida);
+  if (['push', 'pop'].includes(operacion)) {
+    return sinCambio(partida, 'info', 'En este nivel los elementos se mueven entre estructuras con el panel «Mover».');
+  }
+  return consultar(partida, operacion);
+}
+
+// ---------------------------------------------------------------------------
 // Práctica libre
 // ---------------------------------------------------------------------------
 
@@ -359,11 +439,13 @@ function aplicarLibre(partida, operacion, valor) {
 
 /**
  * Aplica una operación ('push', 'pop', 'top', 'enqueue', 'dequeue', 'front', 'isEmpty',
- * y en paréntesis 'balanceada' / 'noBalanceada') y devuelve { partida, mensaje }.
+ * en paréntesis 'balanceada' / 'noBalanceada' y en el nivel 4 'comprobar') y devuelve
+ * { partida, mensaje }. Los movimientos entre estructuras van por estructurasAuxiliares.js.
  * `valor` solo se usa en Práctica libre, para push y enqueue.
  */
 export function aplicar(partida, operacion, valor) {
   if (partida.terminado) return sinCambio(partida, 'info', 'El nivel ya terminó: usa Reiniciar para jugarlo otra vez.');
   if (partida.nivel.tipo === 'libre') return aplicarLibre(partida, operacion, valor);
+  if (partida.nivel.tipo === 'invertirPila') return aplicarInvertir(partida, operacion);
   return partida.nivel.tipo === 'parentesis' ? aplicarParentesis(partida, operacion) : aplicarTraspaso(partida, operacion);
 }

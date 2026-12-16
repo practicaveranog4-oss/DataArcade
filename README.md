@@ -80,6 +80,19 @@ horizontal.
 
 ## Pruebas manuales por tarjeta
 
+### MVP-16 (#26): nivel 4 «Invertir una pila»
+
+Aprobada por el usuario el 16-12-2026 en la página privada de prueba (4 de 4 casos). Revisión
+automática en 360 × 900 y 1280 × 900: sin scroll horizontal ni errores en la consola; al superar el
+nivel quedan deshabilitados todos los controles salvo Deshacer, Reiniciar y «Volver al menú».
+
+| # | Caso | Resultado |
+|---|---|---|
+| 1 | Al completar el nivel 3 aparece «Siguiente: nivel 4» y lleva a Nivel 4 · Pila | ✅ |
+| 2 | Comprobar antes de invertir muestra el estado actual de la pila (`4, 3, 2, 1` de arriba hacia abajo) y la pista sobre cuántos traspasos entre pilas se necesitan | ✅ |
+| 3 | Invertir con una cola auxiliar (`pila` → `aux1` → `pila`): Comprobar no dice que la pila quedó mal, explica que el nivel se resuelve con pilas auxiliares y sugiere Deshacer o Reiniciar | ✅ |
+| 4 | Dos pilas auxiliares y tres traspasos completos con Todos (`pila` → `aux1` → `aux2` → `pila`): el código C muestra los `push` iniciales y los tres `while`, solo quedan `top`, `isEmpty` y Comprobar, y sale «¡Nivel 4 superado!» | ✅ |
+
 ### MVP-15 (#25): varias pilas y colas en Práctica libre, con ciclos en el código C
 
 Aprobada por el usuario el 16-12-2026 en la página privada de prueba (4 de 4 casos). Revisión

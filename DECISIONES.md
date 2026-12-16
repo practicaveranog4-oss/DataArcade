@@ -111,6 +111,10 @@ Convención oficial confirmada por el profesor el 11-12-2026:
   mal. Con pilas se acepta cualquier solución correcta (por ejemplo, dos auxiliares).
   **Por qué:** el ejercicio practica el uso de pilas; elegir la estructura es parte de lo que se
   evalúa.
+  Detalles definidos al implementarlo (16-12-2026, MVP-16): el enunciado no dice qué auxiliar usar;
+  «usar una cola» significa moverle o sacarle elementos (agregarla sin usarla no cuenta); en el
+  nivel solo quedan `top`, `isEmpty` y Comprobar, porque los elementos se mueven con el panel
+  «Mover»; el código C parte con los `push` del estado inicial.
 - **Paréntesis balanceados, caso 2 (`([)]`), desde el 14-12-2026 (MVP-13 #23):** por pedido del
   profesor se recorre la expresión completa. Cada cierre se compara con `top` y se saca con `pop`
   aunque no coincida; los desajustes quedan registrados y «No está balanceada» se habilita solo al

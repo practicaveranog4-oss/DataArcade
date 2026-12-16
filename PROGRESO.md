@@ -8,8 +8,8 @@ https://practicaveranog4-oss.github.io/DataArcade/.
 
 ## En números
 
-- Tarjetas MVP: 15 cerradas y 7 abiertas (planificadas el 14-12-2026). Tarjetas EXTRA: 8 abiertas.
-- Pruebas unitarias: 183, todas pasan.
+- Tarjetas MVP: 16 cerradas y 6 abiertas (planificadas el 14-12-2026). Tarjetas EXTRA: 8 abiertas.
+- Pruebas unitarias: 194, todas pasan.
 - Prueba en dispositivos reales: 15 de 15 casos aprobados en Android (Chrome), iPhone (Safari) y
   computador (11-12-2026; detalle en el README).
 
@@ -19,7 +19,7 @@ https://practicaveranog4-oss.github.io/DataArcade/.
 |---|---|---|
 | Menú con Estructuras y TDAs | Publicado | Abrir «Tablas hash» (MVP-22) |
 | Listas enlazadas: Práctica libre y niveles 1 a 3 | Publicado (con bloqueo de nodos inaccesibles, MVP-12) | Laboratorio visual y cortar enlaces (MVP-17, MVP-18) |
-| Pilas y colas: Práctica libre y niveles 1 a 3 | Publicado (caso 2 del nivel 3 con recorrido completo, MVP-13; código C desplegable, MVP-14; varias estructuras con ciclos, MVP-15) | Nivel 4 (MVP-16) |
+| Pilas y colas: Práctica libre y niveles 1 a 4 | Publicado (caso 2 del nivel 3 con recorrido completo, MVP-13; código C desplegable, MVP-14; varias estructuras con ciclos, MVP-15; nivel 4 «Invertir una pila», MVP-16) | Ajustes según el feedback del profesor (17-12-2026) |
 | Conexión con IDE C (Lab 2, por función) | Publicado | Lab 3 con Tabla hash (MVP-22) |
 | Celular y computador | Publicado y probado | Revisar en 360 px cada tarjeta nueva |
 | Variables y funciones desbloqueables (todos los TDAs) | Planificado | MVP-19, MVP-20 |
@@ -44,12 +44,15 @@ https://practicaveranog4-oss.github.io/DataArcade/.
 | MVP-12 (#22) | Bloqueo inmediato de nodos inaccesibles en Listas | 15-12-2026 | `80ef77f` |
 | MVP-14 (#24) | Código C equivalente en Pilas y colas (panel desplegable) | 16-12-2026 | `ae6bf94` |
 | MVP-15 (#25) | Varias pilas y colas en Práctica libre, con ciclos en el código C | 16-12-2026 | `2504276` |
+| MVP-16 (#26) | Nivel 4 de Pilas y colas: «Invertir una pila» | 16-12-2026 | (pendiente) |
 
 ## Semana del 15 al 18-12-2026
 
 Orden de trabajo (una persona, una tarjeta tras otra). Acordado con el profesor el 14-12-2026; días
 ajustados el 15-12-2026 por la sesión presencial con el profesor del jueves 17-12 en la mañana: lo
-que se le muestra queda listo el miércoles, y el nivel 4 se hace después, con su feedback.
+que se le muestra queda listo el miércoles, y el nivel 4 se hace después, con su feedback. El
+16-12-2026 se adelantó y publicó MVP-16 para mostrar la app completa en la sesión; los ajustes que
+pida el profesor sobre las tarjetas de la semana irán en commits nuevos.
 
 | Prioridad | Tarjeta | Qué | Estado |
 |---|---|---|---|
@@ -57,7 +60,7 @@ que se le muestra queda listo el miércoles, y el nivel 4 se hace después, con 
 | 2 | MVP-12 (#22) | Listas: bloqueo inmediato de nodos inaccesibles | Cerrada (15-12-2026) |
 | 3 | MVP-14 (#24) | Pilas y colas: código C en panel desplegable | Cerrada (16-12-2026) |
 | 4 | MVP-15 (#25) | Pilas y colas: varias estructuras y ciclos | Cerrada (16-12-2026) |
-| 5 | MVP-16 (#26) | Pilas y colas: nivel 4 «Invertir una pila» | Por hacer (jueves en la tarde o viernes, según el feedback del profesor) |
+| 5 | MVP-16 (#26) | Pilas y colas: nivel 4 «Invertir una pila» | Cerrada (16-12-2026) |
 | 6 | MVP-17 (#27) | Listas: laboratorio visual | Semana siguiente |
 | 7 | MVP-18 (#28) | Listas: cortar enlaces | Semana siguiente |
 | 8 | MVP-19 (#29) | Variables con `printf` y `return` | Semana siguiente |

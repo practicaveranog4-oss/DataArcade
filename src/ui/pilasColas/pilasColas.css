@@ -233,3 +233,13 @@ button.chip:focus-visible { outline: 3px solid var(--acento); outline-offset: 2p
 @media (max-width: 599px) {
   .mover-fila > span { flex: 1 0 100%; }
 }
+
+/* Nivel 4 (MVP-16): Comprobar destaca entre top e isEmpty */
+.boton-comprobar { font-family: inherit; background: var(--acento-2); border-color: var(--acento-2); color: #1b1f3b; }
+.pc-botones-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pc-botones-3 .boton-comprobar { grid-column: 1 / -1; }
+@media (min-width: 600px) {
+  .pc-botones-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pc-botones-3 .boton-comprobar { grid-column: auto; }
+}
+.pc-botones-3 .boton-op:nth-child(-n + 2) { border-color: #4a518c; }

@@ -45,14 +45,22 @@ export function declaracionC(tda, capacidad = null) {
  * @param {object} datos
  * @param {'pila'|'cola'} datos.tda
  * @param {number|null} [datos.capacidad]
+ * @param {Array} [datos.inicial] contenido con que parte la estructura (se escribe con push/enqueue)
  * @param {Array<{operacion: string, valor?: any, argumento?: any}>} datos.historial también
  *   'crearAuxiliar' ({ nombre, tda }) y 'mover' ({ origen, destino, tdaOrigen, tdaDestino, cantidad, modo, valores })
  * @returns {Array<{codigo: string, comentario: string|null}>} la primera línea es la declaración
  */
-export function codigoCPilasColas({ tda, capacidad = null, historial = [] }) {
+export function codigoCPilasColas({ tda, capacidad = null, historial = [], inicial = [] }) {
   const nombre = tda === TDA.PILA ? 'pila' : 'cola';
   const declaradas = new Set(); // variables ya declaradas: la segunda vez se reutilizan (x = pop(pila);)
   const lineas = [declaracionC(tda, capacidad)];
+  // Contenido con que parte el nivel (nivel 4, MVP-16): se escribe como inserciones iniciales.
+  inicial.forEach((v, i) => {
+    lineas.push({
+      codigo: `${tda === TDA.PILA ? 'push' : 'enqueue'}(${nombre}, ${literalC(v)});`,
+      comentario: i === inicial.length - 1 ? 'estado inicial del nivel' : null,
+    });
+  });
 
   for (const entrada of historial) {
     const { operacion, valor, argumento } = entrada;

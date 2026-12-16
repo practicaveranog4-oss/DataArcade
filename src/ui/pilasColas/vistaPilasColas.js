@@ -8,7 +8,8 @@
 // Bajo «Llamadas», el panel «Ver código C» (MVP-14, cerrado por defecto) muestra el código C
 // equivalente, generado en src/core/codigoCPilasColas.js.
 // En Práctica libre se pueden agregar pilas y colas auxiliares (MVP-15) y mover elementos entre
-// ellas con el panel «Mover» (o tocando un elemento: se elige desde arriba hasta él).
+// ellas con el panel «Mover» (o tocando un elemento: se elige desde arriba hasta él). El nivel 4
+// «Invertir una pila» (MVP-16) usa las mismas auxiliares, con top, isEmpty y Comprobar.
 import { OPERACIONES_TDA, TDA } from '../../core/pilasColas.js';
 import {
   NIVELES_PILAS_COLAS,
@@ -51,6 +52,7 @@ const ETIQUETAS = {
   dequeue: 'dequeue',
   front: 'front',
   isEmpty: 'isEmpty',
+  comprobar: 'Comprobar',
 };
 
 /**
@@ -78,10 +80,14 @@ function htmlNav(nivel) {
 }
 
 function htmlEnunciado(nivel) {
+  // Nivel 4: de arriba hacia abajo, como se lee la pila dibujada.
+  const desdeArriba = (xs) => `<code>${esc([...xs].reverse().map(fmt).join(', '))}</code>`;
   const objetivo =
     nivel.tipo === 'parentesis'
       ? `Expresiones: ${nivel.expresiones.map((e) => `<code>${esc(e)}</code>`).join(' y ')}`
-      : `${esc(nivel.etiquetaSalida)}: <code>${esc(nivel.objetivo.map(fmt).join(', '))}</code>`;
+      : nivel.tipo === 'invertirPila'
+        ? `de arriba hacia abajo, la pila pasa de ${desdeArriba(nivel.inicial)} a ${desdeArriba(nivel.objetivo)}, con las auxiliares vacías`
+        : `${esc(nivel.etiquetaSalida)}: <code>${esc(nivel.objetivo.map(fmt).join(', '))}</code>`;
   const capacidad = nivel.capacidad ? ` · Capacidad: <b>${nivel.capacidad}</b>` : '';
   return `
     <section class="enunciado" aria-labelledby="titulo-nivel">
@@ -125,6 +131,8 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel }
   const partida = () => historial[historial.length - 1];
   const nuevaPartida = () => (nivel ? crearPartida(nivel) : crearPartidaLibre(tdaLibre));
   const tdaActual = () => (nivel ? nivel.tda : tdaLibre);
+  // Práctica libre y nivel 4 usan estructuras auxiliares y el panel «Mover» (MVP-15, MVP-16).
+  const conAuxiliares = !nivel || nivel.tipo === 'invertirPila';
   historial = [nuevaPartida()];
   // Movimiento elegido en el panel «Mover» (MVP-15): origen, destino y cuántos desde arriba.
   let seleccion = { origen: null, destino: null, cantidad: 1 };
@@ -141,7 +149,7 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel }
         <div class="escenario"></div>
         <!-- El mensaje va entre el escenario y los botones: queda a la vista al tocar (MVP-08). -->
         <div class="mensaje" role="status"></div>
-        ${nivel ? '' : '<div class="pc-auxiliares"></div>'}
+        ${conAuxiliares ? '<div class="pc-auxiliares"></div>' : ''}
         <div class="pc-controles"></div>
         ${
           nivel?.tipo === 'parentesis'
@@ -174,13 +182,17 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel }
 
   const $ = (s) => raiz.querySelector(s);
 
+  /** Nivel 4: los elementos se mueven con «Mover»; quedan top, isEmpty y Comprobar. */
+  const operacionesVisibles = (tda) =>
+    nivel?.tipo === 'invertirPila' ? ['top', 'isEmpty', 'comprobar'] : OPERACIONES_TDA[tda];
+
   /** Botones de operación (y el campo de valor en Práctica libre) según la estructura actual. */
   function dibujarControles() {
     const tda = tdaActual();
     $('.pc-controles').innerHTML = `
       ${nivel ? '' : htmlCampoValor(tda)}
-      <div class="pc-botones" role="toolbar" aria-label="Operaciones de la ${tda}">
-        ${OPERACIONES_TDA[tda].map((op) => `<button type="button" class="boton boton-op" data-op="${op}">${ETIQUETAS[op]}</button>`).join('')}
+      <div class="pc-botones${nivel?.tipo === 'invertirPila' ? ' pc-botones-3' : ''}" role="toolbar" aria-label="Operaciones de la ${tda}">
+        ${operacionesVisibles(tda).map((op) => `<button type="button" class="boton boton-op${op === 'comprobar' ? ' boton-comprobar' : ''}" data-op="${op}">${ETIQUETAS[op]}</button>`).join('')}
       </div>`;
     for (const boton of raiz.querySelectorAll('[data-tda]')) {
       boton.setAttribute('aria-pressed', String(boton.dataset.tda === tda));
@@ -309,7 +321,7 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel }
         <div class="mover-fila" role="group" aria-label="Cuántos desde arriba">
           <span>Cuántos</span>
           <button type="button" class="boton" data-cantidad-paso="-1" aria-label="Uno menos"${seleccion.cantidad <= 1 ? ' disabled' : ''}>−</button>
-          <output class="mover-cantidad" aria-live="polite">${seleccion.cantidad} de ${total}</output>
+          <output class="mover-cantidad" aria-live="polite">${total ? seleccion.cantidad : 0} de ${total}</output>
           <button type="button" class="boton" data-cantidad-paso="1" aria-label="Uno más"${seleccion.cantidad >= total ? ' disabled' : ''}>+</button>
           <button type="button" class="boton boton-sutil" data-cantidad-todos${total < 2 || seleccion.cantidad === total ? ' disabled' : ''}>Todos</button>
         </div>
@@ -355,7 +367,9 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel }
   function dibujarEscenario() {
     const p = partida();
     let html;
-    if (!nivel) {
+    if (nivel?.tipo === 'invertirPila') {
+      html = `<div class="pc-estructuras">${estructurasDe(p).map((e) => htmlEstructura(p, e.nombre)).join('')}</div>`;
+    } else if (!nivel) {
       html = p.auxiliares?.length
         ? `<div class="pc-estructuras">${estructurasDe(p).map((e) => htmlEstructura(p, e.nombre)).join('')}</div>`
         : htmlEstructura(p);
@@ -371,7 +385,7 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel }
     const escenario = $('.escenario');
     escenario.className = `escenario escenario-${tdaActual()} escenario-${nivel ? nivel.tipo : 'libre'}`;
     escenario.innerHTML = html;
-    if (!nivel) {
+    if (conAuxiliares) {
       $('.pc-auxiliares').innerHTML = htmlAuxiliares(p) + htmlMover(p);
     }
     escenario.classList.toggle('sin-animacion', quieto());
@@ -422,7 +436,12 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel }
     $('#codigo-c-pc').hidden = !codigoCAbierto;
     if (!codigoCAbierto) return;
     const p = partida();
-    const lineas = codigoCPilasColas({ tda: p.estructura.tipo, capacidad: p.estructura.capacidad, historial: p.historial });
+    const lineas = codigoCPilasColas({
+      tda: p.estructura.tipo,
+      capacidad: p.estructura.capacidad,
+      historial: p.historial,
+      inicial: nivel?.inicial ?? [],
+    });
     const pre = $('.codigo-c-pre');
     pre.querySelector('code').innerHTML = lineas
       .map(
@@ -438,6 +457,10 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel }
   function dibujarBotones() {
     const p = partida();
     for (const boton of raiz.querySelectorAll('[data-op]')) boton.disabled = p.terminado;
+    // Nivel terminado: tampoco se agregan, quitan ni mueven estructuras.
+    if (p.terminado) {
+      for (const boton of raiz.querySelectorAll('.pc-auxiliares button, .escenario button')) boton.disabled = true;
+    }
     // Paréntesis: el veredicto se habilita solo al procesar el último símbolo (MVP-13).
     if (nivel?.tipo === 'parentesis' && !p.terminado && respuestaCorrecta(p) === null) {
       for (const boton of raiz.querySelectorAll('.pc-veredicto [data-op]')) boton.disabled = true;

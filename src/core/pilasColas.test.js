@@ -99,15 +99,16 @@ describe('Cola', () => {
 });
 
 describe('Niveles de Pilas y colas', () => {
-  it('hay 3 niveles: pila, cola, pila', () => {
+  it('hay 4 niveles: pila, cola, pila, pila', () => {
     expect(NIVELES_PILAS_COLAS.map((n) => [n.numero, n.tda])).toEqual([
       [1, 'pila'],
       [2, 'cola'],
       [3, 'pila'],
+      [4, 'pila'],
     ]);
     expect(nivelPilasColasPorNumero('2').tda).toBe('cola');
     expect(nivelPilasColasPorNumero(undefined)).toBeUndefined();
-    expect(siguienteNivelPilasColas(nivelPilasColasPorNumero(3))).toBeUndefined();
+    expect(siguienteNivelPilasColas(nivelPilasColasPorNumero(4))).toBeUndefined();
   });
 
   describe('nivel 1: invertir con una pila', () => {

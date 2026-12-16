@@ -41,6 +41,7 @@ https://practicaveranog4-oss.github.io/DataArcade/.
 | MVP-07 (#7) | Pilas y colas: Práctica libre y 3 niveles | 11-12-2026 | `8187cc4` |
 | MVP-08 (#8) | Prueba en celular y computador | 11-12-2026 | `2db9a59` |
 | MVP-13 (#23) | Paréntesis balanceados: caso 2 con recorrido completo | 15-12-2026 | `284d2d7` |
+| MVP-12 (#22) | Bloqueo inmediato de nodos inaccesibles en Listas | 15-12-2026 | `80ef77f` |
 
 ## Semana del 15 al 18-12-2026
 

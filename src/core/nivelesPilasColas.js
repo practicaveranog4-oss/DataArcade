@@ -124,7 +124,11 @@ function registrar(partida, resultado, operacion, cambios = {}) {
     ...partida,
     ...cambios,
     estructura: resultado.estructura,
-    historial: [...partida.historial, { llamada: resultado.llamada, valor: resultado.valor }],
+    historial: [
+      ...partida.historial,
+      // operacion y argumento sirven para generar el código C (MVP-14, codigoCPilasColas.js).
+      { operacion, llamada: resultado.llamada, valor: resultado.valor, argumento: resultado.argumento },
+    ],
     ultimo: { operacion, valor: resultado.valor },
   };
 }

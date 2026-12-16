@@ -31,7 +31,8 @@ dirección "Network" que muestra la terminal.
 
 ```
 src/
-  core/   lógica del juego, sin depender de la interfaz (se prueba con Vitest)
+  core/   lógica del juego, sin depender de la interfaz (se prueba con Vitest),
+          incluido el código C equivalente de Pilas y colas (codigoCPilasColas.js)
   ui/     interfaz: pantallas, estilos e interacción
   main.js punto de entrada
 .github/workflows/deploy.yml   publica en GitHub Pages en cada push a main
@@ -77,6 +78,19 @@ niveles 1 a 3): ningún elemento tocable mide menos de 44 × 44 px y ninguna pan
 horizontal.
 
 ## Pruebas manuales por tarjeta
+
+### MVP-14 (#24): código C equivalente en un panel desplegable
+
+Aprobada por el usuario el 16-12-2026 en la página privada de prueba (4 de 4 casos). Revisión
+automática en 360 × 900 y 1280 × 900, en Práctica libre y niveles 1 a 3: el panel parte cerrado
+(`aria-expanded="false"`), el botón mide 44 px de alto; sin scroll horizontal ni errores en la consola.
+
+| # | Caso | Resultado |
+|---|---|---|
+| 1 | Práctica libre, Pila: parte con `Stack * pila = createStack();`, `top` e `isEmpty` muestran su retorno como comentario, `int x = pop(pila);` se declara solo en el primer `pop` y después se reutiliza `x = pop(pila);`; Deshacer y Reiniciar actualizan el código | ✅ |
+| 2 | Con el panel abierto, cambiar a Cola lo mantiene abierto y muestra `Queue * cola = createQueue();` con `enqueue`, `front`, `dequeue` e `isEmpty` | ✅ |
+| 3 | Nivel 1 genera enteros sin comillas; nivel 2 agrega `// capacidad: 3` y usa texto entre comillas dobles (`enqueue(cola, "Ana");`, `char * s = dequeue(cola);`) | ✅ |
+| 4 | Nivel 3: los símbolos son `char` con comillas simples (`push(pila, '(');`, `char c = pop(pila);`) | ✅ |
 
 ### MVP-13 (#23): caso 2 de paréntesis balanceados con recorrido completo
 

@@ -177,3 +177,24 @@
   .contenedor-pila { min-height: 90px; }
   .boton-op { min-height: 48px; }
 }
+
+/* Panel «Ver código C» (MVP-14): cerrado por defecto, bajo Llamadas */
+.codigo-c { margin-top: 14px; padding-top: 12px; border-top: 1px solid #2f3566; }
+.boton-codigo-c { width: 100%; text-align: left; }
+.flecha-codigo-c { display: inline-block; width: 1em; color: var(--acento); }
+.codigo-c-nota { margin: 10px 0 8px; color: var(--texto-suave); font-size: 0.88rem; }
+.codigo-c-pre {
+  margin: 0;
+  padding: 10px 12px;
+  max-height: 320px;
+  overflow: auto;
+  border-radius: 10px;
+  background: #0b0d1d;
+  border: 1px solid #2f3566;
+  font: 0.88rem/1.7 ui-monospace, Menlo, Consolas, monospace;
+  color: #d9dcf7;
+  white-space: pre;
+}
+.codigo-c-pre:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
+.linea-c.ultima { color: var(--acento); }
+.comentario-c { color: #8e93bd; }

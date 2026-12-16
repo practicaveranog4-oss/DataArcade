@@ -8,7 +8,8 @@
 // Todas las funciones son puras: reciben una estructura y devuelven una nueva.
 //
 // Resultado de cada operación:
-//   { ok: true,  estructura, valor?, llamada }   // llamada: cómo se escribe, p. ej. "pop(pila)"
+//   { ok: true,  estructura, valor?, argumento?, llamada }   // llamada: cómo se escribe, p. ej. "pop(pila)";
+//                                                          // argumento: el valor insertado (push, enqueue)
 //   { ok: false, estructura, error, llamada }    // la estructura queda igual
 
 export const TDA = { PILA: 'pila', COLA: 'cola' };
@@ -84,6 +85,7 @@ function insertar(estructura, operacion, valor) {
   return {
     ok: true,
     estructura: { ...estructura, elementos: [...estructura.elementos, valor] },
+    argumento: valor,
     llamada: `${operacion}(${estructura.tipo}, ${literal(valor)})`,
   };
 }

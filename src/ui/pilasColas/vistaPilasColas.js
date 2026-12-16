@@ -5,6 +5,8 @@
 // #/pilas-colas abre la Práctica libre (selector Pila / Cola, sin objetivo) y
 // #/pilas-colas?nivel=N, cada nivel. No hay enlace a IDE C: no tiene un lab de pilas ni colas
 // (DECISIONES.md, sección 4).
+// Bajo «Llamadas», el panel «Ver código C» (MVP-14, cerrado por defecto) muestra el código C
+// equivalente, generado en src/core/codigoCPilasColas.js.
 import { OPERACIONES_TDA, TDA } from '../../core/pilasColas.js';
 import {
   NIVELES_PILAS_COLAS,
@@ -19,6 +21,7 @@ import {
   nivelPilasColasPorNumero,
   siguienteNivelPilasColas,
 } from '../../core/nivelesPilasColas.js';
+import { codigoCPilasColas } from '../../core/codigoCPilasColas.js';
 import { htmlMensaje, esc } from '../componentes/mensaje.js';
 import { hrefDe, RUTAS } from '../../core/rutas.js';
 import './pilasColas.css';
@@ -38,6 +41,12 @@ const ETIQUETAS = {
   front: 'front',
   isEmpty: 'isEmpty',
 };
+
+/**
+ * Estado del panel «Ver código C» (MVP-14): cerrado por defecto y se recuerda mientras se juega
+ * (al cambiar de nivel o de estructura sigue como lo dejó el estudiante).
+ */
+let codigoCAbierto = false;
 
 const quieto = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -136,6 +145,15 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel }
         <div class="panel-codigo-botones">
           <button type="button" class="boton" data-control="deshacer">Deshacer</button>
           <button type="button" class="boton boton-sutil" data-control="reiniciar">Reiniciar</button>
+        </div>
+        <div class="codigo-c">
+          <button type="button" class="boton boton-sutil boton-codigo-c" data-control="codigo-c" aria-controls="codigo-c-pc" aria-expanded="false">
+            <span class="flecha-codigo-c" aria-hidden="true">▸</span> Ver código C
+          </button>
+          <div id="codigo-c-pc" class="codigo-c-cuerpo" hidden>
+            <p class="codigo-c-nota">Lo mismo que hiciste, escrito en C: la estructura se usa solo a través de sus funciones.</p>
+            <pre class="codigo-c-pre" tabindex="0" aria-label="Código C"><code></code></pre>
+          </div>
         </div>
       </aside>
     </div>`;
@@ -284,6 +302,27 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel }
     lista.scrollTop = lista.scrollHeight;
   }
 
+  /** Panel «Ver código C»: se regenera desde el historial, así Deshacer y Reiniciar lo mantienen al día. */
+  function dibujarCodigoC() {
+    const boton = $('[data-control="codigo-c"]');
+    boton.setAttribute('aria-expanded', String(codigoCAbierto));
+    boton.querySelector('.flecha-codigo-c').textContent = codigoCAbierto ? '▾' : '▸';
+    $('#codigo-c-pc').hidden = !codigoCAbierto;
+    if (!codigoCAbierto) return;
+    const p = partida();
+    const lineas = codigoCPilasColas({ tda: p.estructura.tipo, capacidad: p.estructura.capacidad, historial: p.historial });
+    const pre = $('.codigo-c-pre');
+    pre.querySelector('code').innerHTML = lineas
+      .map(
+        ({ codigo, comentario }, i) =>
+          `<span class="linea-c${i > 0 && i === lineas.length - 1 ? ' ultima' : ''}">${esc(codigo)}${
+            comentario ? `<span class="comentario-c">  // ${esc(comentario)}</span>` : ''
+          }</span>`,
+      )
+      .join('\n');
+    pre.scrollTop = pre.scrollHeight;
+  }
+
   function dibujarBotones() {
     const p = partida();
     for (const boton of raiz.querySelectorAll('[data-op]')) boton.disabled = p.terminado;
@@ -299,6 +338,7 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel }
     dibujarEscenario();
     dibujarMensaje();
     dibujarLlamadas();
+    dibujarCodigoC();
     dibujarBotones();
   }
 
@@ -344,6 +384,10 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel }
     const boton = evento.target.closest('button');
     if (!boton || boton.disabled || !raiz.contains(boton)) return;
     if (boton.dataset.op) return operar(boton.dataset.op);
+    if (boton.dataset.control === 'codigo-c') {
+      codigoCAbierto = !codigoCAbierto;
+      return dibujarCodigoC();
+    }
     if (boton.dataset.tda) {
       if (boton.dataset.tda === tdaLibre) return undefined;
       tdaLibre = boton.dataset.tda;

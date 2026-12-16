@@ -12,10 +12,13 @@ import {
   deshacer,
   reiniciar,
   puedeDeshacer,
+  bloqueo,
+  estaBloqueada,
   ERROR_NO_NOMBRABLE,
   SIN_CAMBIO,
 } from './accionesLista.js';
 import { crearEstado, recorrerLista, compararConObjetivo, ERRORES } from './listaEnlazada.js';
+import { nivelPorNumero } from './nivelesListas.js';
 
 const datos = (estado) => recorrerLista(estado).datos;
 const HEAD = { variable: 'list->head' };
@@ -190,5 +193,61 @@ describe('sesión con deshacer y reiniciar', () => {
   it('deshacer sin pasos no cambia nada', () => {
     const s = crearSesion({ lista: [3] });
     expect(deshacer(s)).toBe(s);
+  });
+});
+
+describe('bloqueo por fuga de memoria (MVP-12)', () => {
+  /** Aplica en la sesión una reasignación hecha sobre el estado actual. */
+  const tocar = (sesion, fuente, destino) => registrar(sesion, reasignar(estadoActual(sesion), fuente, destino));
+
+  it('Práctica libre: apenas un nodo queda inaccesible, el tablero se bloquea', () => {
+    let s = crearSesion({ lista: [3, 5], doble: false });
+    expect(bloqueo(s)).toBeNull();
+    s = tocar(s, HEAD, { nodo: 'n2' }); // list->head = list->tail; el nodo 3 se pierde
+    const b = bloqueo(s);
+    expect(b.nodos).toEqual(['n1']);
+    expect(b.mensaje).toContain('El nodo 3 quedó inaccesible');
+    expect(b.mensaje).toContain('Usa Deshacer');
+    expect(estaBloqueada(s)).toBe(true);
+  });
+
+  it('con el tablero bloqueado no se registra ninguna acción ni se puede reiniciar; solo deshacer', () => {
+    let s = crearSesion({ lista: [3, 5], doble: false });
+    s = tocar(s, HEAD, { nodo: 'n2' });
+    const pasos = s.pasos.length;
+    const otra = tocar(s, { variable: 'list->current' }, { nodo: 'n2' });
+    expect(otra.pasos.length).toBe(pasos);
+    expect(reiniciar(s)).toBe(s);
+    const deshecha = deshacer(s);
+    expect(estaBloqueada(deshecha)).toBe(false);
+    expect(datos(estadoActual(deshecha))).toEqual([3, 5]);
+    // Desbloqueado, se puede seguir jugando.
+    expect(tocar(deshecha, { variable: 'list->current' }, { nodo: 'n2' }).pasos.length).toBe(2);
+  });
+
+  it('un nodo guardado en una variable no bloquea (sigue siendo accesible)', () => {
+    let s = crearSesion({ lista: [3, 5], doble: false, locales: ['aux'] });
+    s = tocar(s, { variable: 'aux' }, { nodo: 'n1' });
+    s = tocar(s, HEAD, { nodo: 'n2' });
+    expect(bloqueo(s)).toBeNull();
+  });
+
+  it('nivel 3: perder el nodo 3 al mover list->head bloquea el tablero', () => {
+    const nivel = nivelPorNumero(3);
+    let s = crearSesion(nivel.inicial);
+    s = tocar(s, { nodo: 'n2', campo: 'prev' }, { nulo: true }); // el 5 deja de apuntar al 3
+    expect(bloqueo(s)).toBeNull();
+    s = tocar(s, HEAD, { nodo: 'n2' }); // nadie llega al 3
+    expect(bloqueo(s).nodos).toEqual(['n1']);
+    expect(lineas(s)).toEqual(['list->current->prev = NULL;', 'list->head = list->current;']);
+    expect(estaBloqueada(deshacer(s))).toBe(false);
+  });
+
+  it('varios nodos perdidos a la vez se nombran en el mensaje', () => {
+    let s = crearSesion({ lista: [3, 5, 7], doble: false });
+    s = tocar(s, HEAD, { nodo: 'n3' }); // list->head = list->tail; se pierden 3 y 5
+    const b = bloqueo(s);
+    expect(b.nodos).toEqual(['n1', 'n2']);
+    expect(b.mensaje).toContain('Los nodos 3 y 5 quedaron inaccesibles');
   });
 });

@@ -23,6 +23,7 @@ import {
   deshacer,
   reiniciar,
   puedeDeshacer,
+  bloqueo,
   reasignar,
   cambiarDato,
   liberarObjetivo,
@@ -409,6 +410,20 @@ export function montarListas(
     $('[data-accion="reiniciar"]').disabled = !puedeDeshacer(sesion);
   }
 
+  /**
+   * Bloqueo por fuga de memoria (MVP-12): con un nodo inaccesible, todas las acciones quedan
+   * deshabilitadas salvo Deshacer (en Práctica libre y en los niveles).
+   */
+  function dibujarBloqueo() {
+    const bloqueado = Boolean(bloqueo(sesion));
+    raiz.querySelector('.listas-juego').classList.toggle('bloqueado', bloqueado);
+    if (!bloqueado) return;
+    for (const boton of raiz.querySelectorAll('[data-accion]')) {
+      if (boton.dataset.accion !== 'deshacer') boton.disabled = true;
+    }
+    $('#ayuda').innerHTML = 'Tablero bloqueado por una fuga de memoria: solo puedes usar <b>Deshacer</b>.';
+  }
+
   function dibujar() {
     const enfocado = document.activeElement?.closest?.('[data-foco]')?.dataset.foco;
     const estado = estadoActual(sesion);
@@ -417,6 +432,7 @@ export function montarListas(
     dibujarPanelDato(estado);
     dibujarMensaje();
     dibujarCodigo();
+    dibujarBloqueo();
     redibujarFlechas();
     if (modo?.tipo === 'dato') {
       const entrada = $('#entrada-dato');
@@ -443,9 +459,13 @@ export function montarListas(
     if (resultado.ok) {
       sesion = registrar(sesion, resultado);
       const linea = `<code>${esc(resultado.linea)}</code>`;
+      const fuga = bloqueo(sesion);
       // En los niveles no hay felicitación automática: el estudiante valida con Comprobar.
-      const operacion = nivel ? null : detectarEnPasos(sesion.pasos);
-      if (operacion) {
+      const operacion = nivel || fuga ? null : detectarEnPasos(sesion.pasos);
+      if (fuga) {
+        mensaje = { tipo: 'error', titulo: 'Tablero bloqueado: fuga de memoria', textos: [linea, esc(fuga.mensaje)] };
+        resaltado = resaltar(...fuga.nodos.map((nodo) => ({ nodo })));
+      } else if (operacion) {
         mensaje = mensajeFelicitacion(operacion);
       } else if (resultado.avisos.length) {
         mensaje = { tipo: 'aviso', textos: [linea, ...resultado.avisos.map((a) => esc(a.mensaje))] };
@@ -576,12 +596,22 @@ export function montarListas(
       case 'cancelar':
         modo = null;
         return dibujar();
-      case 'deshacer':
+      case 'deshacer': {
+        const fuga = bloqueo(sesion);
         sesion = deshacer(sesion);
         modo = null;
         resaltado = SIN_RESALTAR;
-        mensaje = { tipo: 'ok', textos: ['Se deshizo la última acción.'] };
+        const recuperados = fuga?.nodos.map((id) => estado.nodos[id].data ?? '?');
+        mensaje = {
+          tipo: 'ok',
+          textos: [
+            fuga
+              ? `Se deshizo la última acción: ${recuperados.length === 1 ? `el nodo ${recuperados[0]} vuelve a ser accesible` : `los nodos ${recuperados.join(', ')} vuelven a ser accesibles`} y el tablero se desbloqueó.`
+              : 'Se deshizo la última acción.',
+          ],
+        };
         return dibujar();
+      }
       case 'reiniciar':
         sesion = reiniciar(sesion);
         modo = null;

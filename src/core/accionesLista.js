@@ -10,6 +10,7 @@ import {
   recorrerLista,
   alcanzables,
   crearEstado,
+  nodosPerdidos,
 } from './listaEnlazada.js';
 
 /** Error de interacción (no es un error de C, sino algo que no se puede expresar). */
@@ -164,9 +165,31 @@ export function lineas(sesion) {
   return sesion.pasos.slice(1).map((p) => p.linea);
 }
 
-/** Agrega el resultado de una operación exitosa. Si falló, la sesión queda igual. */
+/**
+ * Bloqueo por fuga de memoria (MVP-12): si el estado actual tiene nodos sin liberar a los que no
+ * llega ningún puntero, el tablero queda bloqueado y la única salida es Deshacer.
+ * Devuelve { nodos, mensaje } o null si no hay bloqueo.
+ */
+export function bloqueo(sesion) {
+  const estado = estadoActual(sesion);
+  const nodos = nodosPerdidos(estado);
+  if (!nodos.length) return null;
+  const datos = nodos.map((id) => estado.nodos[id].data ?? '?');
+  const mensaje =
+    nodos.length === 1
+      ? `El nodo ${datos[0]} quedó inaccesible: ningún puntero llega a él y no se liberó con free, así que es una fuga de memoria. En C ya no se podría recuperar. Usa Deshacer para volver atrás.`
+      : `Los nodos ${datos.slice(0, -1).join(', ')} y ${datos[datos.length - 1]} quedaron inaccesibles: ningún puntero llega a ellos y no se liberaron con free, así que son fugas de memoria. En C ya no se podrían recuperar. Usa Deshacer para volver atrás.`;
+  return { nodos, mensaje };
+}
+
+export const estaBloqueada = (sesion) => bloqueo(sesion) !== null;
+
+/**
+ * Agrega el resultado de una operación exitosa. Si falló, o si el tablero está bloqueado por una
+ * fuga (solo se puede deshacer), la sesión queda igual.
+ */
 export function registrar(sesion, resultado) {
-  if (!resultado.ok) return sesion;
+  if (!resultado.ok || estaBloqueada(sesion)) return sesion;
   return { ...sesion, pasos: [...sesion.pasos, { estado: resultado.estado, linea: resultado.linea }] };
 }
 
@@ -178,6 +201,8 @@ export function deshacer(sesion) {
   return puedeDeshacer(sesion) ? { ...sesion, pasos: sesion.pasos.slice(0, -1) } : sesion;
 }
 
+/** Reiniciar no está disponible con el tablero bloqueado: la única salida es Deshacer. */
 export function reiniciar(sesion) {
+  if (estaBloqueada(sesion)) return sesion;
   return crearSesion(sesion.configuracion);
 }

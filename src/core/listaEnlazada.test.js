@@ -222,7 +222,7 @@ describe('asignar punteros', () => {
     const r = asignarCampoList(crearEstado({ lista: [3, 5, 7], doble: false }), 'head', 'list->head->next');
     expect(r.ok).toBe(true);
     expect(r.avisos).toEqual([
-      { tipo: AVISOS.NODO_PERDIDO, nodos: ['n1'], mensaje: 'El nodo 3 quedó inalcanzable: ningún puntero llega a él (fuga de memoria).' },
+      { tipo: AVISOS.NODO_PERDIDO, nodos: ['n1'], mensaje: 'El nodo 3 quedó inaccesible: ningún puntero llega a él (fuga de memoria).' },
     ]);
   });
 

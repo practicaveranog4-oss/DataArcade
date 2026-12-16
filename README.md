@@ -91,6 +91,19 @@ automática en 360 × 900 y 1280 × 900: sin scroll horizontal ni errores en la 
 | 4 | Segundo `pop`: segundo desajuste, «Era el último símbolo» y se habilita el veredicto | ✅ |
 | 5 | «Sí, balanceada» es un error que explica los 2 desajustes; «No está balanceada» supera el nivel con el resumen; Deshacer funciona en medio del caso | ✅ |
 
+### MVP-12 (#22): bloqueo inmediato de nodos inaccesibles en Listas
+
+Aprobada por el usuario el 15-12-2026 en la página privada de prueba (4 de 4 casos). Revisión
+automática en 360 × 900 y 1280 × 900, en Práctica libre y nivel 3: con el tablero bloqueado solo
+Deshacer queda activo; sin scroll horizontal ni errores en la consola.
+
+| # | Caso | Resultado |
+|---|---|---|
+| 1 | Nivel 3: `prev` del nodo 5 → `NULL` y `head` → nodo 5 bloquea el tablero al instante, marca el nodo 3 como inaccesible y deshabilita los demás controles; Deshacer lo vuelve accesible y desbloquea | ✅ |
+| 2 | Práctica libre, lista simple: `head` → nodo 7 deja inaccesibles los nodos 3 y 5 a la vez y bloquea; Deshacer recupera y, al repetir la acción, vuelve a bloquearse | ✅ |
+| 3 | Nivel 3: guardar el nodo 3 en `aux` antes de desconectarlo no bloquea, y se puede liberar con `free` | ✅ |
+| 4 | Nivel 1 resuelto normalmente con Comprobar → «¡Nivel superado!» (sin regresiones) | ✅ |
+
 ## Privacidad
 
 El sitio no usa analítica, cookies ni formularios: no recopila ningún dato.

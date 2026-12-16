@@ -231,3 +231,9 @@
   .fila-variables { gap: 8px; }
   .variable { padding: 0 12px; }
 }
+
+/* Tablero bloqueado por una fuga de memoria (MVP-12): solo Deshacer queda activo. */
+.listas-juego.bloqueado .celda:disabled { cursor: not-allowed; }
+.listas-juego.bloqueado [data-accion="deshacer"] { border-color: var(--acento); }
+.listas-juego.bloqueado .tablero button:disabled { opacity: 0.55; }
+.listas-juego.bloqueado .tablero .nodo.perdido button:disabled { opacity: 1; }

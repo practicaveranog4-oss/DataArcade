@@ -364,7 +364,7 @@ function avisosNuevos(antes, despues) {
       nodos: perdidos,
       mensaje: contraer(
         perdidos.length === 1
-          ? `${capitalizar(nombreNodo(despues, perdidos[0]))} quedó inalcanzable: ningún puntero llega a él (fuga de memoria).`
+          ? `${capitalizar(nombreNodo(despues, perdidos[0]))} quedó inaccesible: ningún puntero llega a él (fuga de memoria).`
           : `Se perdieron ${perdidos.length} nodos (${nombres}): ningún puntero llega a ellos (fuga de memoria).`,
       ),
     });

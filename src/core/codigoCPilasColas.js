@@ -8,9 +8,16 @@
 //   top(pila);      // devuelve 3        front(cola);    // devuelve 7
 //   isEmpty(pila);  // devuelve 0 (falso)
 //
+// Con estructuras auxiliares (MVP-15):
+//   Stack * aux1 = createStack();
+//   push(aux1, pop(pila));                                   // mueve 4
+//   for (int i = 0; i < 2; i++) push(aux1, pop(pila));       // mueve 3, 2
+//   while (!isEmpty(pila)) enqueue(aux2, pop(pila));         // mueve 1
+//
 // Lógica pura (sin DOM): recibe el historial de una partida (las entradas que guarda
 // nivelesPilasColas.js: { operacion, valor, argumento }) y devuelve una línea por acción.
 import { TDA } from './pilasColas.js';
+import { codigoMovimiento, declaracion } from './estructurasAuxiliares.js';
 
 /** Tipo C y nombre de la variable según el valor: números → int, un carácter → char, texto → char *. */
 export function tipoC(valor) {
@@ -38,7 +45,8 @@ export function declaracionC(tda, capacidad = null) {
  * @param {object} datos
  * @param {'pila'|'cola'} datos.tda
  * @param {number|null} [datos.capacidad]
- * @param {Array<{operacion: string, valor?: any, argumento?: any}>} datos.historial
+ * @param {Array<{operacion: string, valor?: any, argumento?: any}>} datos.historial también
+ *   'crearAuxiliar' ({ nombre, tda }) y 'mover' ({ origen, destino, tdaOrigen, tdaDestino, cantidad, modo, valores })
  * @returns {Array<{codigo: string, comentario: string|null}>} la primera línea es la declaración
  */
 export function codigoCPilasColas({ tda, capacidad = null, historial = [] }) {
@@ -46,7 +54,8 @@ export function codigoCPilasColas({ tda, capacidad = null, historial = [] }) {
   const declaradas = new Set(); // variables ya declaradas: la segunda vez se reutilizan (x = pop(pila);)
   const lineas = [declaracionC(tda, capacidad)];
 
-  for (const { operacion, valor, argumento } of historial) {
+  for (const entrada of historial) {
+    const { operacion, valor, argumento } = entrada;
     switch (operacion) {
       case 'push':
       case 'enqueue':
@@ -63,6 +72,12 @@ export function codigoCPilasColas({ tda, capacidad = null, historial = [] }) {
       case 'top':
       case 'front':
         lineas.push({ codigo: `${operacion}(${nombre});`, comentario: `devuelve ${literalC(valor)}` });
+        break;
+      case 'crearAuxiliar':
+        lineas.push({ codigo: `${declaracion(entrada.tda, entrada.nombre)};`, comentario: null });
+        break;
+      case 'mover':
+        lineas.push({ codigo: `${codigoMovimiento(entrada)};`, comentario: `mueve ${entrada.valores.map(literalC).join(', ')}` });
         break;
       case 'isEmpty':
         // En C no hay true ni false: isEmpty devuelve 1 (verdadero) o 0 (falso).

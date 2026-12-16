@@ -33,6 +33,7 @@ dirección "Network" que muestra la terminal.
 src/
   core/   lógica del juego, sin depender de la interfaz (se prueba con Vitest),
           incluido el código C equivalente de Pilas y colas (codigoCPilasColas.js)
+          y las estructuras auxiliares (estructurasAuxiliares.js)
   ui/     interfaz: pantallas, estilos e interacción
   main.js punto de entrada
 .github/workflows/deploy.yml   publica en GitHub Pages en cada push a main
@@ -78,6 +79,18 @@ niveles 1 a 3): ningún elemento tocable mide menos de 44 × 44 px y ninguna pan
 horizontal.
 
 ## Pruebas manuales por tarjeta
+
+### MVP-15 (#25): varias pilas y colas en Práctica libre, con ciclos en el código C
+
+Aprobada por el usuario el 16-12-2026 en la página privada de prueba (4 de 4 casos). Revisión
+automática en 360 × 900 y 1280 × 900: sin scroll horizontal ni errores en la consola.
+
+| # | Caso | Resultado |
+|---|---|---|
+| 1 | Pila: agregar `aux1` (pila), `aux2` (cola) y `aux3` (pila); al llegar a 3 de 3 se deshabilitan los botones; quitar `aux3` sin usarla borra su declaración del código C | ✅ |
+| 2 | Mover 1 elemento (`push(aux1, pop(pila));`), 2 tocando el segundo desde arriba (`for (int i = 0; i < 2; i++) push(aux1, pop(pila));`, origen en amarillo y destino con borde punteado verde) y todos de `aux1` a `aux2` (`while (!isEmpty(aux1)) enqueue(aux2, pop(aux1));`), con el comentario de los valores movidos | ✅ |
+| 3 | Mover desde `aux1` vacía muestra el error sin cambiar el código; Quitar deshabilitado mientras `aux2` tiene elementos; quitar `aux1` ya usada mantiene su declaración y la siguiente auxiliar recibe un nombre nuevo; Deshacer revierte elementos y código | ✅ |
+| 4 | Cola: 3 `enqueue` y una cola auxiliar; mover 2 con `for` y todos de vuelta con `while` genera `dequeue(cola)` y `dequeue(aux1)` | ✅ |
 
 ### MVP-14 (#24): código C equivalente en un panel desplegable
 

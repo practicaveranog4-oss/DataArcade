@@ -198,3 +198,38 @@
 .codigo-c-pre:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
 .linea-c.ultima { color: var(--acento); }
 .comentario-c { color: #8e93bd; }
+
+/* Práctica libre con estructuras auxiliares (MVP-15) */
+.pc-estructuras { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+.tarjeta-estructura { padding: 10px; border-radius: 12px; border: 2px solid transparent; background: rgba(255, 255, 255, 0.02); }
+.tarjeta-estructura.es-origen { border-color: var(--acento); }
+.tarjeta-estructura.es-destino { border-color: var(--acento-2); border-style: dashed; }
+.tarjeta-estructura figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 44px; }
+.nombre-estructura { font-size: 1rem; color: var(--acento); text-transform: none; letter-spacing: 0; }
+.boton-quitar { margin-left: auto; min-height: 44px; padding: 0 10px; font-size: 0.85rem; text-transform: none; letter-spacing: 0; }
+/* En tarjetas angostas, la etiqueta «tope» va dentro de la ficha y no a su izquierda. */
+.tarjeta-estructura .contenedor-pila { width: 100%; }
+.tarjeta-estructura .contenedor-pila .es-tope::before { right: auto; left: 6px; top: 2px; font-size: 0.65rem; }
+.tarjeta-estructura .contenedor-cola { min-height: 72px; }
+button.chip { cursor: pointer; }
+button.chip:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
+.chip.elegido { background: rgba(255, 209, 102, 0.2); border-color: var(--acento); border-style: solid; }
+
+.pc-auxiliares:empty { display: none; }
+.pc-agregar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.pc-agregar span { flex: 1 0 100%; font-weight: 600; }
+.pc-agregar small { color: var(--texto-suave); font-weight: 400; }
+.pc-agregar .boton { flex: 1 1 140px; }
+
+.pc-mover { padding: 12px; border-radius: 12px; background: var(--superficie); margin-bottom: 12px; }
+.pc-mover h2 { font-size: 1rem; margin: 0 0 8px; }
+.mover-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.mover-fila > span { flex: 0 0 4.5em; font-weight: 600; color: var(--texto-suave); }
+.mover-cantidad { min-width: 4.5em; text-align: center; font-weight: 700; }
+.mover-vista { margin: 4px 0 10px; color: var(--texto-suave); font-size: 0.9rem; }
+.mover-vista code { color: var(--acento); overflow-wrap: anywhere; }
+.boton-mover { width: 100%; border-color: var(--acento-2); }
+.tipo-auxiliar { text-transform: none; letter-spacing: 0; }
+@media (max-width: 599px) {
+  .mover-fila > span { flex: 1 0 100%; }
+}

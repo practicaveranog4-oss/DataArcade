@@ -7,6 +7,8 @@
 // (DECISIONES.md, sección 4).
 // Bajo «Llamadas», el panel «Ver código C» (MVP-14, cerrado por defecto) muestra el código C
 // equivalente, generado en src/core/codigoCPilasColas.js.
+// En Práctica libre se pueden agregar pilas y colas auxiliares (MVP-15) y mover elementos entre
+// ellas con el panel «Mover» (o tocando un elemento: se elige desde arriba hasta él).
 import { OPERACIONES_TDA, TDA } from '../../core/pilasColas.js';
 import {
   NIVELES_PILAS_COLAS,
@@ -22,6 +24,15 @@ import {
   siguienteNivelPilasColas,
 } from '../../core/nivelesPilasColas.js';
 import { codigoCPilasColas } from '../../core/codigoCPilasColas.js';
+import {
+  MAXIMO_AUXILIARES,
+  agregarAuxiliar,
+  quitarAuxiliar,
+  mover,
+  estructurasDe,
+  estructuraPorNombre,
+  codigoMovimiento,
+} from '../../core/estructurasAuxiliares.js';
 import { htmlMensaje, esc } from '../componentes/mensaje.js';
 import { hrefDe, RUTAS } from '../../core/rutas.js';
 import './pilasColas.css';
@@ -115,6 +126,8 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel }
   const nuevaPartida = () => (nivel ? crearPartida(nivel) : crearPartidaLibre(tdaLibre));
   const tdaActual = () => (nivel ? nivel.tda : tdaLibre);
   historial = [nuevaPartida()];
+  // Movimiento elegido en el panel «Mover» (MVP-15): origen, destino y cuántos desde arriba.
+  let seleccion = { origen: null, destino: null, cantidad: 1 };
 
   raiz.innerHTML = `
     <a class="volver" href="${hrefDe(RUTAS.inicio)}">← Volver al menú</a>
@@ -128,6 +141,7 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel }
         <div class="escenario"></div>
         <!-- El mensaje va entre el escenario y los botones: queda a la vista al tocar (MVP-08). -->
         <div class="mensaje" role="status"></div>
+        ${nivel ? '' : '<div class="pc-auxiliares"></div>'}
         <div class="pc-controles"></div>
         ${
           nivel?.tipo === 'parentesis'
@@ -179,17 +193,31 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel }
 
   const chip = (valor, clase = '') => `<span class="chip ${clase}">${esc(fmt(valor))}</span>`;
 
-  /** Pila (tope arriba) o cola (frente a la izquierda), con huecos si tiene capacidad. */
-  function htmlEstructura(p) {
-    const { estructura, ultimo } = p;
+  /**
+   * Pila (tope arriba) o cola (frente a la izquierda), con huecos si tiene capacidad.
+   * Con `nombre` (Práctica libre con auxiliares, MVP-15) se dibuja como tarjeta con su nombre
+   * del código C; sus elementos se pueden tocar para elegir cuántos mover desde arriba.
+   */
+  function htmlEstructura(p, nombre = null) {
+    const estructura = nombre ? estructuraPorNombre(p, nombre) : p.estructura;
+    const { ultimo } = p;
+    const esPrincipal = !nombre || !p.auxiliares?.some((a) => a.nombre === nombre);
     const { elementos, capacidad, tipo } = estructura;
-    const entro = ultimo && ['push', 'enqueue'].includes(ultimo.operacion);
-    const salio = ultimo && ['pop', 'dequeue'].includes(ultimo.operacion);
+    const movido = ultimo?.operacion === 'mover' && ultimo.destino === nombre ? ultimo.cantidad : 0;
+    const entro = esPrincipal && ultimo && ['push', 'enqueue'].includes(ultimo.operacion);
+    const salio = esPrincipal && ultimo && ['pop', 'dequeue'].includes(ultimo.operacion);
+    // Cuántos elementos desde arriba se moverán (si esta estructura es el origen elegido).
+    const marcados = nombre && seleccion.origen === nombre ? Math.min(seleccion.cantidad, elementos.length) : 0;
     const celdas = elementos.map((v, i) => {
-      const nuevo = entro && i === elementos.length - 1 ? ' entra' : '';
+      const nuevo = (entro && i === elementos.length - 1) || (movido && i >= elementos.length - movido) ? ' entra' : '';
       const marca =
         tipo === TDA.PILA ? (i === elementos.length - 1 ? ' es-tope' : '') : i === 0 ? ' es-frente' : '';
-      return chip(v, `elemento${nuevo}${marca}`);
+      // Posición desde arriba: en la pila, el tope es el 1; en la cola, el frente es el 1.
+      const desdeArriba = tipo === TDA.PILA ? elementos.length - i : i + 1;
+      const elegido = desdeArriba <= marcados ? ' elegido' : '';
+      if (!nombre || !p.auxiliares?.length) return chip(v, `elemento${nuevo}${marca}${elegido}`);
+      const cuantos = desdeArriba === 1 ? 'solo este elemento' : `${desdeArriba} elementos, desde arriba hasta este`;
+      return `<button type="button" class="chip elemento${nuevo}${marca}${elegido}" data-elegir="${esc(nombre)}" data-cantidad="${desdeArriba}" aria-label="${esc(`${fmt(v)}: mover ${cuantos}`)}">${esc(fmt(v))}</button>`;
     });
     const huecos = capacidad ? Array.from({ length: capacidad - elementos.length }, () => '<span class="chip hueco" aria-hidden="true"></span>') : [];
     const fantasma = salio ? chip(ultimo.valor, 'elemento sale') : '';
@@ -202,13 +230,92 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel }
     // Pila: se dibuja de abajo hacia arriba (column-reverse), así el fantasma queda sobre el tope.
     // Cola: el fantasma sale por la izquierda, antes del frente.
     const contenido = tipo === TDA.PILA ? [...celdas, fantasma, ...huecos] : [fantasma, ...celdas, ...huecos];
+    const interactiva = nombre && p.auxiliares?.length;
+    const ayuda = tipo === TDA.PILA ? '<small>(tope arriba)</small>' : '<small>(frente ← → final)</small>';
+    const titulo = nombre
+      ? `<code class="nombre-estructura">${esc(nombre)}</code> ${esPrincipal ? ayuda : `<span class="tipo-auxiliar">${tipo}</span> ${ayuda}`}`
+      : tipo === TDA.PILA ? 'Pila <small>(tope arriba)</small>' : 'Cola <small>(frente ← → final)</small>';
+    const quitar =
+      nombre && !esPrincipal
+        ? `<button type="button" class="boton boton-sutil boton-quitar" data-quitar="${esc(nombre)}"${
+            elementos.length ? ' disabled' : ''
+          } aria-label="Quitar ${esc(nombre)}"${elementos.length ? ' title="Solo se puede quitar si está vacía"' : ''}>Quitar</button>`
+        : '';
     return `
-      <figure class="estructura estructura-${tipo}">
-        <figcaption>${tipo === TDA.PILA ? 'Pila <small>(tope arriba)</small>' : 'Cola <small>(frente ← → final)</small>'}</figcaption>
-        <div class="contenedor-${tipo}" role="img" aria-label="${esc(descripcion)}">
+      <figure class="estructura estructura-${tipo}${nombre ? ' tarjeta-estructura' : ''}${seleccion.origen === nombre && interactiva ? ' es-origen' : ''}${
+        seleccion.destino === nombre && interactiva ? ' es-destino' : ''
+      }">
+        <figcaption>${titulo}${quitar}</figcaption>
+        <div class="contenedor-${tipo}"${interactiva ? ` role="group" aria-label="${esc(`${nombre}. ${descripcion}`)}"` : ` role="img" aria-label="${esc(descripcion)}"`}>
           ${contenido.join('')}${vacia}
         </div>
       </figure>`;
+  }
+
+  /** Botones para agregar auxiliares (Práctica libre). */
+  function htmlAuxiliares(p) {
+    const lleno = (p.auxiliares?.length ?? 0) >= MAXIMO_AUXILIARES;
+    return `
+      <div class="pc-agregar" role="group" aria-label="Estructuras auxiliares">
+        <span>Auxiliares <small>(${p.auxiliares?.length ?? 0} de ${MAXIMO_AUXILIARES})</small></span>
+        <button type="button" class="boton boton-sutil" data-agregar="pila"${lleno ? ' disabled' : ''}>+ Pila auxiliar</button>
+        <button type="button" class="boton boton-sutil" data-agregar="cola"${lleno ? ' disabled' : ''}>+ Cola auxiliar</button>
+      </div>`;
+  }
+
+  /** Ajusta la selección de «Mover» a las estructuras que existen y a cuántos elementos hay. */
+  function ajustarSeleccion() {
+    const p = partida();
+    const nombres = estructurasDe(p).map((e) => e.nombre);
+    if (!nombres.includes(seleccion.origen)) seleccion.origen = nombres[0];
+    if (!nombres.includes(seleccion.destino) || seleccion.destino === seleccion.origen) {
+      seleccion.destino = nombres.find((n) => n !== seleccion.origen) ?? null;
+    }
+    const total = estructuraPorNombre(p, seleccion.origen).elementos.length;
+    seleccion.cantidad = Math.max(1, Math.min(seleccion.cantidad, total || 1));
+  }
+
+  /** Panel «Mover»: origen, destino, cuántos desde arriba y el código que se generará. */
+  function htmlMover(p) {
+    if (!p.auxiliares?.length) return '';
+    ajustarSeleccion();
+    const nombres = estructurasDe(p).map((e) => e.nombre);
+    const origen = estructuraPorNombre(p, seleccion.origen);
+    const destino = estructuraPorNombre(p, seleccion.destino);
+    const total = origen.elementos.length;
+    const opciones = (campo) =>
+      nombres
+        .map(
+          (n) =>
+            `<button type="button" class="boton boton-tipo" data-${campo}="${esc(n)}" aria-pressed="${seleccion[campo] === n}"${
+              campo === 'destino' && n === seleccion.origen ? ' disabled' : ''
+            }>${esc(n)}</button>`,
+        )
+        .join('');
+    const modo = seleccion.cantidad === 1 ? 'uno' : seleccion.cantidad === total ? 'while' : 'for';
+    const vista = codigoMovimiento({
+      origen: seleccion.origen,
+      destino: seleccion.destino,
+      tdaOrigen: origen.tipo,
+      tdaDestino: destino.tipo,
+      cantidad: seleccion.cantidad,
+      modo,
+    });
+    return `
+      <section class="pc-mover" aria-labelledby="titulo-mover">
+        <h2 id="titulo-mover">Mover elementos</h2>
+        <div class="mover-fila" role="group" aria-label="Desde"><span>Desde</span>${opciones('origen')}</div>
+        <div class="mover-fila" role="group" aria-label="Hacia"><span>Hacia</span>${opciones('destino')}</div>
+        <div class="mover-fila" role="group" aria-label="Cuántos desde arriba">
+          <span>Cuántos</span>
+          <button type="button" class="boton" data-cantidad-paso="-1" aria-label="Uno menos"${seleccion.cantidad <= 1 ? ' disabled' : ''}>−</button>
+          <output class="mover-cantidad" aria-live="polite">${seleccion.cantidad} de ${total}</output>
+          <button type="button" class="boton" data-cantidad-paso="1" aria-label="Uno más"${seleccion.cantidad >= total ? ' disabled' : ''}>+</button>
+          <button type="button" class="boton boton-sutil" data-cantidad-todos${total < 2 || seleccion.cantidad === total ? ' disabled' : ''}>Todos</button>
+        </div>
+        <p class="mover-vista">Se escribe: <code>${esc(vista)};</code></p>
+        <button type="button" class="boton boton-op boton-mover" data-control="mover">Mover</button>
+      </section>`;
   }
 
   function htmlFila(etiqueta, valores, clase, vacioTexto, animarUltimo = false) {
@@ -249,7 +356,9 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel }
     const p = partida();
     let html;
     if (!nivel) {
-      html = htmlEstructura(p);
+      html = p.auxiliares?.length
+        ? `<div class="pc-estructuras">${estructurasDe(p).map((e) => htmlEstructura(p, e.nombre)).join('')}</div>`
+        : htmlEstructura(p);
     } else if (nivel.tipo === 'parentesis') {
       html = htmlExpresion(p) + htmlEstructura(p);
     } else {
@@ -262,6 +371,9 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel }
     const escenario = $('.escenario');
     escenario.className = `escenario escenario-${tdaActual()} escenario-${nivel ? nivel.tipo : 'libre'}`;
     escenario.innerHTML = html;
+    if (!nivel) {
+      $('.pc-auxiliares').innerHTML = htmlAuxiliares(p) + htmlMover(p);
+    }
     escenario.classList.toggle('sin-animacion', quieto());
     // El fantasma del elemento que salió se quita al terminar su animación.
     for (const fantasma of escenario.querySelectorAll('.sale')) {
@@ -380,10 +492,52 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel }
     if (r.partida.terminado) $('.mensaje').scrollIntoView({ block: 'nearest', behavior: quieto() ? 'auto' : 'smooth' });
   }
 
+  /** Cambia la selección de «Mover» y redibuja sin repetir la animación del último cambio. */
+  function elegir(cambios) {
+    seleccion = { ...seleccion, ...cambios };
+    historial[historial.length - 1] = { ...partida(), ultimo: null };
+    return dibujar();
+  }
+
+  /**
+   * Aplica un cambio de las auxiliares ({ partida, mensaje }). Si no cambió nada (un error), solo
+   * muestra el mensaje; si cambió, se guarda para Deshacer.
+   */
+  function aplicarCambio(r, alCambiar) {
+    mensaje = r.mensaje;
+    const cambio = r.partida.historial !== partida().historial || r.partida.auxiliares !== partida().auxiliares;
+    if (cambio && r.mensaje.tipo !== 'error') {
+      historial = [...historial, r.partida];
+      alCambiar?.(r.partida);
+    } else {
+      historial = [...historial.slice(0, -1), { ...partida(), ultimo: null }];
+    }
+    return dibujar();
+  }
+
   function alTocar(evento) {
     const boton = evento.target.closest('button');
     if (!boton || boton.disabled || !raiz.contains(boton)) return;
     if (boton.dataset.op) return operar(boton.dataset.op);
+    if (boton.dataset.agregar) return aplicarCambio(agregarAuxiliar(partida(), boton.dataset.agregar), (p) => {
+      // La nueva auxiliar queda como destino del próximo movimiento.
+      seleccion.destino = p.auxiliares[p.auxiliares.length - 1].nombre;
+    });
+    if (boton.dataset.quitar) return aplicarCambio(quitarAuxiliar(partida(), boton.dataset.quitar));
+    if (boton.dataset.origen) return elegir({ origen: boton.dataset.origen, cantidad: 1 });
+    if (boton.dataset.destino) return elegir({ destino: boton.dataset.destino });
+    // Tocar un elemento elige el origen y cuántos mover: desde arriba hasta ese elemento.
+    if (boton.dataset.elegir) return elegir({ origen: boton.dataset.elegir, cantidad: Number(boton.dataset.cantidad) });
+    if (boton.dataset.cantidadPaso) return elegir({ cantidad: seleccion.cantidad + Number(boton.dataset.cantidadPaso) });
+    if (boton.hasAttribute('data-cantidad-todos')) {
+      return elegir({ cantidad: estructuraPorNombre(partida(), seleccion.origen).elementos.length });
+    }
+    if (boton.dataset.control === 'mover') {
+      const r = mover(partida(), seleccion);
+      return aplicarCambio(r, () => {
+        seleccion.cantidad = 1;
+      });
+    }
     if (boton.dataset.control === 'codigo-c') {
       codigoCAbierto = !codigoCAbierto;
       return dibujarCodigoC();
@@ -392,6 +546,7 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel }
       if (boton.dataset.tda === tdaLibre) return undefined;
       tdaLibre = boton.dataset.tda;
       historial = [nuevaPartida()];
+      seleccion = { origen: null, destino: null, cantidad: 1 };
       mensaje = {
         tipo: 'info',
         textos: [

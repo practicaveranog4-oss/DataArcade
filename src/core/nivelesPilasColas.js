@@ -81,9 +81,12 @@ export function siguienteNivelPilasColas(nivel) {
 /** Largo máximo de un valor escrito en Práctica libre (para que quepa en la ficha). */
 export const LARGO_MAXIMO_VALOR = 6;
 
-/** Crea una partida de Práctica libre con una pila o una cola vacía, sin objetivo. */
+/**
+ * Crea una partida de Práctica libre con una pila o una cola vacía, sin objetivo. `auxiliares`
+ * guarda las pilas y colas auxiliares (MVP-15, estructurasAuxiliares.js).
+ */
 export function crearPartidaLibre(tda) {
-  return { nivel: { tipo: 'libre', tda }, estructura: crear(tda), historial: [], terminado: false, ultimo: null };
+  return { nivel: { tipo: 'libre', tda }, estructura: crear(tda), auxiliares: [], historial: [], terminado: false, ultimo: null };
 }
 
 /**

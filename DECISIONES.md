@@ -126,6 +126,11 @@ Convención oficial confirmada por el profesor el 11-12-2026:
   `push(aux1, pop(pila));`; mover un rango de k elementos desde arriba genera
   `for (int i = 0; i < k; i++) push(aux1, pop(pila));`, y moverlo todo hasta vaciarla genera
   `while (!isEmpty(pila)) push(aux1, pop(pila));` (con `enqueue`/`dequeue` si es una cola).
+  Detalles definidos al implementarlo (16-12-2026): «arriba» es el tope en una pila y el frente en
+  una cola; mover un solo elemento es una línea aunque vacíe la estructura; se elige cuántos con el
+  panel «Mover» o tocando un elemento (desde arriba hasta él). Una auxiliar se quita solo si está
+  vacía; si nunca se usó, su declaración sale del código y el nombre queda libre, y si se usó, la
+  declaración queda y el nombre no se reutiliza (no se puede declarar dos veces la misma variable).
 
 **Por qué:** usar los mismos nombres que pide el profesor en clases y en las evaluaciones.
 

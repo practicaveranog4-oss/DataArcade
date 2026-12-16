@@ -199,27 +199,87 @@ describe('Niveles de Pilas y colas', () => {
       expect(aplicar(r.partida, 'noBalanceada').mensaje.tipo).toBe('error');
     });
 
-    it('([)]: se puede decidir apenas el cierre no coincide con el tope, sin hacer pop', () => {
-      const ronda2 = jugar(crearPartida(nivel), [...RONDA_1, 'balanceada']).partida;
-      const r = jugar(ronda2, ['push', 'push', 'top']);
+    // MVP-13: el caso 2 se recorre completo con top y pop (sin parada temprana).
+    const ronda2 = () => jugar(crearPartida(nivel), [...RONDA_1, 'balanceada']).partida;
+
+    it('([)]: no se puede decidir apenas falla un cierre; hay que recorrer la expresión completa', () => {
+      const r = jugar(ronda2(), ['push', 'push', 'top']);
       expect(simboloActual(r.partida)).toBe(')');
+      expect(respuestaCorrecta(r.partida)).toBeNull();
+      expect(motivoNoBalanceada(r.partida)).toBeNull();
+      const antes = aplicar(r.partida, 'noBalanceada');
+      expect(antes.mensaje.tipo).toBe('info');
+      expect(antes.mensaje.textos[0]).toContain('recorre la expresión completa');
+      expect(antes.partida.terminado).toBe(false);
+    });
+
+    it('([)]: cada cierre se saca con pop aunque no coincida y el desajuste queda anotado', () => {
+      let r = jugar(ronda2(), ['push', 'push', 'pop']);
+      expect(r.mensaje.tipo).toBe('aviso');
+      expect(r.mensaje.textos[0]).toContain('`pop(pila)` devuelve `[`');
+      expect(r.mensaje.textos[0]).toContain('`)` no cierra a `[`');
+      expect(r.mensaje.textos[1]).toContain('Sigue con el siguiente símbolo');
+      expect(r.partida.desajustes).toEqual([{ indice: 2, simbolo: ')', tope: '[' }]);
+      expect(r.partida.estructura.elementos).toEqual(['(']);
+      expect(simboloActual(r.partida)).toBe(']');
+      // Después de un desajuste se puede seguir operando.
+      r = aplicar(r.partida, 'top');
+      expect(r.mensaje.tipo).toBe('info');
+      r = aplicar(r.partida, 'pop');
+      expect(r.mensaje.tipo).toBe('aviso');
+      expect(r.mensaje.textos[1]).toContain('Era el último símbolo');
+      expect(r.partida.desajustes).toHaveLength(2);
+      expect(r.partida.desajustes[1]).toEqual({ indice: 3, simbolo: ']', tope: '(' });
+      expect(r.partida.estructura.elementos).toEqual([]);
+      expect(r.partida.historial.map((h) => h.llamada)).toEqual([
+        'push(pila, "(")',
+        'push(pila, "[")',
+        'pop(pila)',
+        'top(pila)',
+        'pop(pila)',
+      ]);
+    });
+
+    it('([)]: al final la respuesta es «No está balanceada» y el mensaje resume los cierres que fallaron', () => {
+      const r = jugar(ronda2(), ['push', 'push', 'pop', 'pop']);
+      expect(simboloActual(r.partida)).toBeUndefined();
       expect(respuestaCorrecta(r.partida)).toBe(false);
-      expect(motivoNoBalanceada(r.partida)).toContain('`)` no cierra a `[`');
-      // Decir «balanceada» es un error que explica el motivo; «no balanceada» termina el nivel.
+      const motivo = motivoNoBalanceada(r.partida);
+      expect(motivo).toContain('Falló en 2 cierres');
+      expect(motivo).toContain('`)` no cierra a `[`');
+      expect(motivo).toContain('`]` no cierra a `(`');
+      // Aunque la pila quedó vacía, «balanceada» es un error que explica los desajustes.
       const mal = aplicar(r.partida, 'balanceada');
       expect(mal.mensaje.tipo).toBe('error');
-      expect(mal.mensaje.textos[0]).toContain('no cierra a');
+      expect(mal.mensaje.textos[0]).toContain('Falló en 2 cierres');
       const final = aplicar(r.partida, 'noBalanceada');
       expect(final.mensaje.tipo).toBe('exito');
       expect(final.mensaje.textos[0]).toContain('no está balanceada');
+      expect(final.mensaje.textos[0]).toContain('Falló en 2 cierres');
       expect(final.partida.terminado).toBe(true);
+      expect(aplicar(final.partida, 'push').mensaje.tipo).toBe('info');
     });
 
-    it('un cierre con la pila vacía permite decidir «no balanceada» de inmediato', () => {
+    it('un cierre con la pila vacía queda anotado y el recorrido sigue', () => {
       const soloCierre = { ...nivel, expresiones: [')('] };
-      const inicio = crearPartida(soloCierre);
-      expect(motivoNoBalanceada(inicio)).toContain('la pila está vacía');
-      expect(aplicar(inicio, 'noBalanceada').mensaje.tipo).toBe('exito');
+      let r = aplicar(crearPartida(soloCierre), 'pop');
+      expect(r.mensaje.tipo).toBe('aviso');
+      expect(r.partida.desajustes).toEqual([{ indice: 0, simbolo: ')', tope: null }]);
+      expect(r.partida.historial).toEqual([]);
+      expect(aplicar(r.partida, 'noBalanceada').mensaje.tipo).toBe('info');
+      r = aplicar(r.partida, 'push');
+      const motivo = motivoNoBalanceada(r.partida);
+      expect(motivo).toContain('llegó con la pila vacía');
+      expect(motivo).toContain('quedó la apertura `(` sin cierre');
+      expect(aplicar(r.partida, 'noBalanceada').mensaje.tipo).toBe('exito');
+    });
+
+    it('aperturas sin cierre: sin desajustes, pero la pila no queda vacía', () => {
+      const abierta = { ...nivel, expresiones: ['(()'] };
+      const r = jugar(crearPartida(abierta), ['push', 'push', 'pop']);
+      expect(r.partida.desajustes).toEqual([]);
+      expect(respuestaCorrecta(r.partida)).toBe(false);
+      expect(motivoNoBalanceada(r.partida)).toContain('quedó la apertura `(` sin cierre');
     });
 
     it('si el cierre coincide con el tope, todavía no se puede decidir', () => {
@@ -230,16 +290,9 @@ describe('Niveles de Pilas y colas', () => {
       expect(aplicar(r.partida, 'noBalanceada').mensaje.tipo).toBe('info');
     });
 
-    it('([)] no está balanceada: el cierre no coincide con el tope', () => {
-      const ronda2 = jugar(crearPartida(nivel), [...RONDA_1, 'balanceada']).partida;
-      const r = jugar(ronda2, ['push', 'push', 'pop']);
-      expect(r.mensaje.tipo).toBe('aviso');
-      expect(r.partida.conflicto).toContain('`)`');
-      expect(aplicar(r.partida, 'balanceada').mensaje.tipo).toBe('error');
-      const final = aplicar(r.partida, 'noBalanceada');
-      expect(final.mensaje.tipo).toBe('exito');
-      expect(final.partida.terminado).toBe(true);
-      expect(aplicar(final.partida, 'push').mensaje.tipo).toBe('info');
+    it('el enunciado pide recorrer la expresión completa (sin parada temprana)', () => {
+      expect(nivel.enunciado).toContain('expresión completa');
+      expect(nivel.enunciado).not.toContain('apenas');
     });
   });
 

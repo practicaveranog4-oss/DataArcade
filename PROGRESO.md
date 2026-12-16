@@ -8,8 +8,8 @@ https://practicaveranog4-oss.github.io/DataArcade/.
 
 ## En números
 
-- Tarjetas MVP: 11 cerradas y 11 abiertas (planificadas el 14-12-2026). Tarjetas EXTRA: 8 abiertas.
-- Pruebas unitarias: 145, todas pasan.
+- Tarjetas MVP: 12 cerradas y 10 abiertas (planificadas el 14-12-2026). Tarjetas EXTRA: 8 abiertas.
+- Pruebas unitarias: 148, todas pasan.
 - Prueba en dispositivos reales: 15 de 15 casos aprobados en Android (Chrome), iPhone (Safari) y
   computador (11-12-2026; detalle en el README).
 
@@ -19,7 +19,7 @@ https://practicaveranog4-oss.github.io/DataArcade/.
 |---|---|---|
 | Menú con Estructuras y TDAs | Publicado | Abrir «Tablas hash» (MVP-22) |
 | Listas enlazadas: Práctica libre y niveles 1 a 3 | Publicado | Bloqueo de nodos inaccesibles (MVP-12); laboratorio visual y cortar enlaces (MVP-17, MVP-18) |
-| Pilas y colas: Práctica libre y niveles 1 a 3 | Publicado | Caso 2 del nivel 3 (MVP-13); código C desplegable (MVP-14); varias estructuras (MVP-15); nivel 4 (MVP-16) |
+| Pilas y colas: Práctica libre y niveles 1 a 3 | Publicado (caso 2 del nivel 3 con recorrido completo, MVP-13) | Código C desplegable (MVP-14); varias estructuras (MVP-15); nivel 4 (MVP-16) |
 | Conexión con IDE C (Lab 2, por función) | Publicado | Lab 3 con Tabla hash (MVP-22) |
 | Celular y computador | Publicado y probado | Revisar en 360 px cada tarjeta nueva |
 | Variables y funciones desbloqueables (todos los TDAs) | Planificado | MVP-19, MVP-20 |
@@ -47,7 +47,7 @@ Orden de trabajo (una persona, una tarjeta tras otra). Acordado con el profesor 
 
 | Prioridad | Tarjeta | Qué | Estado |
 |---|---|---|---|
-| 1 | MVP-13 (#23) | Pilas y colas: caso 2 del nivel 3 con recorrido completo | Por hacer (martes) |
+| 1 | MVP-13 (#23) | Pilas y colas: caso 2 del nivel 3 con recorrido completo | Cerrada (15-12-2026) |
 | 2 | MVP-12 (#22) | Listas: bloqueo inmediato de nodos inaccesibles | Por hacer (martes) |
 | 3 | MVP-14 (#24) | Pilas y colas: código C en panel desplegable | Por hacer (miércoles) |
 | 4 | MVP-15 (#25) | Pilas y colas: varias estructuras y ciclos | Por hacer (jueves) |

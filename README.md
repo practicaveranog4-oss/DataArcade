@@ -76,6 +76,21 @@ Revisión automática (Chrome, 11-12-2026), en 360 × 780, 390 × 844, 780 × 36
 niveles 1 a 3): ningún elemento tocable mide menos de 44 × 44 px y ninguna pantalla tiene scroll
 horizontal.
 
+## Pruebas manuales por tarjeta
+
+### MVP-13 (#23): caso 2 de paréntesis balanceados con recorrido completo
+
+Aprobada por el usuario el 15-12-2026 en la página privada de prueba (5 de 5 casos). Revisión
+automática en 360 × 900 y 1280 × 900: sin scroll horizontal ni errores en la consola.
+
+| # | Caso | Resultado |
+|---|---|---|
+| 1 | Nivel 3, caso 1 `({[]})`: push, push, push, pop, pop, pop y «Sí, balanceada» funciona como antes | ✅ |
+| 2 | Caso 2 `([)]`: tras push, push, los botones del veredicto están deshabilitados | ✅ |
+| 3 | `pop` con `)`: aviso «`)` no cierra a `[`», el cierre queda marcado en rojo y se puede seguir | ✅ |
+| 4 | Segundo `pop`: segundo desajuste, «Era el último símbolo» y se habilita el veredicto | ✅ |
+| 5 | «Sí, balanceada» es un error que explica los 2 desajustes; «No está balanceada» supera el nivel con el resumen; Deshacer funciona en medio del caso | ✅ |
+
 ## Privacidad
 
 El sitio no usa analítica, cookies ni formularios: no recopila ningún dato.

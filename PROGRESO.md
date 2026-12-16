@@ -44,7 +44,7 @@ https://practicaveranog4-oss.github.io/DataArcade/.
 | MVP-12 (#22) | Bloqueo inmediato de nodos inaccesibles en Listas | 15-12-2026 | `80ef77f` |
 | MVP-14 (#24) | Código C equivalente en Pilas y colas (panel desplegable) | 16-12-2026 | `ae6bf94` |
 | MVP-15 (#25) | Varias pilas y colas en Práctica libre, con ciclos en el código C | 16-12-2026 | `2504276` |
-| MVP-16 (#26) | Nivel 4 de Pilas y colas: «Invertir una pila» | 16-12-2026 | (pendiente) |
+| MVP-16 (#26) | Nivel 4 de Pilas y colas: «Invertir una pila» | 16-12-2026 | `6a2e4e7` |
 
 ## Semana del 15 al 18-12-2026
 

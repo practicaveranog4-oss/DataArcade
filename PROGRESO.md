@@ -45,15 +45,17 @@ https://practicaveranog4-oss.github.io/DataArcade/.
 
 ## Semana del 15 al 18-12-2026
 
-Orden de trabajo (una persona, una tarjeta tras otra). Acordado con el profesor el 14-12-2026.
+Orden de trabajo (una persona, una tarjeta tras otra). Acordado con el profesor el 14-12-2026; días
+ajustados el 15-12-2026 por la sesión presencial con el profesor del jueves 17-12 en la mañana: lo
+que se le muestra queda listo el miércoles, y el nivel 4 se hace después, con su feedback.
 
 | Prioridad | Tarjeta | Qué | Estado |
 |---|---|---|---|
 | 1 | MVP-13 (#23) | Pilas y colas: caso 2 del nivel 3 con recorrido completo | Cerrada (15-12-2026) |
 | 2 | MVP-12 (#22) | Listas: bloqueo inmediato de nodos inaccesibles | Cerrada (15-12-2026) |
-| 3 | MVP-14 (#24) | Pilas y colas: código C en panel desplegable | Por hacer (miércoles) |
-| 4 | MVP-15 (#25) | Pilas y colas: varias estructuras y ciclos | Por hacer (jueves) |
-| 5 | MVP-16 (#26) | Pilas y colas: nivel 4 «Invertir una pila» | Por hacer (viernes) |
+| 3 | MVP-14 (#24) | Pilas y colas: código C en panel desplegable | Por hacer (miércoles en la mañana) |
+| 4 | MVP-15 (#25) | Pilas y colas: varias estructuras y ciclos | Por hacer (miércoles en la tarde) |
+| 5 | MVP-16 (#26) | Pilas y colas: nivel 4 «Invertir una pila» | Por hacer (jueves en la tarde o viernes, según el feedback del profesor) |
 | 6 | MVP-17 (#27) | Listas: laboratorio visual | Semana siguiente |
 | 7 | MVP-18 (#28) | Listas: cortar enlaces | Semana siguiente |
 | 8 | MVP-19 (#29) | Variables con `printf` y `return` | Semana siguiente |

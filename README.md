@@ -80,6 +80,19 @@ horizontal.
 
 ## Pruebas manuales por tarjeta
 
+### MVP-23 (#33): `top` antes de `pop` y decisión inmediata sin match en paréntesis
+
+Ajuste pedido por el profesor en la sesión presencial del 17-12-2026. Aprobada por el usuario el
+17-12-2026 en la página privada de prueba (4 de 4 casos). Revisión automática en 360 × 740 y
+1280 × 800: sin scroll horizontal ni errores en la consola.
+
+| # | Caso | Resultado |
+|---|---|---|
+| 1 | Práctica libre, Pila: `pop` sin `top` no se ejecuta y pide revisar el tope con `top`; después de `top` deja sacar, y el siguiente `pop` vuelve a exigir `top` | ✅ |
+| 2 | Nivel 1 · Pila: respeta la regla de `top` antes de `pop`, y sigue mostrando el aviso propio del nivel cuando el primer elemento en salir no es el `4` | ✅ |
+| 3 | Nivel 3, expresión 1 `({[]})` (con match): ante cada cierre exige `top`, confirma el match y permite `pop` hasta completar y pasar a la expresión 2 | ✅ |
+| 4 | Nivel 3, expresión 2 `([)]` (sin match): `top` avisa que no hace match, marca el cierre en rojo y activa de inmediato «Sí, balanceada» / «No está balanceada». El botón `pop` no se ve deshabilitado: al presionarlo no hace la acción y muestra que no hizo match y que hay que decidir si está balanceada | ✅ |
+
 ### MVP-16 (#26): nivel 4 «Invertir una pila»
 
 Aprobada por el usuario el 16-12-2026 en la página privada de prueba (4 de 4 casos). Revisión

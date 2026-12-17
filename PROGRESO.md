@@ -3,13 +3,13 @@
 Avance por funcionalidad y por tarjeta. El día a día está en la bitácora; los requisitos, en
 [SPEC.md](SPEC.md).
 
-Última actualización: 16-12-2026. Versión publicada: commit `2db9a59` (MVP-08), en
+Última actualización: 17-12-2026. Versión publicada: commit `2db9a59` (MVP-08), en
 https://practicaveranog4-oss.github.io/DataArcade/.
 
 ## En números
 
-- Tarjetas MVP: 16 cerradas y 6 abiertas (planificadas el 14-12-2026). Tarjetas EXTRA: 8 abiertas.
-- Pruebas unitarias: 194, todas pasan.
+- Tarjetas MVP: 17 cerradas y 6 abiertas (planificadas el 14-12-2026). Tarjetas EXTRA: 8 abiertas.
+- Pruebas unitarias: 197, todas pasan.
 - Prueba en dispositivos reales: 15 de 15 casos aprobados en Android (Chrome), iPhone (Safari) y
   computador (11-12-2026; detalle en el README).
 
@@ -19,7 +19,7 @@ https://practicaveranog4-oss.github.io/DataArcade/.
 |---|---|---|
 | Menú con Estructuras y TDAs | Publicado | Abrir «Tablas hash» (MVP-22) |
 | Listas enlazadas: Práctica libre y niveles 1 a 3 | Publicado (con bloqueo de nodos inaccesibles, MVP-12) | Laboratorio visual y cortar enlaces (MVP-17, MVP-18) |
-| Pilas y colas: Práctica libre y niveles 1 a 4 | Publicado (caso 2 del nivel 3 con recorrido completo, MVP-13; código C desplegable, MVP-14; varias estructuras con ciclos, MVP-15; nivel 4 «Invertir una pila», MVP-16) | Ajustes según el feedback del profesor (17-12-2026) |
+| Pilas y colas: Práctica libre y niveles 1 a 4 | Publicado (código C desplegable, MVP-14; varias estructuras con ciclos, MVP-15; nivel 4 «Invertir una pila», MVP-16; `top` antes de `pop` y decisión inmediata sin match en paréntesis, MVP-23, que reemplaza el recorrido completo de MVP-13) | — |
 | Conexión con IDE C (Lab 2, por función) | Publicado | Lab 3 con Tabla hash (MVP-22) |
 | Celular y computador | Publicado y probado | Revisar en 360 px cada tarjeta nueva |
 | Variables y funciones desbloqueables (todos los TDAs) | Planificado | MVP-19, MVP-20 |
@@ -45,6 +45,7 @@ https://practicaveranog4-oss.github.io/DataArcade/.
 | MVP-14 (#24) | Código C equivalente en Pilas y colas (panel desplegable) | 16-12-2026 | `ae6bf94` |
 | MVP-15 (#25) | Varias pilas y colas en Práctica libre, con ciclos en el código C | 16-12-2026 | `2504276` |
 | MVP-16 (#26) | Nivel 4 de Pilas y colas: «Invertir una pila» | 16-12-2026 | `6a2e4e7` |
+| MVP-23 (#33) | `top` antes de `pop` y decisión inmediata sin match en paréntesis (profesor, 17-12-2026) | 17-12-2026 | pendiente |
 
 ## Semana del 15 al 18-12-2026
 
@@ -61,6 +62,7 @@ pida el profesor sobre las tarjetas de la semana irán en commits nuevos.
 | 3 | MVP-14 (#24) | Pilas y colas: código C en panel desplegable | Cerrada (16-12-2026) |
 | 4 | MVP-15 (#25) | Pilas y colas: varias estructuras y ciclos | Cerrada (16-12-2026) |
 | 5 | MVP-16 (#26) | Pilas y colas: nivel 4 «Invertir una pila» | Cerrada (16-12-2026) |
+| — | MVP-23 (#33) | Pilas y colas: `top` antes de `pop` y decisión inmediata sin match (pedido del profesor el 17-12-2026) | Cerrada (17-12-2026) |
 | 6 | MVP-17 (#27) | Listas: laboratorio visual | Semana siguiente |
 | 7 | MVP-18 (#28) | Listas: cortar enlaces | Semana siguiente |
 | 8 | MVP-19 (#29) | Variables con `printf` y `return` | Semana siguiente |

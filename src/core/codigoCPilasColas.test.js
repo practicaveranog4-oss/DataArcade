@@ -80,15 +80,15 @@ describe('Código C: una línea por acción', () => {
   });
 
   it('declara la variable una sola vez y después la reutiliza', () => {
-    const p = jugar(crearPartidaLibre(TDA.PILA), [['push', 1], ['push', 2], 'pop', 'pop']);
+    const p = jugar(crearPartidaLibre(TDA.PILA), [['push', 1], ['push', 2], 'top', 'pop', 'top', 'pop']);
     const lineas = codigoCPilasColas({ tda: TDA.PILA, historial: p.historial }).map((l) => l.codigo);
-    expect(lineas.slice(-2)).toEqual(['int x = pop(pila);', 'x = pop(pila);']);
+    expect(lineas.filter((l) => l.includes('pop'))).toEqual(['int x = pop(pila);', 'x = pop(pila);']);
   });
 
   it('con valores de distinto tipo usa una variable por tipo', () => {
-    const p = jugar(crearPartidaLibre(TDA.PILA), [['push', 1], ['push', 'hola'], 'pop', 'pop']);
+    const p = jugar(crearPartidaLibre(TDA.PILA), [['push', 1], ['push', 'hola'], 'top', 'pop', 'top', 'pop']);
     const lineas = codigoCPilasColas({ tda: TDA.PILA, historial: p.historial }).map((l) => l.codigo);
-    expect(lineas.slice(-2)).toEqual(['char * s = pop(pila);', 'int x = pop(pila);']);
+    expect(lineas.filter((l) => l.includes('pop'))).toEqual(['char * s = pop(pila);', 'int x = pop(pila);']);
   });
 
   it('las operaciones que fallan no generan código', () => {
@@ -103,9 +103,9 @@ describe('Código C: una línea por acción', () => {
 
 describe('Código C en los niveles', () => {
   it('nivel 1: invertir la secuencia', () => {
-    const p = jugar(crearPartida(nivel(1)), ['push', 'push', 'pop']);
+    const p = jugar(crearPartida(nivel(1)), ['push', 'push', 'top', 'pop']);
     expect(codigo(p)).toBe(
-      ['Stack * pila = createStack();', 'push(pila, 1);', 'push(pila, 2);', 'int x = pop(pila);  // x vale 2'].join('\n'),
+      ['Stack * pila = createStack();', 'push(pila, 1);', 'push(pila, 2);', 'top(pila);  // devuelve 2', 'int x = pop(pila);  // x vale 2'].join('\n'),
     );
   });
 

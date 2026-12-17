@@ -5,7 +5,10 @@ punteros) e **[IDE C](https://practicaveranog4-oss.github.io/ide-c-mejorado/)** 
 probarla en C real). Este archivo es la referencia común: si una decisión cambia, se actualiza aquí
 primero, con fecha y motivo, y después el código.
 
-Última actualización: 14-12-2026 (acuerdos de la reunión con el profesor: bloqueo de nodos
+Última actualización: 17-12-2026 (sesión presencial con el profesor: `top` antes de cada `pop` en
+las pilas y, en paréntesis balanceados, decisión inmediata cuando un cierre no hace match; aprobó
+sin cambios los tipos reales en el código C, los ciclos en una línea, `top`/`isEmpty` como
+comentario y las reglas del nivel 4). Antes, 14-12-2026 (acuerdos de la reunión con el profesor: bloqueo de nodos
 inaccesibles, recorrido completo en el caso 2 de paréntesis, código C y varias estructuras en Pilas
 y colas, modo laboratorio, variables auxiliares, funciones desbloqueables y Tabla hash como
 siguiente módulo; tarjetas MVP-12 a MVP-22, #22 a #32; DataArcade puede tener ejercicios propios
@@ -115,16 +118,37 @@ Convención oficial confirmada por el profesor el 11-12-2026:
   «usar una cola» significa moverle o sacarle elementos (agregarla sin usarla no cuenta); en el
   nivel solo quedan `top`, `isEmpty` y Comprobar, porque los elementos se mueven con el panel
   «Mover»; el código C parte con los `push` del estado inicial.
-- **Paréntesis balanceados, caso 2 (`([)]`), desde el 14-12-2026 (MVP-13 #23):** por pedido del
-  profesor se recorre la expresión completa. Cada cierre se compara con `top` y se saca con `pop`
-  aunque no coincida; los desajustes quedan registrados y «No está balanceada» se habilita solo al
-  procesar el último símbolo. El caso 1 no cambia. Reemplaza la parada temprana del 11-12-2026
-  (sección 9). **Por qué:** el profesor quiere que el estudiante practique el recorrido completo con
-  `top` y `pop`, no solo el atajo de detenerse en el primer error.
+- **`top` antes de `pop` en las pilas (17-12-2026, pedido del profesor; MVP-23 #33):** en Práctica libre y en
+  los niveles 1 y 3, el botón `pop` solo funciona si antes se revisó el tope con `top`. Si no, el
+  `pop` no se ejecuta y aparece «Antes de hacer `pop(pila)`, revisa el tope con `top(pila)`.».
+  Después de cada `pop` hay que volver a hacer `top`. No aplica al nivel 4 (no tiene botones
+  `push` ni `pop`) ni a las colas (`dequeue` no exige `front`).
+  Detalles definidos al implementarlo (17-12-2026): también vuelve a exigir `top` cualquier cambio
+  de la pila principal después del `top` (un `push` o un movimiento del panel «Mover» que la toque),
+  porque el tope revisado ya no es el actual; `isEmpty` y los movimientos entre auxiliares no lo
+  anulan. Se deduce del historial, así Deshacer lo mantiene al día. El panel «Mover» de Práctica
+  libre no exige `top`: la regla es para el botón `pop`.
+  **Por qué:** el profesor quiere que el estudiante mire qué va a sacar antes de sacarlo.
+- **Paréntesis balanceados (nivel 3), desde el 17-12-2026 (pedido del profesor; MVP-23 #33):** las aperturas
+  van a la pila con `push`. Al llegar a un cierre (`)`, `]`, `}`), `top` evalúa automáticamente el
+  **match** con el tope:
+  - **Hace match** (tope `(` y cierre `)`): mensaje de que hizo match y `pop` queda habilitado para
+    sacar el par y pasar al siguiente símbolo.
+  - **No hace match** (tope `[` y cierre `)`), o la pila está vacía: mensaje de que no hizo match,
+    `pop` no se permite y se activan de inmediato «Sí, balanceada» / «No está balanceada», sin
+    recorrer el resto de la expresión.
+  Si todos los cierres hacen match, la decisión se habilita al procesar el último símbolo (si
+  quedan aperturas en la pila, no está balanceada). Reemplaza el recorrido completo de MVP-13 del
+  14-12-2026 (sección 9).
+  **Por qué:** el profesor quiere que cada cierre se compare con `top` antes de sacar, y que la
+  decisión se tome en el momento en que falla el match.
 - **Código C equivalente (MVP-14 #24):** un panel «Ver código C», **cerrado por defecto**, muestra
   el código de lo que hace el estudiante (`push(pila, 3);`, `int x = pop(pila);`,
   `enqueue(cola, 7);`). La lista «Llamadas» sigue visible. Tipos y creación **confirmados por el
   profesor el 15-12-2026**: `Stack * pila = createStack();` y `Queue * cola = createQueue();`.
+  **Aprobado por el profesor el 17-12-2026, sin cambios:** tipos reales de C (`int`, `char`,
+  `char *`), ciclos `for`/`while` en una sola línea sin llaves y `top`/`isEmpty` con el valor
+  devuelto como comentario. También aprobó las reglas del nivel 4.
 - **Varias estructuras en Práctica libre (MVP-15 #25):** se pueden agregar pilas y colas auxiliares
   (`aux1`, `aux2`…, máximo 3 además de la principal). Mover el elemento de arriba genera
   `push(aux1, pop(pila));`; mover un rango de k elementos desde arriba genera
@@ -293,3 +317,5 @@ Para explicarlas si un estudiante nota la diferencia al pasar de un proyecto al 
 | 11-12-2026 | Solo se reconocen operaciones del Lab 2 | También ejercicios y operaciones propias de DataArcade; el enlace a IDE C solo cuando la función coincide con un lab (sección 6), 14-12-2026 |
 | 10-12-2026 | Nodo inaccesible: solo un aviso de fuga y se sigue jugando | Bloqueo inmediato del tablero con Deshacer como única salida, en Práctica libre y niveles (sección 2), 14-12-2026 |
 | 14-12-2026 | Nivel 4 «Invertir una pila»: cualquier solución correcta, con pila o cola auxiliar | Se elige pila o cola, pero el nivel se resuelve con pilas; con cola, Comprobar explica la regla (sección 4), 15-12-2026, por pedido del profesor |
+| 14-12-2026 | Paréntesis balanceados, caso 2: recorrido completo con `top` y `pop` aunque no coincida; la decisión se habilita al final (MVP-13) | `top` evalúa el match; sin match no hay `pop` y se decide de inmediato (sección 4), 17-12-2026, por pedido del profesor |
+| 10-12-2026 | `pop` se puede hacer sin revisar antes el tope | `top` antes de cada `pop` en Práctica libre y niveles 1 y 3 (sección 4), 17-12-2026, por pedido del profesor |

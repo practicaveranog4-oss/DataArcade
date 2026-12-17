@@ -25,6 +25,7 @@ import {
   simboloActual,
   respuestaCorrecta,
   motivoNoBalanceada,
+  topRevisado,
 } from './nivelesPilasColas.js';
 
 /** Aplica operaciones en orden y devuelve la última { partida, mensaje }. */
@@ -115,7 +116,7 @@ describe('Niveles de Pilas y colas', () => {
     const nivel = nivelPilasColasPorNumero(1);
 
     it('push de todo y luego pop de todo invierte la secuencia', () => {
-      const r = jugar(crearPartida(nivel), ['push', 'push', 'push', 'push', 'pop', 'pop', 'pop', 'pop']);
+      const r = jugar(crearPartida(nivel), ['push', 'push', 'push', 'push', 'top', 'pop', 'top', 'pop', 'top', 'pop', 'top', 'pop']);
       expect(r.partida.salida).toEqual([4, 3, 2, 1]);
       expect(r.partida.terminado).toBe(true);
       expect(r.partida.logrado).toBe(true);
@@ -123,17 +124,46 @@ describe('Niveles de Pilas y colas', () => {
     });
 
     it('sacar antes de tiempo avisa y al final no se logra', () => {
-      const intermedio = jugar(crearPartida(nivel), ['push', 'pop']);
+      const intermedio = jugar(crearPartida(nivel), ['push', 'top', 'pop']);
       expect(intermedio.mensaje.tipo).toBe('aviso');
-      const r = jugar(intermedio.partida, ['push', 'push', 'push', 'pop', 'pop', 'pop']);
+      const r = jugar(intermedio.partida, ['push', 'push', 'push', 'top', 'pop', 'top', 'pop', 'top', 'pop']);
       expect(r.partida.logrado).toBe(false);
       expect(r.mensaje.tipo).toBe('error');
+    });
+
+    // Regla general de las pilas (profesor, 17-12-2026): pop exige top antes, y otra vez tras cada pop.
+    it('pop sin top antes no se ejecuta y pide revisar el tope', () => {
+      const dos = jugar(crearPartida(nivel), ['push', 'push']);
+      const r = aplicar(dos.partida, 'pop');
+      expect(r.mensaje.tipo).toBe('error');
+      expect(r.mensaje.textos[0]).toBe('Antes de hacer `pop(pila)`, revisa el tope con `top(pila)`.');
+      expect(r.partida.estructura.elementos).toEqual([1, 2]);
+      expect(r.partida.salida).toEqual([]);
+      expect(topRevisado(dos.partida)).toBe(false);
+      // Con top, pop funciona; el siguiente pop vuelve a exigir top.
+      let p = aplicar(dos.partida, 'top').partida;
+      expect(topRevisado(p)).toBe(true);
+      // isEmpty no cambia la pila: el top sigue valiendo.
+      p = aplicar(p, 'isEmpty').partida;
+      expect(topRevisado(p)).toBe(true);
+      p = aplicar(p, 'pop').partida;
+      expect(p.salida).toEqual([2]);
+      expect(topRevisado(p)).toBe(false);
+      expect(aplicar(p, 'pop').mensaje.textos[0]).toContain('revisa el tope');
+    });
+
+    it('un push después de top vuelve a exigir top (el tope cambió)', () => {
+      const r = jugar(crearPartida(nivel), ['push', 'top', 'push']);
+      expect(topRevisado(r.partida)).toBe(false);
+      expect(aplicar(r.partida, 'pop').mensaje.tipo).toBe('error');
     });
 
     it('pop con la pila vacía es un error visible y no cambia nada', () => {
       const inicio = crearPartida(nivel);
       const r = aplicar(inicio, 'pop');
       expect(r.mensaje.tipo).toBe('error');
+      // top tampoco se puede: la pila está vacía.
+      expect(aplicar(inicio, 'top').mensaje.textos[0]).toContain('está vacía');
       expect(r.partida.salida).toEqual([]);
       expect(r.partida.historial).toEqual([]);
     });
@@ -166,6 +196,12 @@ describe('Niveles de Pilas y colas', () => {
       expect(r.partida.historial.map((h) => h.llamada)).toContain('enqueue(cola, "Ana")');
     });
 
+    it('la regla de top antes de pop no aplica a la cola: dequeue no exige front', () => {
+      const r = jugar(crearPartida(nivel), ['enqueue', 'dequeue']);
+      expect(r.partida.salida).toEqual(['Ana']);
+      expect(topRevisado(r.partida)).toBe(true);
+    });
+
     it('dequeue con la fila vacía es un error', () => {
       expect(aplicar(crearPartida(nivel), 'dequeue').mensaje.tipo).toBe('error');
     });
@@ -173,7 +209,7 @@ describe('Niveles de Pilas y colas', () => {
 
   describe('nivel 3: paréntesis balanceados', () => {
     const nivel = nivelPilasColasPorNumero(3);
-    const RONDA_1 = ['push', 'push', 'push', 'pop', 'pop', 'pop'];
+    const RONDA_1 = ['push', 'push', 'push', 'top', 'pop', 'top', 'pop', 'top', 'pop'];
 
     it('procesa ({[]}) paso a paso y la declara balanceada', () => {
       const inicio = crearPartida(nivel);
@@ -194,106 +230,97 @@ describe('Niveles de Pilas y colas', () => {
       expect(aplicar(crearPartida(nivel), 'pop').mensaje.tipo).toBe('error');
     });
 
+    it('ante un cierre, pop sin top no se ejecuta y pide revisar el tope', () => {
+      const tres = jugar(crearPartida(nivel), ['push', 'push', 'push']);
+      const r = aplicar(tres.partida, 'pop');
+      expect(r.mensaje.tipo).toBe('error');
+      expect(r.mensaje.textos).toEqual(['Antes de hacer `pop(pila)`, revisa el tope con `top(pila)`.', 'Así ves si hace match con `]`.']);
+      expect(r.partida.estructura.elementos).toEqual(['(', '{', '[']);
+      expect(r.partida.indice).toBe(3);
+    });
+
+    it('top con match: lo dice y habilita pop, que saca el par y avanza; el siguiente pop vuelve a exigir top', () => {
+      let r = jugar(crearPartida(nivel), ['push', 'push', 'push', 'top']);
+      expect(r.mensaje.tipo).toBe('ok');
+      expect(r.mensaje.textos[0]).toBe('`top(pila)` devuelve `[`: hace match con `]`. Sácalo con `pop(pila)` para continuar.');
+      expect(r.partida.desajustes).toEqual([]);
+      expect(respuestaCorrecta(r.partida)).toBeNull();
+      expect(aplicar(r.partida, 'noBalanceada').mensaje.tipo).toBe('info');
+      r = aplicar(r.partida, 'pop');
+      expect(r.mensaje.textos[0]).toBe('`pop(pila)` devuelve `[`: sale el par `[]`. Siguiente símbolo: `}`.');
+      expect(r.partida.estructura.elementos).toEqual(['(', '{']);
+      expect(simboloActual(r.partida)).toBe('}');
+      expect(aplicar(r.partida, 'pop').mensaje.textos[0]).toContain('revisa el tope');
+    });
+
     it('no deja decidir antes de terminar y corrige un veredicto equivocado', () => {
       expect(aplicar(crearPartida(nivel), 'balanceada').mensaje.tipo).toBe('info');
       const r = jugar(crearPartida(nivel), RONDA_1);
       expect(aplicar(r.partida, 'noBalanceada').mensaje.tipo).toBe('error');
     });
 
-    // MVP-13: el caso 2 se recorre completo con top y pop (sin parada temprana).
+    // Profesor, 17-12-2026: sin match, no hay pop y se decide en ese momento (reemplaza MVP-13).
     const ronda2 = () => jugar(crearPartida(nivel), [...RONDA_1, 'balanceada']).partida;
 
-    it('([)]: no se puede decidir apenas falla un cierre; hay que recorrer la expresión completa', () => {
+    it('([)]: top sin match lo dice, no permite pop y habilita la decisión de inmediato', () => {
       const r = jugar(ronda2(), ['push', 'push', 'top']);
       expect(simboloActual(r.partida)).toBe(')');
-      expect(respuestaCorrecta(r.partida)).toBeNull();
-      expect(motivoNoBalanceada(r.partida)).toBeNull();
-      const antes = aplicar(r.partida, 'noBalanceada');
-      expect(antes.mensaje.tipo).toBe('info');
-      expect(antes.mensaje.textos[0]).toContain('recorre la expresión completa');
-      expect(antes.partida.terminado).toBe(false);
-    });
-
-    it('([)]: cada cierre se saca con pop aunque no coincida y el desajuste queda anotado', () => {
-      let r = jugar(ronda2(), ['push', 'push', 'pop']);
       expect(r.mensaje.tipo).toBe('aviso');
-      expect(r.mensaje.textos[0]).toContain('`pop(pila)` devuelve `[`');
-      expect(r.mensaje.textos[0]).toContain('`)` no cierra a `[`');
-      expect(r.mensaje.textos[1]).toContain('Sigue con el siguiente símbolo');
-      expect(r.partida.desajustes).toEqual([{ indice: 2, simbolo: ')', tope: '[' }]);
-      expect(r.partida.estructura.elementos).toEqual(['(']);
-      expect(simboloActual(r.partida)).toBe(']');
-      // Después de un desajuste se puede seguir operando.
-      r = aplicar(r.partida, 'top');
-      expect(r.mensaje.tipo).toBe('info');
-      r = aplicar(r.partida, 'pop');
-      expect(r.mensaje.tipo).toBe('aviso');
-      expect(r.mensaje.textos[1]).toContain('Era el último símbolo');
-      expect(r.partida.desajustes).toHaveLength(2);
-      expect(r.partida.desajustes[1]).toEqual({ indice: 3, simbolo: ']', tope: '(' });
-      expect(r.partida.estructura.elementos).toEqual([]);
-      expect(r.partida.historial.map((h) => h.llamada)).toEqual([
-        'push(pila, "(")',
-        'push(pila, "[")',
-        'pop(pila)',
-        'top(pila)',
-        'pop(pila)',
+      expect(r.mensaje.textos).toEqual([
+        '`top(pila)` devuelve `[`: no hace match con `)`.',
+        'No se puede hacer `pop(pila)`. Decide ahora si la expresión está balanceada.',
       ]);
+      expect(r.partida.desajustes).toEqual([{ indice: 2, simbolo: ')', tope: '[' }]);
+      expect(respuestaCorrecta(r.partida)).toBe(false);
+      expect(motivoNoBalanceada(r.partida)).toBe('Falló en el cierre: `)` no hace match con el tope `[`.');
+      // pop no se permite, aunque se haya hecho top; tampoco se sigue recorriendo.
+      for (const op of ['pop', 'push', 'top']) {
+        const intento = aplicar(r.partida, op);
+        expect(intento.mensaje.tipo).toBe('info');
+        expect(intento.mensaje.textos[0]).toContain('decide ahora');
+        expect(intento.partida.estructura.elementos).toEqual(['(', '[']);
+        expect(intento.partida.historial).toHaveLength(3);
+      }
     });
 
-    it('([)]: al final la respuesta es «No está balanceada» y el mensaje resume los cierres que fallaron', () => {
-      const r = jugar(ronda2(), ['push', 'push', 'pop', 'pop']);
-      expect(simboloActual(r.partida)).toBeUndefined();
-      expect(respuestaCorrecta(r.partida)).toBe(false);
-      const motivo = motivoNoBalanceada(r.partida);
-      expect(motivo).toContain('Falló en 2 cierres');
-      expect(motivo).toContain('`)` no cierra a `[`');
-      expect(motivo).toContain('`]` no cierra a `(`');
-      // Aunque la pila quedó vacía, «balanceada» es un error que explica los desajustes.
+    it('([)]: «Sí, balanceada» es un error que explica el cierre; «No está balanceada» supera el nivel sin recorrer el resto', () => {
+      const r = jugar(ronda2(), ['push', 'push', 'top']);
       const mal = aplicar(r.partida, 'balanceada');
       expect(mal.mensaje.tipo).toBe('error');
-      expect(mal.mensaje.textos[0]).toContain('Falló en 2 cierres');
+      expect(mal.mensaje.textos[0]).toContain('`)` no hace match con el tope `[`');
+      expect(mal.partida.terminado).toBe(false);
       const final = aplicar(r.partida, 'noBalanceada');
       expect(final.mensaje.tipo).toBe('exito');
       expect(final.mensaje.textos[0]).toContain('no está balanceada');
-      expect(final.mensaje.textos[0]).toContain('Falló en 2 cierres');
+      expect(final.mensaje.textos[0]).toContain('`)` no hace match con el tope `[`');
       expect(final.partida.terminado).toBe(true);
+      expect(simboloActual(final.partida)).toBe(')'); // el resto de la expresión no se recorre
+      expect(final.partida.historial.map((h) => h.llamada)).toEqual(['push(pila, "(")', 'push(pila, "[")', 'top(pila)']);
       expect(aplicar(final.partida, 'push').mensaje.tipo).toBe('info');
     });
 
-    it('un cierre con la pila vacía queda anotado y el recorrido sigue', () => {
+    it('un cierre con la pila vacía no hace match: se decide de inmediato', () => {
       const soloCierre = { ...nivel, expresiones: [')('] };
-      let r = aplicar(crearPartida(soloCierre), 'pop');
+      const r = aplicar(crearPartida(soloCierre), 'top');
       expect(r.mensaje.tipo).toBe('aviso');
+      expect(r.mensaje.textos[0]).toContain('llegó con la pila vacía');
       expect(r.partida.desajustes).toEqual([{ indice: 0, simbolo: ')', tope: null }]);
       expect(r.partida.historial).toEqual([]);
-      expect(aplicar(r.partida, 'noBalanceada').mensaje.tipo).toBe('info');
-      r = aplicar(r.partida, 'push');
-      const motivo = motivoNoBalanceada(r.partida);
-      expect(motivo).toContain('llegó con la pila vacía');
-      expect(motivo).toContain('quedó la apertura `(` sin cierre');
+      expect(respuestaCorrecta(r.partida)).toBe(false);
       expect(aplicar(r.partida, 'noBalanceada').mensaje.tipo).toBe('exito');
     });
 
-    it('aperturas sin cierre: sin desajustes, pero la pila no queda vacía', () => {
+    it('aperturas sin cierre: todos los cierres hacen match, pero la pila no queda vacía', () => {
       const abierta = { ...nivel, expresiones: ['(()'] };
-      const r = jugar(crearPartida(abierta), ['push', 'push', 'pop']);
+      const r = jugar(crearPartida(abierta), ['push', 'push', 'top', 'pop']);
       expect(r.partida.desajustes).toEqual([]);
       expect(respuestaCorrecta(r.partida)).toBe(false);
-      expect(motivoNoBalanceada(r.partida)).toContain('quedó la apertura `(` sin cierre');
+      expect(motivoNoBalanceada(r.partida)).toBe('En la pila quedó la apertura `(` sin cierre.');
     });
 
-    it('si el cierre coincide con el tope, todavía no se puede decidir', () => {
-      const r = jugar(crearPartida(nivel), ['push', 'push', 'push']);
-      expect(simboloActual(r.partida)).toBe(']');
-      expect(motivoNoBalanceada(r.partida)).toBeNull();
-      expect(respuestaCorrecta(r.partida)).toBeNull();
-      expect(aplicar(r.partida, 'noBalanceada').mensaje.tipo).toBe('info');
-    });
-
-    it('el enunciado pide recorrer la expresión completa (sin parada temprana)', () => {
-      expect(nivel.enunciado).toContain('expresión completa');
-      expect(nivel.enunciado).not.toContain('apenas');
+    it('el enunciado explica top antes de pop y la decisión inmediata sin match', () => {
+      expect(nivel.enunciado).toContain('top');
+      expect(nivel.enunciado).toContain('si no hace match, decide en ese momento');
     });
   });
 
@@ -302,9 +329,12 @@ describe('Niveles de Pilas y colas', () => {
       let r = aplicar(crearPartidaLibre('pila'), 'push', 7);
       r = aplicar(r.partida, 'push', 'x');
       expect(r.partida.estructura.elementos).toEqual([7, 'x']);
-      expect(aplicar(r.partida, 'top').mensaje.textos[0]).toContain('`x`');
+      expect(aplicar(r.partida, 'pop').mensaje.textos[0]).toContain('revisa el tope');
+      r = aplicar(r.partida, 'top');
+      expect(r.mensaje.textos[0]).toContain('`x`');
       r = aplicar(r.partida, 'pop');
       expect(r.mensaje.textos[0]).toContain('devuelve `x`');
+      r = aplicar(r.partida, 'top');
       r = aplicar(r.partida, 'pop');
       expect(aplicar(r.partida, 'isEmpty').mensaje.textos[0]).toContain('`true`');
       expect(aplicar(r.partida, 'pop').mensaje.tipo).toBe('error');

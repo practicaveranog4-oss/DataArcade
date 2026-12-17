@@ -6,15 +6,20 @@
 //                push/enqueue toma el siguiente de la entrada; pop/dequeue lo deja en la salida.
 //                Se gana cuando la salida es igual a `objetivo`.
 //   'parentesis' se procesa una expresión símbolo a símbolo: los de apertura se apilan con push;
-//                cada cierre se compara con top y se saca con pop, aunque no coincida (el
-//                desajuste queda registrado). Se recorre la expresión completa (MVP-13, pedido
-//                del profesor) y solo al final el estudiante decide si está balanceada.
+//                ante un cierre, top evalúa el «match» con el tope. Si hace match, se habilita pop
+//                para sacar el par y seguir; si no, no se permite pop y el estudiante decide en ese
+//                momento si está balanceada (profesor, 17-12-2026; reemplaza el recorrido completo
+//                de MVP-13). Si todos los cierres hacen match, decide al procesar el último símbolo.
 //   'invertirPila' (MVP-16) la pila parte con `inicial` y debe quedar como `objetivo` en la misma
 //                pila, usando pilas o colas auxiliares (estructurasAuxiliares.js) y el panel «Mover».
 //                Comprobar revisa el contenido y que las auxiliares queden vacías. Se resuelve con
 //                pilas (profesor, 15-12-2026): si se usó una cola, se explica la regla.
 // Además, la Práctica libre (crearPartidaLibre) usa la pila o la cola sin objetivo:
 // push/enqueue reciben el valor que escribe el estudiante (o uno generado por la vista).
+//
+// Regla general de las pilas (profesor, 17-12-2026): en Práctica libre y en los niveles 1 y 3, el
+// botón pop solo funciona si antes se revisó el tope con top (topRevisado). Cada pop, push o
+// movimiento que cambie la pila principal vuelve a exigir top. No aplica al nivel 4 (sin push/pop).
 //
 // Lógica pura (sin DOM): aplicar(partida, operacion) devuelve { partida, mensaje }.
 // mensaje: { tipo: 'ok'|'info'|'aviso'|'error'|'exito', textos: string[] }; los textos marcan
@@ -64,7 +69,7 @@ export const NIVELES_PILAS_COLAS = [
     tda: TDA.PILA,
     titulo: 'Paréntesis balanceados',
     enunciado:
-      'Procesa la expresión completa, símbolo a símbolo: cada apertura `(`, `[`, `{` va a la pila con `push`; cada cierre se compara con `top` y se saca con `pop`, aunque no coincida (el desajuste queda anotado). Al procesar el último símbolo, decide si está balanceada.',
+      'Procesa la expresión símbolo a símbolo: cada apertura `(`, `[`, `{` va a la pila con `push`. Ante un cierre, revisa el tope con `top`: si hace match, sácalo con `pop` y sigue; si no hace match, decide en ese momento si la expresión está balanceada. Si todos los cierres hacen match, decide al procesar el último símbolo.',
     expresiones: ['({[]})', '([)]'],
   },
   {
@@ -155,6 +160,31 @@ function registrar(partida, resultado, operacion, cambios = {}) {
 
 const sinCambio = (partida, tipo, ...textos) => ({ partida: { ...partida, ultimo: null }, mensaje: { tipo, textos } });
 
+/** Operaciones que no cambian la pila principal: no anulan un top ya revisado. */
+const NO_CAMBIAN_PILA = ['top', 'front', 'isEmpty', 'crearAuxiliar'];
+
+/**
+ * ¿Se revisó el tope de la pila principal con top después de su último cambio? Regla general de
+ * las pilas (profesor, 17-12-2026): pop solo se permite si antes se hizo top. Se deduce del
+ * historial, así Deshacer la mantiene al día. Para una cola siempre es true (no aplica).
+ */
+export function topRevisado(partida) {
+  if (partida.estructura.tipo !== TDA.PILA) return true;
+  const principal = partida.estructura.tipo;
+  for (let i = partida.historial.length - 1; i >= 0; i--) {
+    const h = partida.historial[i];
+    if (h.operacion === 'top') return true;
+    if (NO_CAMBIAN_PILA.includes(h.operacion)) continue;
+    if (h.operacion === 'mover' && h.origen !== principal && h.destino !== principal) continue;
+    return false;
+  }
+  return false;
+}
+
+/** Mensaje cuando se presiona pop sin haber revisado el tope. */
+const TOP_PRIMERO = 'Antes de hacer `pop(pila)`, revisa el tope con `top(pila)`.';
+const exigirTop = (partida, ...extra) => sinCambio(partida, 'error', TOP_PRIMERO, ...extra);
+
 function consultar(partida, operacion) {
   const funciones = { top, front, isEmpty: consultarVacia };
   const r = funciones[operacion](partida.estructura);
@@ -200,6 +230,7 @@ function aplicarTraspaso(partida, operacion) {
   }
 
   if (sacar) {
+    if (operacion === 'pop' && !topRevisado(partida)) return exigirTop(partida);
     const r = sacar(partida.estructura);
     if (!r.ok) return sinCambio(partida, 'error', r.error.mensaje);
     const salida = [...partida.salida, r.valor];
@@ -232,19 +263,55 @@ function aplicarTraspaso(partida, operacion) {
 // Nivel de paréntesis balanceados
 // ---------------------------------------------------------------------------
 
-/** Texto de un desajuste registrado: un cierre que no cerró a su tope o que no tenía apertura. */
+/** Texto del desajuste: el cierre que no hizo match con el tope, o que llegó con la pila vacía. */
 const textoDesajuste = ({ simbolo, tope }) =>
-  tope === null ? `\`${simbolo}\` llegó con la pila vacía (no tiene apertura)` : `\`${simbolo}\` no cierra a \`${tope}\``;
+  tope === null ? `\`${simbolo}\` llegó con la pila vacía (no tiene apertura)` : `\`${simbolo}\` no hace match con el tope \`${tope}\``;
 
-const SIGUE_RECORRIENDO = 'Queda anotado. Sigue con el siguiente símbolo: hay que recorrer la expresión completa.';
+const DECIDE_AHORA = 'No se puede hacer `pop(pila)`. Decide ahora si la expresión está balanceada.';
+
+/**
+ * top en el nivel de paréntesis. Ante un cierre, evalúa el match con el tope: si coincide, pop
+ * queda habilitado; si no (o si la pila está vacía), se anota el desajuste y se decide de inmediato.
+ * Con una apertura o al final de la expresión es una consulta normal.
+ */
+function topParentesis(partida, simbolo) {
+  if (simbolo === undefined || !esCierre(simbolo)) return consultar(partida, 'top');
+  if (isEmpty(partida.estructura)) {
+    const desajuste = { indice: partida.indice, simbolo, tope: null };
+    return {
+      partida: { ...partida, desajustes: [desajuste], ultimo: null },
+      mensaje: { tipo: 'aviso', textos: [`La pila está vacía: \`top(pila)\` no tiene tope que revisar, así que ${textoDesajuste(desajuste)}.`, DECIDE_AHORA] },
+    };
+  }
+  const r = top(partida.estructura);
+  const p = { ...registrar(partida, r, 'top'), ultimo: null };
+  if (PAREJAS[simbolo] === r.valor) {
+    return {
+      partida: p,
+      mensaje: { tipo: 'ok', textos: [`\`top(pila)\` devuelve \`${r.valor}\`: hace match con \`${simbolo}\`. Sácalo con \`pop(pila)\` para continuar.`] },
+    };
+  }
+  const desajuste = { indice: partida.indice, simbolo, tope: r.valor };
+  return {
+    partida: { ...p, desajustes: [desajuste] },
+    mensaje: { tipo: 'aviso', textos: [`\`top(pila)\` devuelve \`${r.valor}\`: no hace match con \`${simbolo}\`.`, DECIDE_AHORA] },
+  };
+}
 
 function aplicarParentesis(partida, operacion) {
   const simbolo = simboloActual(partida);
 
+  if (operacion === 'balanceada' || operacion === 'noBalanceada') return decidir(partida, operacion === 'balanceada');
+
+  // Un cierre no hizo match: ya no se sigue recorriendo, solo queda decidir.
+  if (partida.desajustes.length) {
+    return sinCambio(partida, 'info', `${textoDesajuste(partida.desajustes[0])}: decide ahora si la expresión está balanceada.`);
+  }
+
   if (operacion === 'push') {
     if (simbolo === undefined) return sinCambio(partida, 'info', 'Ya procesaste todos los símbolos: decide si la expresión está balanceada.');
     if (esCierre(simbolo)) {
-      return sinCambio(partida, 'error', `\`${simbolo}\` es un cierre: los cierres no se apilan. Compáralo con \`top(pila)\` y sácalo con \`pop(pila)\`.`);
+      return sinCambio(partida, 'error', `\`${simbolo}\` es un cierre: los cierres no se apilan. Revisa el tope con \`top(pila)\` para ver si hace match.`);
     }
     const r = push(partida.estructura, simbolo);
     return {
@@ -253,92 +320,72 @@ function aplicarParentesis(partida, operacion) {
     };
   }
 
+  if (operacion === 'top') return topParentesis(partida, simbolo);
+
   if (operacion === 'pop') {
     if (simbolo !== undefined && esApertura(simbolo)) {
       return sinCambio(partida, 'error', `\`${simbolo}\` es una apertura: va a la pila con \`push(pila, "${simbolo}")\`.`);
     }
-    if (simbolo !== undefined && isEmpty(partida.estructura)) {
-      // Un cierre sin apertura: no hay nada que sacar, pero el recorrido sigue.
-      const desajuste = { indice: partida.indice, simbolo, tope: null };
-      return {
-        partida: { ...partida, indice: partida.indice + 1, desajustes: [...partida.desajustes, desajuste], ultimo: null },
-        mensaje: { tipo: 'aviso', textos: [`La pila está vacía: no se puede hacer \`pop(pila)\`, así que ${textoDesajuste(desajuste)}.`, SIGUE_RECORRIENDO] },
-      };
+    if (!topRevisado(partida)) {
+      return simbolo === undefined ? exigirTop(partida) : exigirTop(partida, `Así ves si hace match con \`${simbolo}\`.`);
     }
     const r = pop(partida.estructura);
     if (!r.ok) return sinCambio(partida, 'error', r.error.mensaje);
     if (simbolo === undefined) {
       return { partida: registrar(partida, r, operacion), mensaje: { tipo: 'ok', textos: [`\`${r.llamada}\` devuelve \`${r.valor}\`.`] } };
     }
-    const cambios = { indice: partida.indice + 1 };
-    const ultimoSimbolo = cambios.indice === expresionActual(partida).length;
-    const alFinal = ultimoSimbolo ? 'Era el último símbolo: decide si la expresión está balanceada.' : null;
-    if (PAREJAS[simbolo] === r.valor) {
-      return {
-        partida: registrar(partida, r, operacion, cambios),
-        mensaje: { tipo: 'ok', textos: [`\`${r.llamada}\` devuelve \`${r.valor}\`: coincide con \`${simbolo}\`.${ultimoSimbolo ? '' : ' Siguiente símbolo.'}`, ...(alFinal ? [alFinal] : [])] },
-      };
-    }
-    const desajuste = { indice: partida.indice, simbolo, tope: r.valor };
+    // topRevisado y sin desajuste: el tope hizo match con este cierre.
+    const indice = partida.indice + 1;
+    const ultimoSimbolo = indice === expresionActual(partida).length;
+    const siguiente = ultimoSimbolo
+      ? 'Era el último símbolo: decide si la expresión está balanceada.'
+      : `Siguiente símbolo: \`${expresionActual(partida)[indice]}\`.`;
     return {
-      partida: registrar(partida, r, operacion, { ...cambios, desajustes: [...partida.desajustes, desajuste] }),
-      mensaje: {
-        tipo: 'aviso',
-        textos: [`\`${r.llamada}\` devuelve \`${r.valor}\`, pero ${textoDesajuste(desajuste)}.`, alFinal ?? SIGUE_RECORRIENDO],
-      },
+      partida: registrar(partida, r, operacion, { indice }),
+      mensaje: { tipo: 'ok', textos: [`\`${r.llamada}\` devuelve \`${r.valor}\`: sale el par \`${r.valor}${simbolo}\`. ${siguiente}`] },
     };
   }
 
-  if (operacion === 'balanceada' || operacion === 'noBalanceada') return decidir(partida, operacion === 'balanceada');
   return consultar(partida, operacion);
 }
 
 /**
- * Respuesta correcta para la ronda actual, o null si todavía quedan símbolos: se recorre la
- * expresión completa antes de decidir (MVP-13). No está balanceada si hubo algún desajuste o si
- * quedaron aperturas en la pila.
+ * Respuesta correcta para la ronda actual, o null si todavía no se puede decidir. Si un cierre no
+ * hizo match, no está balanceada y se decide de inmediato (profesor, 17-12-2026). Si no, se decide
+ * al procesar el último símbolo: está balanceada si la pila quedó vacía.
  */
 export function respuestaCorrecta(partida) {
+  if (partida.desajustes.length) return false;
   if (simboloActual(partida) !== undefined) return null;
-  return !partida.desajustes.length && isEmpty(partida.estructura);
+  return isEmpty(partida.estructura);
 }
 
 /**
- * Explica por qué la expresión no está balanceada, una vez procesada completa: resume en qué
- * cierres falló y si quedaron aperturas sin cierre. Devuelve null si aún quedan símbolos o si
- * está balanceada.
+ * Explica por qué la expresión no está balanceada: el cierre que no hizo match, o las aperturas
+ * que quedaron sin cierre. Devuelve null si aún no se puede decidir o si está balanceada.
  */
 export function motivoNoBalanceada(partida) {
   if (respuestaCorrecta(partida) !== false) return null;
-  const partes = [];
-  const { desajustes } = partida;
-  if (desajustes.length) {
-    const lista = desajustes.map(textoDesajuste);
-    const unidos = lista.length > 1 ? `${lista.slice(0, -1).join(', ')} y ${lista[lista.length - 1]}` : lista[0];
-    partes.push(`Falló en ${desajustes.length === 1 ? '1 cierre' : `${desajustes.length} cierres`}: ${unidos}.`);
-  }
+  if (partida.desajustes.length) return `Falló en el cierre: ${textoDesajuste(partida.desajustes[0])}.`;
   const pendientes = partida.estructura.elementos;
-  if (pendientes.length) {
-    partes.push(`En la pila ${pendientes.length === 1 ? 'quedó la apertura' : 'quedaron las aperturas'} ${pendientes.map((a) => `\`${a}\``).join(', ')} sin cierre.`);
-  }
-  return partes.join(' ');
+  return `En la pila ${pendientes.length === 1 ? 'quedó la apertura' : 'quedaron las aperturas'} ${pendientes.map((a) => `\`${a}\``).join(', ')} sin cierre.`;
 }
 
 function decidir(partida, diceBalanceada) {
   const correcta = respuestaCorrecta(partida);
   if (correcta === null) {
-    return sinCambio(partida, 'info', `Todavía quedan símbolos por procesar (el siguiente es \`${simboloActual(partida)}\`): recorre la expresión completa antes de decidir.`);
+    return sinCambio(partida, 'info', `Todavía no puedes decidir: procesa el símbolo \`${simboloActual(partida)}\` (un cierre se revisa con \`top(pila)\`).`);
   }
   const motivo = motivoNoBalanceada(partida);
   if (diceBalanceada !== correcta) {
     const porque = correcta
-      ? 'Sí lo está: procesaste todo, no hubo desajustes y la pila quedó vacía, así que cada apertura tuvo su cierre.'
-      : `No: ${motivo} Cada cierre debe coincidir con la última apertura y la pila debe quedar vacía.`;
+      ? 'Sí lo está: procesaste todo, cada cierre hizo match y la pila quedó vacía, así que cada apertura tuvo su cierre.'
+      : `No: ${motivo} Cada cierre debe hacer match con la última apertura y la pila debe quedar vacía.`;
     return sinCambio(partida, 'error', porque);
   }
   const expresion = expresionActual(partida);
   const conclusion = correcta
-    ? `\`${expresion}\` está balanceada: la pila quedó vacía y cada cierre coincidió con su apertura.`
+    ? `\`${expresion}\` está balanceada: la pila quedó vacía y cada cierre hizo match con su apertura.`
     : `\`${expresion}\` no está balanceada. ${motivo}`;
   const siguiente = partida.ronda + 1;
   if (siguiente < partida.nivel.expresiones.length) {
@@ -430,6 +477,7 @@ function aplicarLibre(partida, operacion, valor) {
     return { partida: registrar(partida, r, operacion), mensaje: { tipo: 'ok', textos: [`\`${r.llamada};\``] } };
   }
   if (sacar) {
+    if (operacion === 'pop' && !topRevisado(partida)) return exigirTop(partida);
     const r = sacar(partida.estructura);
     if (!r.ok) return sinCambio(partida, 'error', r.error.mensaje);
     return { partida: registrar(partida, r, operacion), mensaje: { tipo: 'ok', textos: [`\`${r.llamada}\` devuelve \`${fmt(r.valor)}\`.`] } };

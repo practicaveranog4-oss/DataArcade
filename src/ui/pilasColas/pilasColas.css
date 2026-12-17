@@ -44,13 +44,14 @@
 /* Símbolos de la expresión (nivel de paréntesis) */
 .simbolo { min-width: 44px; font-size: 1.3rem; }
 .simbolo.procesado { opacity: 0.4; }
-/* Cierre que no coincidió con el tope (MVP-13): queda marcado aunque ya esté procesado. */
+/* Cierre que no hizo match con el tope (top): queda marcado mientras se decide. */
 .simbolo.desajuste { opacity: 1; border-color: var(--error); color: var(--error); border-style: dashed; }
 .simbolo.desajuste::before { content: '✕'; position: absolute; top: -10px; right: -6px; font-size: 0.7rem; color: var(--error); }
 .simbolo.actual { border-color: var(--acento); background: rgba(255, 209, 102, 0.18); color: var(--acento); transform: translateY(-3px); }
 .simbolo.actual::after { content: '▲'; position: absolute; }
 .simbolo { position: relative; }
 .simbolo.actual::after { bottom: -22px; font-size: 0.7rem; color: var(--acento); }
+.simbolo.actual.desajuste { border-color: var(--error); color: var(--error); background: transparent; }
 .fila-expresion .chips { margin-bottom: 14px; }
 
 /* Estructura */

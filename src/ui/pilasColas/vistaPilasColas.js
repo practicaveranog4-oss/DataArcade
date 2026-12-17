@@ -349,14 +349,14 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel }
         const estado = p.terminado || i < p.indice ? 'procesado' : i === p.indice ? 'actual' : 'pendiente';
         const tipoSimbolo = esApertura(s) ? 'apertura' : 'cierre';
         const fallo = p.desajustes?.some((d) => d.indice === i) && expresionActual(p) === expresion;
-        const titulo = fallo ? ' title="Este cierre no coincidió"' : '';
+        const titulo = fallo ? ' title="Este cierre no hizo match con el tope"' : '';
         return `<span class="chip simbolo ${estado} ${tipoSimbolo}${fallo ? ' desajuste' : ''}"${titulo}${estado === 'actual' ? ' aria-current="step"' : ''}>${esc(s)}</span>`;
       })
       .join('');
-    const fallos = p.terminado ? 0 : p.desajustes?.length ?? 0;
+    const sinMatch = !p.terminado && p.desajustes?.length > 0;
     const actual =
       (p.terminado ? 'Terminado' : p.indice < expresion.length ? `Símbolo actual: ${expresion[p.indice]}` : 'Todos los símbolos procesados') +
-      (fallos ? `. Desajustes anotados: ${fallos}` : '');
+      (sinMatch ? '. No hizo match: decide si está balanceada' : '');
     return `
       <div class="fila-chips fila-expresion">
         <span class="fila-titulo">Expresión ${Math.min(p.ronda + 1, nivel.expresiones.length)} de ${nivel.expresiones.length}</span>
@@ -461,7 +461,8 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel }
     if (p.terminado) {
       for (const boton of raiz.querySelectorAll('.pc-auxiliares button, .escenario button')) boton.disabled = true;
     }
-    // Paréntesis: el veredicto se habilita solo al procesar el último símbolo (MVP-13).
+    // Paréntesis: el veredicto se habilita cuando un cierre no hace match con top, o al procesar
+    // el último símbolo si todos hicieron match (profesor, 17-12-2026).
     if (nivel?.tipo === 'parentesis' && !p.terminado && respuestaCorrecta(p) === null) {
       for (const boton of raiz.querySelectorAll('.pc-veredicto [data-op]')) boton.disabled = true;
     }
@@ -506,6 +507,7 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel }
       r.partida.historial !== antes.historial ||
       r.partida.ronda !== antes.ronda ||
       r.partida.indice !== antes.indice ||
+      r.partida.desajustes !== antes.desajustes ||
       r.partida.terminado !== antes.terminado;
     // Si la operación no cambió nada (un error), se reemplaza el último estado solo para quitar la animación.
     historial = cambio ? [...historial, r.partida] : [...historial.slice(0, -1), r.partida];

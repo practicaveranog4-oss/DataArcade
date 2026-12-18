@@ -46,7 +46,7 @@ https://practicaveranog4-oss.github.io/DataArcade/.
 | MVP-15 (#25) | Varias pilas y colas en Práctica libre, con ciclos en el código C | 16-12-2026 | `2504276` |
 | MVP-16 (#26) | Nivel 4 de Pilas y colas: «Invertir una pila» | 16-12-2026 | `6a2e4e7` |
 | MVP-23 (#33) | `top` antes de `pop` y decisión inmediata sin match en paréntesis (profesor, 17-12-2026) | 17-12-2026 | `d065592` |
-| MVP-17 (#27) | Listas: laboratorio visual («Crear nodo», conectar con clic, lienzo con arrastre) | 17-12-2026 | pendiente |
+| MVP-17 (#27) | Listas: laboratorio visual («Crear nodo», conectar con clic, lienzo con arrastre) | 17-12-2026 | `f83996f` |
 
 ## Semana del 15 al 18-12-2026
 

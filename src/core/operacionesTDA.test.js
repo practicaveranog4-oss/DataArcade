@@ -10,7 +10,7 @@ import {
   liberar,
 } from './listaEnlazada.js';
 import { bienFormada, detectarOperacion, detectarEnPasos } from './operacionesTDA.js';
-import { OPERACIONES, LABS, enlaceLab, enlaceFuncion, enlaceOperacion, URL_IDE_C } from './ideC.js';
+import { OPERACIONES, LABS, enlaceLab, enlaceFuncion, enlaceOperacion, URL_IDE_C, operacionNivelPilasColas } from './ideC.js';
 
 /** Aplica pasos y devuelve el historial completo [{ estado }...], como una sesión. */
 function historial(config, pasos) {
@@ -267,5 +267,13 @@ describe('ideC', () => {
     expect(enlaceOperacion(OPERACIONES.popCurrent)).toBe(`${base}popCurrent`);
     expect(enlaceOperacion(OPERACIONES.popFront)).toBe(`${base}popCurrent`);
     expect(enlaceOperacion(OPERACIONES.popBack)).toBe(`${base}popCurrent`);
+  });
+
+  it('Pilas y colas enlaza al Lab 1; solo el nivel 3 abre una función (parentesisBalanceados)', () => {
+    expect(enlaceLab(LABS.pilas)).toBe(`${URL_IDE_C}?ej=lab1-tda`);
+    const op = operacionNivelPilasColas(3);
+    expect(op.paso).toBe(5);
+    expect(enlaceOperacion(op)).toBe(`${URL_IDE_C}?ej=lab1-tda&funcion=parentesisBalanceados`);
+    expect([1, 2, 4].map(operacionNivelPilasColas)).toEqual([null, null, null]);
   });
 });

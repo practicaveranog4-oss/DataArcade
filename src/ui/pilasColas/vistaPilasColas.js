@@ -3,8 +3,9 @@
 // implementación. La pila se dibuja vertical (tope arriba) y la cola horizontal (frente a la
 // izquierda); los elementos se animan al entrar y al salir.
 // #/pilas-colas abre la Práctica libre (selector Pila / Cola, sin objetivo) y
-// #/pilas-colas?nivel=N, cada nivel. No hay enlace a IDE C: no tiene un lab de pilas ni colas
-// (DECISIONES.md, sección 4).
+// #/pilas-colas?nivel=N, cada nivel. Desde el 18-12-2026 enlaza al Lab 1 de IDE C (pilas y colas):
+// botón permanente «IDE C - Lab 1» y, al superar un nivel que coincide con una función del lab
+// (nivel 3: parentesisBalanceados), «Programa NOMBRE en IDE C» (DECISIONES.md, secciones 4 y 6).
 // Bajo «Llamadas», el panel «Ver código C» (MVP-14, cerrado por defecto) muestra el código C
 // equivalente, generado en src/core/codigoCPilasColas.js.
 // En Práctica libre se pueden agregar pilas y colas auxiliares (MVP-15) y mover elementos entre
@@ -35,6 +36,7 @@ import {
   codigoMovimiento,
 } from '../../core/estructurasAuxiliares.js';
 import { htmlMensaje, esc } from '../componentes/mensaje.js';
+import { enlaceLab, enlaceOperacion, operacionNivelPilasColas, LABS } from '../../core/ideC.js';
 import { hrefDe, RUTAS } from '../../core/rutas.js';
 import './pilasColas.css';
 
@@ -176,6 +178,10 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel }
             <p class="codigo-c-nota">Lo mismo que hiciste, escrito en C: la estructura se usa solo a través de sus funciones.</p>
             <pre class="codigo-c-pre" tabindex="0" aria-label="Código C"><code></code></pre>
           </div>
+        </div>
+        <div class="acceso-ide-c">
+          <p>Si quieres practicar código, pruébalo en IDE C</p>
+          <a class="boton boton-ide-c" href="${esc(enlaceLab(LABS.pilas))}" target="_blank" rel="noopener noreferrer">IDE C - Lab 1 <span aria-hidden="true">↗</span><span class="solo-lector"> (se abre en otra pestaña)</span></a>
         </div>
       </aside>
     </div>`;
@@ -484,9 +490,20 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel }
 
   function accionesAlTerminar() {
     const siguiente = siguienteNivelPilasColas(nivel);
-    return siguiente
-      ? [{ texto: `Siguiente: nivel ${siguiente.numero}`, href: hrefDe(RUTAS.pilasColas, { nivel: siguiente.numero }) }]
-      : [{ texto: 'Volver al menú', href: hrefDe(RUTAS.inicio) }];
+    const op = operacionNivelPilasColas(nivel.numero);
+    return [
+      ...(op ? [{ texto: `Programa ${op.funcion} en IDE C`, href: enlaceOperacion(op), externo: true }] : []),
+      siguiente
+        ? { texto: `Siguiente: nivel ${siguiente.numero}`, href: hrefDe(RUTAS.pilasColas, { nivel: siguiente.numero }) }
+        : { texto: 'Volver al menú', href: hrefDe(RUTAS.inicio) },
+    ];
+  }
+
+  /** Mensaje al superar un nivel: si coincide con una función del Lab 1, dice dónde se programa. */
+  function mensajeAlTerminar(m) {
+    const op = operacionNivelPilasColas(nivel.numero);
+    const textos = op ? [...m.textos, `En IDE C se programa en el paso ${op.paso} del ${op.lab.titulo}: \`${op.firma}\`.`] : m.textos;
+    return { ...m, textos, acciones: accionesAlTerminar() };
   }
 
   /** Valor para push / enqueue en Práctica libre: el escrito, o uno generado del 1 al 99. */
@@ -512,7 +529,7 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel }
     // Si la operación no cambió nada (un error), se reemplaza el último estado solo para quitar la animación.
     historial = cambio ? [...historial, r.partida] : [...historial.slice(0, -1), r.partida];
     mensaje = r.mensaje;
-    if (r.partida.terminado && r.partida.logrado) mensaje = { ...mensaje, acciones: accionesAlTerminar() };
+    if (r.partida.terminado && r.partida.logrado) mensaje = mensajeAlTerminar(mensaje);
     dibujar();
     if (r.partida.terminado) $('.mensaje').scrollIntoView({ block: 'nearest', behavior: quieto() ? 'auto' : 'smooth' });
   }

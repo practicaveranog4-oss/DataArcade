@@ -260,7 +260,7 @@ a.boton { display: inline-flex; align-items: center; gap: 6px; text-decoration: 
 .panel-codigo-botones { display: flex; gap: 8px; flex-wrap: wrap; }
 .panel-codigo-botones .boton { font-family: inherit; }
 
-/* Acceso permanente a IDE C (Listas enlazadas) */
+/* Acceso permanente a IDE C (Listas enlazadas: Lab 2; Pilas y colas: Lab 1) */
 .acceso-ide-c {
   margin-top: 14px;
   padding-top: 12px;

@@ -5,7 +5,10 @@ punteros) e **[IDE C](https://practicaveranog4-oss.github.io/ide-c-mejorado/)** 
 probarla en C real). Este archivo es la referencia común: si una decisión cambia, se actualiza aquí
 primero, con fecha y motivo, y después el código.
 
-Última actualización: 17-12-2026 (MVP-17: detalles del laboratorio de Listas). Antes, 17-12-2026 (sesión presencial con el profesor: `top` antes de cada `pop` en
+Última actualización: 18-12-2026 (respuestas del profesor sobre MVP-17, MVP-18 y MVP-19: selector
+«Guardar en» en `pop` y `dequeue`, `top` como comentario, tipos según el nivel, `return` solo en
+los niveles; enlace de Pilas y colas al Lab 1 de IDE C, manteniendo los nombres de DataArcade).
+Antes, 17-12-2026 (MVP-17: detalles del laboratorio de Listas). Antes, 17-12-2026 (sesión presencial con el profesor: `top` antes de cada `pop` en
 las pilas y, en paréntesis balanceados, decisión inmediata cuando un cierre no hace match; aprobó
 sin cambios los tipos reales en el código C, los ciclos en una línea, `top`/`isEmpty` como
 comentario y las reglas del nivel 4). Antes, 14-12-2026 (acuerdos de la reunión con el profesor: bloqueo de nodos
@@ -98,10 +101,28 @@ Convención oficial confirmada por el profesor el 11-12-2026:
 | Pila | `push`, `pop`, `top`, `isEmpty` |
 | Cola | `enqueue`, `dequeue`, `front`, `isEmpty` |
 
-- **Pilas y colas no enlazan a IDE C** (decidido el 11-12-2026): IDE C no tiene un lab de pilas
-  ni de colas, y mostrar cómo se programan sobre la lista del Lab 2 desviaba el objetivo del
-  minijuego, que es usar cada TDA solo a través de su interfaz. Cuando IDE C publique un lab
-  propio de pilas y colas, se agregará el enlace a ese lab.
+- **Pilas y colas enlazan al Lab 1 de IDE C (desde el 18-12-2026):** el compañero de IDE C publicó
+  el Lab 1 «Uso de listas y pilas» con `stack.h` y `queue.h` (sección 5), que es lo que se esperaba
+  desde el 11-12-2026 para agregar el enlace. Igual que en Listas con el Lab 2: un bloque permanente
+  «Si quieres practicar código, pruébalo en IDE C» con el botón «IDE C - Lab 1» (`?ej=lab1-tda`) en
+  Práctica libre y en los niveles, y al superar un nivel que coincide con una función del lab, el
+  botón «Programa NOMBRE en IDE C» con `&funcion=NOMBRE`. Solo el **nivel 3** coincide
+  (`parentesisBalanceados`, paso 5); los niveles 1, 2 y 4 no tienen una función igual en el Lab 1 y
+  solo muestran el botón permanente (sección 6, «Ejercicios propios»).
+  Qué se descartó y por qué (18-12-2026):
+  - **Sin enlace directo en los niveles 1, 2 y 4:** solo se enlaza directo cuando el ejercicio
+    coincide exactamente con una función de IDE C, como `parentesisBalanceados` en el nivel 3. Los
+    demás no son equivalentes exactos: `invertirLista` opera sobre listas, y `copia_pila` e
+    `invertirCola` solo comparten con los niveles el uso de una pila auxiliar.
+  - **Sin detección de `invertirCola` en Práctica libre:** a diferencia de Listas enlazadas, aquí
+    obligaría a mantener una lógica distinta y más compleja (aceptar solo movimientos con «Mover»,
+    porque los elementos no tienen identidad propia, y descartar secuencias simétricas como
+    `1, 2, 1`) para un único aviso.
+  - **`copia_pila` sí se agregará a Práctica libre al terminar MVP-19** (ver «Variables auxiliares»
+    en la sección 6).
+  **Los nombres de DataArcade no cambian** (pedido del usuario, 18-12-2026): se mantienen
+  `createStack()`, `createQueue()` e `isEmpty`, aprobados por el profesor, aunque el Lab 1 use
+  `create_stack()` y `create_queue()` y su `stack.h` no tenga `isEmpty` (sección 7).
 - El minijuego tiene **Práctica libre** (selector Pila / Cola, sin objetivo; `push` y `enqueue`
   usan el valor que escribe el estudiante o generan uno) y niveles: 1 invertir una secuencia
   (pila), 2 atender clientes con capacidad 3 (cola), 3 paréntesis balanceados (pila) y, desde el
@@ -198,6 +219,28 @@ Funciones de la interfaz que el estudiante no implementa (las da el curso):
 - `popFront` y `popBack` usan `popCurrent` → se enlazan al paso 8.
 - `cleanList` vacía la lista.
 
+### Lab 1. Uso de listas y pilas (`?ej=lab1-tda`)
+
+Revisado el 18-12-2026 (solo lectura). Trae `arraylist.h`, `stack.h` y `queue.h` (pila y cola
+hechas sobre la lista, con `void *`). IDE C abre cualquiera de sus funciones con `&funcion=NOMBRE`.
+
+```c
+void push(Stack * stack, void * data);
+void * top(Stack * stack);        // mira el tope, no lo saca
+void * pop(Stack * stack);        // saca el tope y lo devuelve
+void enqueue(Queue * queue, void * data);
+void * front(Queue * queue);      // mira el frente, no lo saca
+void * dequeue(Queue * queue);    // saca el frente y lo devuelve
+int isEmpty(Queue * queue);
+```
+
+| Paso | Función | En DataArcade |
+|---|---|---|
+| 1 a 3 | `crea_lista`, `sumaLista`, `eliminaElementos` | — (listas del Lab 1) |
+| 4 | `copia_pila` | — |
+| 5 | `parentesisBalanceados` | Nivel 3 de Pilas y colas |
+| Extra 1 a 5 | `maximoLista`, `invertirLista`, `pilasIguales`, `eliminaDuplicados`, `invertirCola` | — |
+
 ### Otros labs (para los minijuegos que vienen)
 
 | Lab | Id | Funciones |
@@ -256,7 +299,9 @@ Sigue el Lab 3 de IDE C (revisado el 14-12-2026, solo lectura):
 - **Acceso permanente a IDE C:** en Listas enlazadas (Práctica libre y niveles) hay siempre un
   bloque «Si quieres practicar código, pruébalo en IDE C» con el botón «IDE C - Lab 2», que abre
   `?ej=lab2-lista` (sin `&funcion=`) en otra pestaña.
-- **Pilas y colas:** no enlazan a IDE C (sección 4).
+- **Pilas y colas:** enlazan al Lab 1 desde el 18-12-2026, con el mismo estilo que Listas: botón
+  permanente «IDE C - Lab 1» y, al superar el nivel 3, «Programa parentesisBalanceados en IDE C»
+  (sección 4).
 
 ### Modo laboratorio y elementos para todos los TDAs (desde el 14-12-2026)
 
@@ -289,9 +334,30 @@ Sigue el Lab 3 de IDE C (revisado el 14-12-2026, solo lectura):
   tocar la flecha la selecciona y muestra «Cortar (= NULL)»; en escritorio, también doble clic. Si
   el corte deja un nodo inaccesible, se bloquea el tablero (sección 2).
 - **Variables auxiliares (MVP-19 #29):** en todos los TDAs se puede guardar un dato en una variable
-  `int` en pantalla (`int x = pop(pila);`, `int x = aux->data;`) y después imprimirlo
-  (`printf("%d\n", x);`, en una zona «Salida») o retornarlo (`return x;`). Una variable sin
-  asignar parte en `?` e imprimirla o retornarla es error pedagógico, como en la sección 2.
+  en pantalla (`int x = pop(pila);`, `int x = aux->data;`) y después imprimirlo (en una zona
+  «Salida») o retornarlo (`return x;`). Una variable sin asignar parte en `?` e imprimirla o
+  retornarla es error pedagógico, como en la sección 2. Las variables y su valor se ven en la
+  visualización (`x = 10`). Respuestas del profesor del 18-12-2026 y lo decidido a partir de ellas:
+  - **Tipos según el nivel:** la variable usa el tipo de dato de cada nivel: `int` con `%d`,
+    `char *` con `%s` (nombres del nivel 2 de Colas) y `char` con `%c` (símbolos del nivel 3 de
+    Pilas), por ejemplo `char c = pop(pila);` y `printf("%c\n", c);`.
+  - **Selector «Guardar en» en `pop` y `dequeue`:** al sacar un elemento, el estudiante elige una
+    variable que ya existe, una nueva (+) o no guardar, y se genera `int x = pop(pila);`,
+    `x = pop(pila);` o `pop(pila);`. **Por qué:** en IDE C `pop` y `dequeue` retornan `void *` con el
+    dato que sacan (sección 5), y en C se puede ignorar lo que retorna una función.
+  - **`top` (y `front`) siguen mostrando su valor como comentario**, como lo aprobó el profesor el
+    17-12-2026, respetando el tipo de cada nivel. Así el estudiante elige la variable una sola vez
+    por elemento.
+  - **`return` solo en los niveles:** un solo `return` por ejercicio; en Práctica libre no existe,
+    porque ahí no hay una función que terminar.
+  - **En qué niveles:** las variables van en los niveles donde el ejercicio las necesite, no en
+    todos.
+  - **Pendiente al terminar MVP-19 (decidido el 18-12-2026):** agregar a la Práctica libre de Pilas y
+    colas la detección de `copia_pila` (Lab 1, paso 4), con su felicitación y el botón directo
+    «Prográmalo en IDE C» (`?ej=lab1-tda&funcion=copia_pila`). Hoy no se puede copiar una pila
+    porque «Mover» saca el elemento de donde está; con las variables y un `push` que elige la
+    estructura de destino, el estudiante podrá poner el mismo elemento en dos pilas, como en C
+    (`void * d = pop(aux1); push(pila, d); push(aux2, d);`).
 - **Funciones desbloqueables (MVP-20 #30):** cuando el modo laboratorio reconoce una operación
   clave resuelta sin errores (por ejemplo `pushBack` en Listas o `searchMap` en Tabla hash), queda
   como botón que la aplica en un paso y escribe la llamada en el código C. Dura la sesión;
@@ -312,6 +378,9 @@ Para explicarlas si un estudiante nota la diferencia al pasar de un proyecto al 
 - `createNode` (Lab 2) deja `next` y `prev` en `NULL`; `malloc` directo, que es lo que usa
   DataArcade, los deja con basura.
 - IDE C también marca los punteros basura con `?` en su visualización: es la misma notación.
+- En el Lab 1, la pila y la cola se crean con `create_stack()` y `create_queue()`, guardan `void *`
+  y `stack.h` no tiene `isEmpty`. DataArcade mantiene `createStack()`, `createQueue()` e
+  `isEmpty` (aprobados por el profesor) y guarda el tipo de cada nivel (`int`, `char`, `char *`).
 
 ## 8. Bibliografía
 
@@ -336,4 +405,6 @@ Para explicarlas si un estudiante nota la diferencia al pasar de un proyecto al 
 | 10-12-2026 | Nodo inaccesible: solo un aviso de fuga y se sigue jugando | Bloqueo inmediato del tablero con Deshacer como única salida, en Práctica libre y niveles (sección 2), 14-12-2026 |
 | 14-12-2026 | Nivel 4 «Invertir una pila»: cualquier solución correcta, con pila o cola auxiliar | Se elige pila o cola, pero el nivel se resuelve con pilas; con cola, Comprobar explica la regla (sección 4), 15-12-2026, por pedido del profesor |
 | 14-12-2026 | Paréntesis balanceados, caso 2: recorrido completo con `top` y `pop` aunque no coincida; la decisión se habilita al final (MVP-13) | `top` evalúa el match; sin match no hay `pop` y se decide de inmediato (sección 4), 17-12-2026, por pedido del profesor |
+| 11-12-2026 | Pilas y colas sin enlace a IDE C (no había lab de pilas y colas) | Botón «IDE C - Lab 1» y, en el nivel 3, «Programa parentesisBalanceados en IDE C» (secciones 4 y 6), 18-12-2026 |
+| 14-12-2026 | Variables auxiliares solo `int` | Tipo de dato de cada nivel (`int`, `char *`, `char`), selector «Guardar en» en `pop`/`dequeue` y `return` solo en niveles (sección 6), 18-12-2026, respuestas del profesor |
 | 10-12-2026 | `pop` se puede hacer sin revisar antes el tope | `top` antes de cada `pop` en Práctica libre y niveles 1 y 3 (sección 4), 17-12-2026, por pedido del profesor |

@@ -4,10 +4,12 @@
 //
 // IDE C abre un lab con ?ej=<id> y, desde el 11-12-2026, una función del Lab 2 con
 // ?ej=lab2-lista&funcion=<nombre>. Si el nombre no existe, IDE C abre el lab normal.
+// Desde el 18-12-2026, Pilas y colas enlaza al Lab 1 (?ej=lab1-tda), que trae stack.h y queue.h.
 
 export const URL_IDE_C = 'https://practicaveranog4-oss.github.io/ide-c-mejorado/';
 
 export const LABS = {
+  pilas: { id: 'lab1-tda', titulo: 'Lab 1', tema: 'uso de listas y pilas' },
   lista: { id: 'lab2-lista', titulo: 'Lab 2', tema: 'lista enlazada' },
   hash: { id: 'lab3-hash', titulo: 'Lab 3', tema: 'tabla hash' },
   arbol: { id: 'lab4-arbol', titulo: 'Lab 4', tema: 'árbol binario de búsqueda' },
@@ -94,5 +96,29 @@ export function enlaceFuncion(funcion) {
 
 /** URL del paso de IDE C donde se programa una operación de OPERACIONES (pushBack → pushCurrent...). */
 export function enlaceOperacion(op) {
+  if (op.lab && op.lab !== LABS.lista) return `${enlaceLab(op.lab)}&funcion=${encodeURIComponent(op.funcion)}`;
   return enlaceFuncion(op.funcion);
+}
+
+/**
+ * Niveles de Pilas y colas que coinciden con una función del Lab 1 de IDE C («Uso de listas y
+ * pilas», revisado el 18-12-2026, solo lectura). Solo se enlaza cuando el ejercicio es el mismo
+ * (DECISIONES.md, sección 6): el nivel 3 es parentesisBalanceados. Los niveles 1 (invertir una
+ * secuencia), 2 (atender clientes) y 4 (invertir una pila) no tienen una función igual en el Lab 1,
+ * así que solo tienen el botón permanente «IDE C - Lab 1».
+ * En el Lab 1 la pila se crea con create_stack() y la cola con create_queue(); DataArcade mantiene
+ * los nombres aprobados por el profesor (createStack, createQueue, isEmpty): ver sección 7.
+ */
+export const OPERACIONES_NIVELES_PILAS_COLAS = {
+  3: {
+    lab: LABS.pilas,
+    paso: 5,
+    funcion: 'parentesisBalanceados',
+    firma: 'int parentesisBalanceados(char * cadena)',
+  },
+};
+
+/** Operación del Lab 1 que coincide con un nivel de Pilas y colas, o null si no hay. */
+export function operacionNivelPilasColas(numero) {
+  return OPERACIONES_NIVELES_PILAS_COLAS[numero] ?? null;
 }

@@ -5,7 +5,7 @@ punteros) e **[IDE C](https://practicaveranog4-oss.github.io/ide-c-mejorado/)** 
 probarla en C real). Este archivo es la referencia común: si una decisión cambia, se actualiza aquí
 primero, con fecha y motivo, y después el código.
 
-Última actualización: 17-12-2026 (sesión presencial con el profesor: `top` antes de cada `pop` en
+Última actualización: 17-12-2026 (MVP-17: detalles del laboratorio de Listas). Antes, 17-12-2026 (sesión presencial con el profesor: `top` antes de cada `pop` en
 las pilas y, en paréntesis balanceados, decisión inmediata cuando un cierre no hace match; aprobó
 sin cambios los tipos reales en el código C, los ciclos en una línea, `top`/`isEmpty` como
 comentario y las reglas del nivel 4). Antes, 14-12-2026 (acuerdos de la reunión con el profesor: bloqueo de nodos
@@ -267,6 +267,24 @@ Sigue el Lab 3 de IDE C (revisado el 14-12-2026, solo lectura):
   estilo diagrama tocando un campo puntero y luego el nodo destino; `list->head`, `list->tail`,
   `list->current` y `aux` siempre visibles y manipulables. Mover un nodo en el tablero es solo
   visual: no cambia ningún puntero.
+  Detalles definidos al implementarlo (17-12-2026), solo en Práctica libre (los niveles mantienen
+  su tablero por filas):
+  - «Crear nodo» usa la primera variable `nuevo`, `nuevo2`… que esté **libre**: vale `NULL` o `?`,
+    apunta a un nodo liberado, o su nodo sigue accesible por otro puntero (por ejemplo, ya quedó en
+    la lista). Así reasignarla no provoca una fuga. Si la variable ya existe, la línea es
+    `nuevo = (Node *) malloc(sizeof(Node));`; si no, se declara:
+    `Node * nuevo2 = (Node *) malloc(sizeof(Node));`. Máximo 5 variables `nuevo`; con las 5
+    ocupadas, el juego explica cómo liberar una y no cambia nada. Deshacer quita el nodo y la
+    declaración.
+  - La Práctica libre parte solo con `aux` como variable local: `nuevo` aparece con el primer
+    «Crear nodo», con su declaración en el código C.
+  - El tablero es un lienzo: cada nodo se queda donde está aunque cambien los punteros. La lista
+    inicial va en la primera fila y cada nodo creado, en la primera casilla libre desde la segunda.
+    Como los nodos ya no están en fila, sobre el lienzo se muestra la lista desde `list->head`
+    (`1 → 3 → 5 → 7 → NULL`). Los nodos liberados o perdidos quedan en su lugar, marcados.
+  - Cada nodo tiene un asa (⠿, 44 × 56 px) para arrastrarlo con mouse o con el dedo, o moverlo con
+    las flechas del teclado (con Mayús, más rápido). La posición no se escribe en el código ni pasa
+    por Deshacer; Reiniciar y cambiar entre lista doble y simple la vuelven a la inicial.
 - **Cortar un enlace (MVP-18 #28)** equivale a asignar `NULL` (`nuevo->next = NULL;`). Propuesta:
   tocar la flecha la selecciona y muestra «Cortar (= NULL)»; en escritorio, también doble clic. Si
   el corte deja un nodo inaccesible, se bloquea el tablero (sección 2).

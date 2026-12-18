@@ -3,7 +3,7 @@
 Cómo está construida la app. Qué debe hacer está en [SPEC.md](SPEC.md) y las reglas compartidas
 con IDE C, en [DECISIONES.md](DECISIONES.md).
 
-Última actualización: 14-12-2026.
+Última actualización: 17-12-2026.
 
 ## Tecnología
 
@@ -38,7 +38,8 @@ src/
 | Módulo | Qué hace |
 |---|---|
 | `listaEnlazada.js` | Simulación de la memoria de C con la convención del Lab 2: `malloc` con basura `?`, asignación de punteros, `data`, `free`, nodos alcanzables y perdidos, recorrido y comparación con el objetivo de un nivel |
-| `accionesLista.js` | Traduce los toques (puntero y luego destino) a operaciones del modelo; sesión con historial para Deshacer y Reiniciar |
+| `accionesLista.js` | Traduce los toques (puntero y luego destino) a operaciones del modelo; «Crear nodo» del laboratorio (`crearNodoLibre`); sesión con historial para Deshacer y Reiniciar |
+| `posicionesLista.js` | Posición visual de cada nodo en el lienzo del laboratorio de Listas (MVP-17): ubica los nodos nuevos sin mover los demás; no toca punteros ni el historial |
 | `nivelesListas.js` | Niveles 1 a 3 de Listas (`pushFront`, `pushCurrent`, `popCurrent`) como datos |
 | `operacionesTDA.js` | Reconoce por el resultado (estado antes y después) cuándo el estudiante completó una operación del Lab 2 en Práctica libre |
 | `ideC.js` | Todo lo que depende de IDE C en un solo lugar: enlaces `?ej=<lab>&funcion=<nombre>` y equivalencias (`pushBack` → `pushCurrent`) |
@@ -53,7 +54,7 @@ src/
 |---|---|
 | `app.js` | Dibuja la pantalla según la ruta: menú o minijuego. Evita el zoom por doble toque en iPhone |
 | `listas/vistaListas.js` | Tablero de Listas: caja `List * list`, nodos, variables locales, panel de código C, Deshacer, memoria perdida o liberada |
-| `listas/flechas.js` | Flechas SVG de los punteros, recalculadas al cambiar el estado o el tamaño |
+| `listas/flechas.js` | Flechas SVG de los punteros, recalculadas al cambiar el estado, el tamaño o la posición de un nodo |
 | `pilasColas/vistaPilasColas.js` | Pila vertical y cola horizontal animadas, lista «Llamadas», Deshacer y Reiniciar |
 | `componentes/mensaje.js` | Mensajes de retroalimentación comunes (éxito, felicitación, aviso, error) |
 | `estilos.css` y los `.css` de cada minijuego | Estilos; botones y celdas de al menos 44 × 44 px |
@@ -69,7 +70,7 @@ Propuesta de dónde va cada tarjeta nueva; se ajusta al implementarla.
 | MVP-14 (#24) | Nuevo `core/codigoPilasColas.js`: genera el código C desde el historial de la partida. Panel desplegable en la vista |
 | MVP-15 (#25) | Partida con varias estructuras (principal y auxiliares) y operación «mover k elementos», que genera `for` o `while` |
 | MVP-16 (#26) | Nivel 4 como datos en `nivelesPilasColas.js` |
-| MVP-17 y MVP-18 (#27, #28) | Práctica libre de Listas como laboratorio: posición visual de cada nodo (no cambia punteros), «Crear nodo» y «Cortar (= NULL)» como acciones de `accionesLista.js` |
+| MVP-17 y MVP-18 (#27, #28) | Práctica libre de Listas como laboratorio: posición visual de cada nodo en `posicionesLista.js` (no cambia punteros), «Crear nodo» (`crearNodoLibre`, hecho en MVP-17) y «Cortar (= NULL)» como acciones de `accionesLista.js` |
 | MVP-19 (#29) | Nuevo `core/variables.js`, común a todos los minijuegos: variables `int`, `printf` y `return` con sus líneas de C |
 | MVP-20 (#30) | Nuevo `core/funcionesDesbloqueables.js`: registra las operaciones reconocidas (Lab 2 y propias) y las aplica en un paso |
 | MVP-21 (#31) | Nuevo `core/tablaHash.js` con `HashMap` y `Pair` del Lab 3, y sus pruebas |

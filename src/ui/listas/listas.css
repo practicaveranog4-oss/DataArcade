@@ -120,6 +120,29 @@
   border-radius: 14px;
 }
 
+/* Lienzo del laboratorio (MVP-17): cada nodo en su posición; se arrastra con el asa. */
+.recorrido { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: -16px 0 0; }
+.recorrido code { color: var(--texto); font-size: 0.95rem; }
+.lienzo { position: relative; min-width: 100%; }
+.lienzo .nodo { position: absolute; }
+.nodo.arrastrando { z-index: 2; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45)); }
+.asa {
+  width: 44px;
+  min-height: 56px;
+  margin-right: 4px;
+  border: 2px dashed #4a518c;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--texto-suave);
+  font-size: 1.2rem;
+  cursor: grab;
+  touch-action: none;
+}
+.asa:hover:not(:disabled) { border-color: var(--texto-suave); color: var(--texto); }
+.asa:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
+.nodo.arrastrando .asa { cursor: grabbing; border-style: solid; border-color: var(--acento); color: var(--acento); }
+.boton-crear { border-color: var(--acento-2); }
+
 /* Nodo [prev | data | next] o [data | next] */
 .nodo { position: relative; display: flex; border-radius: 10px; flex: none; }
 .celda {

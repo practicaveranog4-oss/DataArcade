@@ -80,6 +80,20 @@ horizontal.
 
 ## Pruebas manuales por tarjeta
 
+### MVP-17 (#27): laboratorio visual de Listas (crear nodo y conectar con clic)
+
+Aprobada por el usuario el 17-12-2026 en la página privada de prueba (4 de 4 casos). Revisión
+automática en 360 × 900 y 1280 × 900: arrastre con mouse, toque y teclado; ningún elemento tocable
+mide menos de 44 × 44 px; sin scroll horizontal de la página ni errores en la consola. Los niveles
+1 a 3 mantienen su tablero por filas.
+
+| # | Caso | Resultado |
+|---|---|---|
+| 1 | Lista doble, «Crear nodo» y `pushFront` completo: declara `Node * nuevo = (Node *) malloc(sizeof(Node));` y el nodo aparece con `?`; `data` en `1`, `prev` en `NULL`, `next` al `3`, `prev` del `3` al nuevo y `head` al nuevo, y sale la felicitación de `pushFront` | ✅ |
+| 2 | Reutilizar `nuevo` y declarar `nuevo2`: el segundo «Crear nodo» reutiliza `nuevo` (ya en la lista) y el tercero declara `nuevo2` | ✅ |
+| 3 | Arrastrar nodos en el lienzo desde el asa `⠿`: las flechas siguen al nodo, sin escribir código ni pasar por Deshacer | ✅ |
+| 4 | Bloqueo por fuga: dejar `nuevo2 = NULL` sin enlazar su nodo bloquea el tablero con solo Deshacer activo, y Deshacer lo recupera | ✅ |
+
 ### MVP-23 (#33): `top` antes de `pop` y decisión inmediata sin match en paréntesis
 
 Ajuste pedido por el profesor en la sesión presencial del 17-12-2026. Aprobada por el usuario el

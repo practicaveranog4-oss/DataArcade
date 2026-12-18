@@ -4,6 +4,7 @@
 import {
   asignar,
   crearNodo,
+  declararNodo,
   asignarDato,
   liberar,
   expresionHacia,
@@ -11,6 +12,7 @@ import {
   alcanzables,
   crearEstado,
   nodosPerdidos,
+  BASURA,
 } from './listaEnlazada.js';
 
 /** Error de interacción (no es un error de C, sino algo que no se puede expresar). */
@@ -97,6 +99,38 @@ export function reasignar(estado, fuente, destino) {
     );
   }
   return asignar(estado, izquierda.texto, derecha);
+}
+
+/** Variables que usa «Crear nodo»: nuevo, nuevo2, nuevo3… (MVP-17). */
+export const MAX_VARIABLES_NUEVO = 5;
+const nombreNuevo = (i) => (i === 1 ? 'nuevo' : `nuevo${i}`);
+
+/**
+ * ¿Se puede reutilizar la variable para un malloc sin perder memoria? Sí si vale NULL o basura,
+ * si apunta a un nodo liberado o si a su nodo todavía llega otro puntero.
+ */
+export function variableLibre(estado, variable) {
+  const valor = estado.punteros[variable];
+  if (valor === null || valor === BASURA) return true;
+  const sinElla = { ...estado, punteros: { ...estado.punteros, [variable]: null } };
+  return nodosPerdidos(sinElla).length === nodosPerdidos(estado).length;
+}
+
+/**
+ * Botón «Crear nodo» del laboratorio (MVP-17): hace malloc en la primera variable nuevo, nuevo2…
+ * que esté libre (`nuevo = (Node *) malloc(sizeof(Node));`) o, si ninguna lo está, declara la
+ * siguiente (`Node * nuevo2 = (Node *) malloc(sizeof(Node));`). El nodo parte con `?` en todo.
+ */
+export function crearNodoLibre(estado) {
+  for (let i = 1; i <= MAX_VARIABLES_NUEVO; i++) {
+    const nombre = nombreNuevo(i);
+    if (!(nombre in estado.punteros)) return declararNodo(estado, nombre);
+    if (variableLibre(estado, nombre)) return crearNodo(estado, nombre);
+  }
+  return sinCambio(
+    estado,
+    `Ya usas ${MAX_VARIABLES_NUEVO} variables nuevo y todas sostienen un nodo que solo ellas alcanzan. Enlaza alguno a la lista o deja su variable en NULL para reutilizarla.`,
+  );
 }
 
 /** Cambia el dato de un nodo: `expr->data = valor;` */

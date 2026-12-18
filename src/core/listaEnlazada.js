@@ -448,6 +448,23 @@ export function crearNodo(estado, destinoTexto = 'nuevo') {
   return { ok: true, estado: nuevo, linea, avisos: avisosNuevos(estado, nuevo), nodo: id };
 }
 
+/**
+ * `Node * nombre = (Node *) malloc(sizeof(Node));` Declara una variable local nueva y le asigna un
+ * nodo recién creado, con basura en todos sus campos (modo laboratorio, MVP-17).
+ */
+export function declararNodo(estado, nombre) {
+  if (!IDENTIFICADOR.test(nombre) || RESERVADOS.has(nombre)) {
+    return fallo(estado, ERRORES.EXPRESION_INVALIDA, `Nombre de variable inválido: ${nombre}`);
+  }
+  if (nombre in estado.punteros) {
+    return fallo(estado, ERRORES.EXPRESION_INVALIDA, `La variable ${nombre} ya está declarada.`);
+  }
+  const conVariable = clonar(estado);
+  conVariable.punteros[nombre] = BASURA;
+  const r = crearNodo(conVariable, nombre);
+  return { ...r, linea: `Node * ${r.linea}`, avisos: avisosNuevos(estado, r.estado) };
+}
+
 /** `expr->data = valor;` */
 export function asignarDato(estado, exprTexto, valor) {
   if (!Number.isInteger(valor)) {

@@ -35,6 +35,16 @@ function caminoVariable(s, t) {
   return `M${s.x},${s.y} C${s.x},${s.y + curva} ${t.x},${t.y - curva} ${t.x},${t.y}`;
 }
 
+/** Caja de un nodo destino sin su asa de arrastre (laboratorio, MVP-17): las flechas llegan a las celdas. */
+function cajaDestino(caja, contenido) {
+  const b = posicion(caja, contenido);
+  const asa = caja.querySelector(':scope > .asa');
+  if (!asa) return b;
+  const a = posicion(asa, contenido);
+  const corte = a.x + a.w + 4 - b.x;
+  return { ...b, x: b.x + corte, w: b.w - corte };
+}
+
 const TIPOS = ['next', 'prev', 'variable'];
 
 function linea(svg, d, clase) {
@@ -74,7 +84,7 @@ export function dibujarFlechas(contenido, svg, estado, seleccion) {
       const destino = estado.nodos[id][campo];
       if (!esNodo(destino) || !cajas.has(destino)) continue;
       const a = posicion(caja.querySelector(`.celda-${campo}`), contenido);
-      const b = posicion(cajas.get(destino), contenido);
+      const b = cajaDestino(cajas.get(destino), contenido);
       const bajo = Math.max(a.y + a.h, b.y + b.h) + (campo === 'next' ? 30 : 44);
       const clases = [campo];
       if (estado.nodos[id].liberado || estado.nodos[destino].liberado) clases.push('tenue');
@@ -98,7 +108,7 @@ export function dibujarFlechas(contenido, svg, estado, seleccion) {
     const destino = estado.punteros[lugar];
     if (!esNodo(destino) || !cajas.has(destino)) continue;
     const a = posicion(chip, contenido);
-    const b = posicion(cajas.get(destino), contenido);
+    const b = cajaDestino(cajas.get(destino), contenido);
     const s = { x: a.x + a.w / 2, y: a.y + a.h };
     const t = { x: b.x + Math.min(b.w / 2, 30), y: b.y };
     const clases = ['variable'];

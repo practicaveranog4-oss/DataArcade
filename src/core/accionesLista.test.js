@@ -16,8 +16,12 @@ import {
   estaBloqueada,
   ERROR_NO_NOMBRABLE,
   SIN_CAMBIO,
+  crearNodoLibre,
+  variableLibre,
+  MAX_VARIABLES_NUEVO,
 } from './accionesLista.js';
-import { crearEstado, recorrerLista, compararConObjetivo, ERRORES } from './listaEnlazada.js';
+import { crearEstado, recorrerLista, compararConObjetivo, ERRORES, nodosPerdidos } from './listaEnlazada.js';
+import { detectarEnPasos } from './operacionesTDA.js';
 import { nivelPorNumero } from './nivelesListas.js';
 
 const datos = (estado) => recorrerLista(estado).datos;
@@ -249,5 +253,102 @@ describe('bloqueo por fuga de memoria (MVP-12)', () => {
     const b = bloqueo(s);
     expect(b.nodos).toEqual(['n1', 'n2']);
     expect(b.mensaje).toContain('Los nodos 3 y 5 quedaron inaccesibles');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// MVP-17: «Crear nodo» del laboratorio (Práctica libre)
+// ---------------------------------------------------------------------------
+
+describe('crearNodoLibre (botón «Crear nodo»)', () => {
+  const LAB = { locales: ['aux'], lista: [3, 5, 7], doble: true };
+
+  it('la primera vez declara nuevo con malloc y el nodo parte con ? en todos sus campos', () => {
+    const r = crearNodoLibre(crearEstado(LAB));
+    expect(r.ok).toBe(true);
+    expect(r.linea).toBe('Node * nuevo = (Node *) malloc(sizeof(Node));');
+    const nodo = r.estado.nodos[r.estado.punteros.nuevo];
+    expect(nodo).toMatchObject({ data: '?', next: '?', prev: '?', liberado: false });
+    expect(Object.keys(r.estado.punteros)).toEqual(['list->head', 'list->tail', 'list->current', 'aux', 'nuevo']);
+  });
+
+  it('si nuevo sostiene un nodo que solo él alcanza, declara nuevo2', () => {
+    const e = crearNodoLibre(crearEstado(LAB)).estado;
+    const r = crearNodoLibre(e);
+    expect(r.linea).toBe('Node * nuevo2 = (Node *) malloc(sizeof(Node));');
+    expect(nodosPerdidos(r.estado)).toEqual([]);
+  });
+
+  it('reutiliza nuevo (sin declararlo otra vez) si vale NULL o si su nodo ya está en la lista', () => {
+    let e = crearNodoLibre(crearEstado(LAB)).estado;
+    // nuevo->next = list->head; list->head = nuevo: el nodo queda en la lista.
+    e = reasignar(e, { nodo: e.punteros.nuevo, campo: 'next' }, { nodo: 'n1' }).estado;
+    e = reasignar(e, HEAD, { nodo: e.punteros.nuevo }).estado;
+    expect(variableLibre(e, 'nuevo')).toBe(true);
+    const r = crearNodoLibre(e);
+    expect(r.linea).toBe('nuevo = (Node *) malloc(sizeof(Node));');
+    expect(nodosPerdidos(r.estado)).toEqual([]);
+
+    let conNull = crearNodoLibre(crearEstado({ ...LAB, locales: ['aux', 'nuevo'] })).estado;
+    expect(crearNodoLibre(conNull).linea).toBe('Node * nuevo2 = (Node *) malloc(sizeof(Node));');
+    conNull = reasignar(crearEstado({ ...LAB, locales: ['aux', 'nuevo'] }), { variable: 'nuevo' }, { nulo: true }).estado;
+    expect(crearNodoLibre(conNull).linea).toBe('nuevo = (Node *) malloc(sizeof(Node));');
+  });
+
+  it('llega hasta nuevo5 y después explica cómo liberar una variable, sin cambiar nada', () => {
+    let e = crearEstado(LAB);
+    const creadas = [];
+    for (let i = 0; i < MAX_VARIABLES_NUEVO; i++) {
+      const r = crearNodoLibre(e);
+      creadas.push(r.linea.split(' = ')[0]);
+      e = r.estado;
+    }
+    expect(creadas).toEqual(['Node * nuevo', 'Node * nuevo2', 'Node * nuevo3', 'Node * nuevo4', 'Node * nuevo5']);
+    const r = crearNodoLibre(e);
+    expect(r.ok).toBe(false);
+    expect(r.error.tipo).toBe(SIN_CAMBIO);
+    expect(r.estado).toBe(e);
+  });
+
+  it('Deshacer quita el nodo y la declaración de la variable', () => {
+    let s = crearSesion(LAB);
+    s = registrar(s, crearNodoLibre(estadoActual(s)));
+    expect(lineas(s)).toEqual(['Node * nuevo = (Node *) malloc(sizeof(Node));']);
+    s = deshacer(s);
+    expect('nuevo' in estadoActual(s).punteros).toBe(false);
+    expect(Object.keys(estadoActual(s).nodos)).toHaveLength(3);
+  });
+
+  it('con «Crear nodo» se reconoce un pushFront del Lab 2 (MVP-11 sigue funcionando)', () => {
+    let s = crearSesion(LAB);
+    const paso = (r) => {
+      expect(r.ok).toBe(true);
+      s = registrar(s, r);
+    };
+    paso(crearNodoLibre(estadoActual(s)));
+    const id = estadoActual(s).punteros.nuevo;
+    paso(cambiarDato(estadoActual(s), id, 1));
+    paso(reasignar(estadoActual(s), { nodo: id, campo: 'prev' }, { nulo: true }));
+    paso(reasignar(estadoActual(s), { nodo: id, campo: 'next' }, { nodo: 'n1' }));
+    paso(reasignar(estadoActual(s), { nodo: 'n1', campo: 'prev' }, { nodo: id }));
+    paso(reasignar(estadoActual(s), HEAD, { nodo: id }));
+    expect(datos(estadoActual(s))).toEqual([1, 3, 5, 7]);
+    expect(detectarEnPasos(s.pasos)?.id).toBe('pushFront');
+    expect(lineas(s)).toEqual([
+      'Node * nuevo = (Node *) malloc(sizeof(Node));',
+      'nuevo->data = 1;',
+      'nuevo->prev = NULL;',
+      'nuevo->next = list->head;',
+      'list->head->prev = nuevo;',
+      'list->head = nuevo;',
+    ]);
+  });
+
+  it('el bloqueo de MVP-12 se mantiene: perder el nodo creado bloquea el tablero', () => {
+    let s = crearSesion(LAB);
+    s = registrar(s, crearNodoLibre(estadoActual(s)));
+    s = registrar(s, reasignar(estadoActual(s), { variable: 'nuevo' }, { nulo: true }));
+    expect(estaBloqueada(s)).toBe(true);
+    expect(registrar(s, crearNodoLibre(estadoActual(s)))).toBe(s);
   });
 });

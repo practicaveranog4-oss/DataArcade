@@ -15,6 +15,11 @@
 //   1. Toca un puntero: un campo de list, una variable local o el next/prev de un nodo.
 //   2. Toca su destino: un nodo, NULL o malloc (nodo nuevo).
 // Además: tocar el data de un nodo permite cambiarlo, y el modo free libera un nodo.
+//
+// Modo laboratorio (MVP-17, solo Práctica libre): botón «Crear nodo» (malloc en nuevo, nuevo2…) y
+// tablero como lienzo: cada nodo se queda donde está aunque cambien los punteros, y se puede
+// arrastrar con su asa (mouse, toque o flechas del teclado). La posición es solo visual: no
+// cambia ningún puntero, no escribe código y no pasa por Deshacer.
 import {
   crearSesion,
   estadoActual,
@@ -29,8 +34,10 @@ import {
   liberarObjetivo,
   clasificarNodos,
   nombrar,
+  crearNodoLibre,
   SIN_CAMBIO,
 } from '../../core/accionesLista.js';
+import { ubicarNodos, limitarPosicion, tamañoLienzo } from '../../core/posicionesLista.js';
 import {
   BASURA,
   CAMPOS_LIST,
@@ -56,7 +63,10 @@ import {
 import { dibujarFlechas } from './flechas.js';
 import './listas.css';
 
-const CONFIGURACION_LIBRE = { locales: ['nuevo', 'aux'], lista: [3, 5, 7], doble: true };
+// En el laboratorio, nuevo, nuevo2… los declara «Crear nodo»; aux está desde el inicio.
+const CONFIGURACION_LIBRE = { locales: ['aux'], lista: [3, 5, 7], doble: true };
+// Paso del asa con las flechas del teclado (con Mayús, el triple).
+const PASO_TECLADO = 20;
 
 const textoDato = (nodo) => (nodo.data === null || nodo.data === BASURA ? '?' : String(nodo.data));
 
@@ -172,7 +182,10 @@ export function montarListas(
     selectorTipo = !nivel,
   } = {},
 ) {
+  const laboratorio = !nivel;
   let sesion = crearSesion(configuracion);
+  // Posición visual de cada nodo en el lienzo del laboratorio: { n1: { x, y } } (ver posicionesLista.js).
+  let posiciones = {};
   // modo: null | { tipo: 'puntero', fuente } | { tipo: 'free' } | { tipo: 'dato', nodo }
   let modo = null;
   let mensaje = null; // ver htmlMensaje: { tipo, titulo?, textos, lista?, acciones? }
@@ -186,7 +199,7 @@ export function montarListas(
       ${
         nivel
           ? htmlEnunciado(nivel)
-          : '<p class="listas-intro">Práctica libre: reasigna punteros tocando primero el puntero y luego su destino. Cada acción escribe su línea de C. Los punteros sin inicializar tienen basura (<code>?</code>): asígnalos antes de usarlos.</p>'
+          : '<p class="listas-intro">Laboratorio: crea nodos con <b>Crear nodo</b> y conéctalos tocando primero un puntero y luego su destino. Cada acción escribe su línea de C. Arrastra un nodo por su asa <span aria-hidden="true">⠿</span> para ordenar el diagrama: eso no cambia ningún puntero. Los punteros sin inicializar tienen basura (<code>?</code>): asígnalos antes de usarlos.</p>'
       }
       ${
         selectorTipo
@@ -201,6 +214,7 @@ export function montarListas(
       <div class="listas-principal">
         <p class="ayuda" id="ayuda" aria-live="polite"></p>
         <div class="barra" role="toolbar" aria-label="Acciones">
+          ${laboratorio ? '<button type="button" class="boton boton-crear" data-accion="crear-nodo" data-foco="crear-nodo">Crear nodo</button>' : ''}
           <button type="button" class="boton" data-accion="null" data-foco="null">NULL</button>
           <button type="button" class="boton" data-accion="malloc" data-foco="malloc">malloc</button>
           <button type="button" class="boton boton-free" data-accion="free" data-foco="free" aria-pressed="false">free</button>
@@ -266,8 +280,15 @@ export function montarListas(
     const clases = ['nodo', estado.doble ? 'doble' : 'simple', extra, problema].filter(Boolean).join(' ');
     const etiqueta = extra ? `<span class="nodo-etiqueta">${extra}</span>` : '';
     const basuraDato = nodo.data === BASURA ? ' es-basura' : '';
+    const pos = laboratorio ? posiciones[id] : null;
+    const estilo = pos ? ` style="left:${pos.x}px;top:${pos.y}px"` : '';
+    const asa = laboratorio
+      ? `<button type="button" class="asa" data-accion="mover" data-nodo="${id}" data-foco="asa-${id}"
+          aria-label="Mover el nodo ${esc(datoTexto)}: arrastra o usa las flechas del teclado. Solo cambia el dibujo, no los punteros.">⠿</button>`
+      : '';
     return `
-      <div class="${clases}" data-nodo="${id}">
+      <div class="${clases}" data-nodo="${id}"${estilo}>
+        ${asa}
         ${estado.doble ? htmlCeldaPuntero(estado, id, 'prev') : ''}
         <button type="button" class="celda celda-dato${basuraDato}" data-accion="nodo" data-nodo="${id}" data-foco="dato-${id}"
           aria-label="Nodo con data ${nodo.data === BASURA ? 'basura, sin inicializar' : esc(datoTexto)}${extra ? ` (${extra})` : ''}">${
@@ -321,6 +342,10 @@ export function montarListas(
         </div>
         ${locales ? `<div class="locales" role="group" aria-label="Variables locales Node *"><span class="tipo-c">Node *</span>${locales}</div>` : ''}
       </div>`;
+    if (laboratorio) {
+      $('.tablero-filas').innerHTML = filas + htmlLienzo(estado, grupos);
+      return;
+    }
     filas += htmlCarril('Lista (desde list->head)', 'carril-lista', lista);
     if (grupos.fuera.length) {
       filas += htmlCarril('Fuera de la lista', 'carril-fuera', grupos.fuera.map((id) => htmlNodo(estado, id)).join(''));
@@ -332,6 +357,29 @@ export function montarListas(
       filas += htmlCarril('Memoria perdida o liberada', 'carril-memoria', memoria);
     }
     $('.tablero-filas').innerHTML = filas;
+  }
+
+  /** Texto de la lista desde list->head, porque en el lienzo los nodos no están en fila. */
+  function textoRecorrido(estado) {
+    const r = recorrerLista(estado);
+    const datos = r.datos.map((d) => (Number.isInteger(d) ? d : '?'));
+    if (!datos.length && !r.basura) return 'vacía (list->head = NULL)';
+    let fin = 'NULL';
+    if (r.circular) fin = '… (vuelve a un nodo: es un ciclo)';
+    else if (r.basura) fin = '? (basura)';
+    else if (r.liberado) fin = '(nodo liberado)';
+    return [...datos, fin].join(' → ');
+  }
+
+  /** Lienzo del laboratorio: cada nodo en su posición, con su asa para arrastrarlo. */
+  function htmlLienzo(estado, grupos) {
+    posiciones = ubicarNodos(estado, posiciones);
+    const { ancho, alto } = tamañoLienzo(posiciones, estado.doble);
+    const etiqueta = (id) => (grupos.perdidos.includes(id) ? 'perdido' : grupos.liberados.includes(id) ? 'liberado' : '');
+    const nodos = Object.keys(estado.nodos).map((id) => htmlNodo(estado, id, etiqueta(id))).join('');
+    return `
+      <p class="recorrido"><span class="carril-titulo">Lista desde list->head</span> <code>${esc(textoRecorrido(estado))}</code></p>
+      <div class="lienzo" style="width:${ancho}px;height:${alto}px">${nodos}</div>`;
   }
 
   function expresionSeleccion(estado) {
@@ -551,6 +599,7 @@ export function montarListas(
     if (estadoActual(sesion).doble === doble) return;
     configuracion = { ...configuracion, doble };
     sesion = crearSesion(configuracion);
+    posiciones = {};
     modo = null;
     resaltado = SIN_RESALTAR;
     mensaje = {
@@ -581,6 +630,14 @@ export function montarListas(
         mensaje = null;
         resaltado = SIN_RESALTAR;
         return dibujar();
+      case 'crear-nodo': {
+        const r = crearNodoLibre(estado);
+        aplicar(r);
+        if (r.ok) mostrarNodo(r.nodo);
+        return;
+      }
+      case 'mover':
+        return; // el asa se arrastra (alApuntar) o se mueve con el teclado (alTeclado)
       case 'null':
         return modo?.tipo === 'puntero' && aplicar(reasignar(estado, modo.fuente, { nulo: true }));
       case 'malloc':
@@ -614,6 +671,7 @@ export function montarListas(
       }
       case 'reiniciar':
         sesion = reiniciar(sesion);
+        posiciones = {};
         modo = null;
         resaltado = SIN_RESALTAR;
         mensaje = { tipo: 'ok', textos: ['La lista volvió a su estado inicial.'] };
@@ -629,7 +687,64 @@ export function montarListas(
     aplicar(cambiarDato(estadoActual(sesion), modo.nodo, valor));
   }
 
+  /** Lleva a la vista un nodo recién creado (en el celular puede quedar fuera de la pantalla). */
+  function mostrarNodo(id) {
+    const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    raiz.querySelector(`.nodo[data-nodo="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: quieto ? 'auto' : 'smooth' });
+  }
+
+  /** Cambia la posición visual de un nodo y ajusta el lienzo y las flechas, sin redibujar todo. */
+  function moverNodo(id, posicion) {
+    posiciones = { ...posiciones, [id]: limitarPosicion(posicion) };
+    const caja = raiz.querySelector(`.nodo[data-nodo="${CSS.escape(id)}"]`);
+    if (caja) {
+      caja.style.left = `${posiciones[id].x}px`;
+      caja.style.top = `${posiciones[id].y}px`;
+    }
+    const lienzo = $('.lienzo');
+    if (lienzo) {
+      const { ancho, alto } = tamañoLienzo(posiciones, estadoActual(sesion).doble);
+      lienzo.style.width = `${ancho}px`;
+      lienzo.style.height = `${alto}px`;
+    }
+    redibujarFlechas();
+  }
+
+  // Arrastre con mouse o toque desde el asa (pointer events con captura).
+  let arrastre = null; // { id, inicio: { x, y }, origen: { x, y }, asa }
+  function alApuntar(evento) {
+    const asa = evento.target.closest('.asa');
+    if (!asa || asa.disabled || evento.button > 0) return;
+    evento.preventDefault();
+    asa.setPointerCapture(evento.pointerId);
+    arrastre = { id: asa.dataset.nodo, inicio: { x: evento.clientX, y: evento.clientY }, origen: { ...posiciones[asa.dataset.nodo] }, asa };
+    asa.closest('.nodo').classList.add('arrastrando');
+  }
+  let cuadroPendiente = 0;
+  function alMoverPuntero(evento) {
+    if (!arrastre) return;
+    const { id, inicio, origen } = arrastre;
+    const destino = { x: origen.x + evento.clientX - inicio.x, y: origen.y + evento.clientY - inicio.y };
+    cancelAnimationFrame(cuadroPendiente);
+    cuadroPendiente = requestAnimationFrame(() => moverNodo(id, destino));
+  }
+  function alSoltar() {
+    if (!arrastre) return;
+    arrastre.asa.closest('.nodo')?.classList.remove('arrastrando');
+    arrastre = null;
+  }
+
   function alTeclado(evento) {
+    const asa = evento.target.closest?.('.asa');
+    const flechas = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    if (asa && !asa.disabled && flechas[evento.key] && raiz.contains(asa)) {
+      evento.preventDefault();
+      const [dx, dy] = flechas[evento.key];
+      const paso = evento.shiftKey ? PASO_TECLADO * 3 : PASO_TECLADO;
+      const actual = posiciones[asa.dataset.nodo];
+      moverNodo(asa.dataset.nodo, { x: actual.x + dx * paso, y: actual.y + dy * paso });
+      return;
+    }
     if (evento.key === 'Escape' && modo) {
       modo = null;
       dibujar();
@@ -638,6 +753,10 @@ export function montarListas(
 
   raiz.addEventListener('click', alTocar);
   raiz.addEventListener('submit', alEnviar);
+  raiz.addEventListener('pointerdown', alApuntar);
+  raiz.addEventListener('pointermove', alMoverPuntero);
+  raiz.addEventListener('pointerup', alSoltar);
+  raiz.addEventListener('pointercancel', alSoltar);
   document.addEventListener('keydown', alTeclado);
   const observador = new ResizeObserver(() => redibujarFlechas());
   observador.observe(contenido);
@@ -650,7 +769,12 @@ export function montarListas(
   return function desmontar() {
     raiz.removeEventListener('click', alTocar);
     raiz.removeEventListener('submit', alEnviar);
+    raiz.removeEventListener('pointerdown', alApuntar);
+    raiz.removeEventListener('pointermove', alMoverPuntero);
+    raiz.removeEventListener('pointerup', alSoltar);
+    raiz.removeEventListener('pointercancel', alSoltar);
     document.removeEventListener('keydown', alTeclado);
+    cancelAnimationFrame(cuadroPendiente);
     observador.disconnect();
   };
 }

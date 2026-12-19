@@ -5,7 +5,7 @@ punteros) e **[IDE C](https://practicaveranog4-oss.github.io/ide-c-mejorado/)** 
 probarla en C real). Este archivo es la referencia común: si una decisión cambia, se actualiza aquí
 primero, con fecha y motivo, y después el código.
 
-Última actualización: 18-12-2026 (respuestas del profesor sobre MVP-17, MVP-18 y MVP-19: selector
+Última actualización: 18-12-2026 (MVP-18: cortar cualquier flecha; respuestas del profesor sobre MVP-17, MVP-18 y MVP-19: selector
 «Guardar en» en `pop` y `dequeue`, `top` como comentario, tipos según el nivel, `return` solo en
 los niveles; enlace de Pilas y colas al Lab 1 de IDE C, manteniendo los nombres de DataArcade).
 Antes, 17-12-2026 (MVP-17: detalles del laboratorio de Listas). Antes, 17-12-2026 (sesión presencial con el profesor: `top` antes de cada `pop` en
@@ -330,9 +330,24 @@ Sigue el Lab 3 de IDE C (revisado el 14-12-2026, solo lectura):
   - Cada nodo tiene un asa (⠿, 44 × 56 px) para arrastrarlo con mouse o con el dedo, o moverlo con
     las flechas del teclado (con Mayús, más rápido). La posición no se escribe en el código ni pasa
     por Deshacer; Reiniciar y cambiar entre lista doble y simple la vuelven a la inicial.
-- **Cortar un enlace (MVP-18 #28)** equivale a asignar `NULL` (`nuevo->next = NULL;`). Propuesta:
-  tocar la flecha la selecciona y muestra «Cortar (= NULL)»; en escritorio, también doble clic. Si
-  el corte deja un nodo inaccesible, se bloquea el tablero (sección 2).
+- **Cortar un enlace (MVP-18 #28)** equivale a asignar `NULL` (`nuevo->next = NULL;`). Tocar la
+  flecha la selecciona y muestra «Cortar (= NULL)»; en escritorio, también doble clic. Si el corte
+  deja un nodo inaccesible, se bloquea el tablero (sección 2). El botón `NULL` sigue disponible
+  para el mismo fin.
+  Confirmado por el profesor el 18-12-2026: **se puede cortar cualquier flecha** (`next`, `prev`,
+  `list->head`, `list->tail`, `list->current` y variables locales como `aux = NULL;`).
+  Detalles definidos al implementarlo (18-12-2026), en Práctica libre y en los niveles:
+  - Tocar una flecha equivale a tocar la celda o variable de donde sale: selecciona ese puntero, y
+    después también se puede tocar un nodo para reasignarlo. «Cortar (= NULL)» aparece sobre el
+    punto medio de la flecha y escribe la línea de C; Deshacer la quita.
+  - Cada flecha tiene un área táctil invisible de 44 px de alto. Las celdas, las variables y el asa
+    quedan encima, así que siguen respondiendo como antes. En la lista doble, `next` y `prev` van
+    muy juntas: la franja de 44 px de `next` queda hacia arriba y la de `prev` hacia abajo, sin
+    taparse.
+  - El doble clic solo vale con mouse (en el celular, tocar y luego «Cortar»). Se reconoce por el
+    conteo de clics del navegador, porque el primer clic redibuja el tablero.
+  - Las flechas que salen de un nodo liberado o perdido no se pueden cortar (en C ya no hay forma
+    de nombrar ese nodo). Con el tablero bloqueado (sección 2) tampoco: solo Deshacer.
 - **Variables auxiliares (MVP-19 #29):** en todos los TDAs se puede guardar un dato en una variable
   en pantalla (`int x = pop(pila);`, `int x = aux->data;`) y después imprimirlo (en una zona
   «Salida») o retornarlo (`return x;`). Una variable sin asignar parte en `?` e imprimirla o

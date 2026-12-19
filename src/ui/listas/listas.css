@@ -70,7 +70,10 @@
   padding: 16px 20px 28px;
 }
 .capa-flechas { position: absolute; top: 0; left: 0; pointer-events: none; overflow: visible; }
-.tablero-filas { position: relative; display: flex; flex-direction: column; gap: 40px; }
+/* MVP-18: el contenedor de filas deja pasar los toques a las flechas; nodos y variables (encima) los reciben. */
+.tablero-filas { position: relative; display: flex; flex-direction: column; gap: 40px; pointer-events: none; }
+.tablero-filas .nodo,
+.tablero-filas .variable { pointer-events: auto; }
 
 .fila-variables { display: flex; gap: 12px 20px; flex-wrap: wrap; align-items: flex-end; }
 
@@ -229,7 +232,24 @@
 .flecha.variable.current { stroke: #7fd1ff; }
 .flecha.perdida { stroke: #ff6b81; }
 .flecha.tenue { stroke: #5c6091; }
-.flecha.seleccionada { stroke: var(--acento); stroke-width: 3.5; stroke-dasharray: none; }
+/* Más específica que .flecha.variable.head/tail/current, para que la flecha seleccionada siempre se note. */
+.capa-flechas .flecha.seleccionada { stroke: var(--acento); stroke-width: 3.5; stroke-dasharray: none; }
+/* Área táctil invisible de cada flecha (MVP-18): 44 px de alto, va antes del trazo visible. */
+.golpe-flecha { fill: none; stroke: transparent; pointer-events: stroke; cursor: pointer; }
+.golpe-flecha:hover + .flecha:not(.seleccionada) { stroke-width: 3.5; filter: brightness(1.25); }
+.boton-cortar {
+  position: absolute;
+  z-index: 3;
+  min-height: 44px;
+  padding: 8px 14px;
+  font-family: inherit;
+  white-space: nowrap;
+  background: var(--acento);
+  color: #1b1f3b;
+  border-color: var(--acento);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+}
+.boton-cortar[hidden] { display: none; }
 .punta-next path { fill: #c9ccf2; }
 .punta-variable path { fill: var(--acento-2); }
 .punta-prev path { fill: #8fa8ff; }

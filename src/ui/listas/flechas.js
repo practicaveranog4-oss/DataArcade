@@ -1,6 +1,9 @@
 // Dibuja las flechas de punteros (SVG) sobre el tablero, a partir de la posición real de
 // cada caja en pantalla. Se vuelve a llamar cada vez que cambia el estado o el tamaño.
 // Los punteros NULL o con basura (?) no tienen flecha: la celda muestra NULL o ?.
+// MVP-18: cada flecha lleva debajo un trazo invisible y ancho (área táctil de 44 px) que la
+// selecciona al tocarla, para cortarla (= NULL). Las cajas de nodos y variables quedan encima,
+// así que sus celdas siguen recibiendo los toques.
 import { esNodo, campoList } from '../../core/listaEnlazada.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -46,13 +49,46 @@ function cajaDestino(caja, contenido) {
 }
 
 const TIPOS = ['next', 'prev', 'variable'];
+// Alto del área táctil de una flecha (MVP-18): 44 px, el mínimo cómodo para el dedo.
+export const ALTO_TOQUE = 44;
 
-function linea(svg, d, clase) {
+/**
+ * Dibuja una flecha. Si `fuente` viene ({ nodo, campo } o { variable }), antes dibuja su área
+ * táctil invisible; `corrimiento` la desplaza en vertical para que next y prev, que en la lista
+ * doble van muy juntas, no se tapen: cada una tiene su franja de 44 px, arriba o abajo.
+ * Devuelve el trazo visible.
+ */
+function linea(svg, d, clase, fuente = null, corrimiento = 0) {
+  if (fuente) {
+    const golpe = document.createElementNS(NS, 'path');
+    golpe.setAttribute('d', d);
+    golpe.setAttribute('class', 'golpe-flecha');
+    golpe.setAttribute('stroke-width', String(ALTO_TOQUE));
+    if (corrimiento) golpe.setAttribute('transform', `translate(0 ${corrimiento})`);
+    golpe.dataset.accion = 'flecha';
+    if (fuente.variable) golpe.dataset.variable = fuente.variable;
+    else {
+      golpe.dataset.nodo = fuente.nodo;
+      golpe.dataset.campo = fuente.campo;
+    }
+    svg.appendChild(golpe);
+  }
   const path = document.createElementNS(NS, 'path');
   path.setAttribute('d', d);
   path.setAttribute('class', `flecha ${clase}`);
   path.setAttribute('marker-end', `url(#punta-${TIPOS.find((t) => clase.split(' ').includes(t))})`);
   svg.appendChild(path);
+  return path;
+}
+
+/** Punto medio de un trazo, para poner junto a él el botón «Cortar (= NULL)». */
+function puntoMedio(path) {
+  try {
+    const p = path.getPointAtLength(path.getTotalLength() / 2);
+    return { x: p.x, y: p.y };
+  } catch {
+    return null; // sin layout (pruebas) o trazo vacío
+  }
 }
 
 function definiciones() {
@@ -68,8 +104,12 @@ function definiciones() {
  * @param {SVGSVGElement} svg capa de flechas dentro de `contenido`
  * @param {object} estado estado del modelo de memoria
  * @param {object} seleccion fuente seleccionada ({ variable } o { nodo, campo }) o null
+ * @param {object} [opciones]
+ * @param {boolean} [opciones.cortables] dibuja las áreas táctiles para cortar flechas (MVP-18)
+ * @returns {{ corte: {x: number, y: number} | null }} punto medio de la flecha seleccionada
  */
-export function dibujarFlechas(contenido, svg, estado, seleccion) {
+export function dibujarFlechas(contenido, svg, estado, seleccion, { cortables = true } = {}) {
+  let corte = null;
   svg.setAttribute('width', contenido.scrollWidth);
   svg.setAttribute('height', contenido.scrollHeight);
   svg.innerHTML = definiciones();
@@ -89,16 +129,23 @@ export function dibujarFlechas(contenido, svg, estado, seleccion) {
       const clases = [campo];
       if (estado.nodos[id].liberado || estado.nodos[destino].liberado) clases.push('tenue');
       if (caja.classList.contains('perdido')) clases.push('perdida');
-      if (seleccion?.nodo === id && (seleccion.campo ?? 'next') === campo) clases.push('seleccionada');
+      const seleccionada = seleccion?.nodo === id && (seleccion.campo ?? 'next') === campo;
+      if (seleccionada) clases.push('seleccionada');
+      // Un nodo liberado o perdido no tiene nombre en C: sus flechas no se pueden cortar.
+      const fuente = cortables && !estado.nodos[id].liberado && !caja.classList.contains('perdido') ? { nodo: id, campo } : null;
+      // En la lista doble, la franja de next va hacia arriba y la de prev hacia abajo.
+      const corrimiento = estado.doble ? (campo === 'next' ? -1 : 1) * (ALTO_TOQUE / 2 - desfase) : 0;
+      let trazo;
       if (campo === 'next') {
         const s = { x: a.x + a.w / 2, y: a.y + a.h / 2 - desfase };
         const t = { x: b.x, y: b.y + b.h / 2 - desfase };
-        linea(svg, caminoNext(s, t, bajo), clases.join(' '));
+        trazo = linea(svg, caminoNext(s, t, bajo), clases.join(' '), fuente, corrimiento);
       } else {
         const s = { x: a.x + a.w / 2, y: a.y + a.h / 2 + desfase };
         const t = { x: b.x + b.w, y: b.y + b.h / 2 + desfase };
-        linea(svg, caminoPrev(s, t, bajo), clases.join(' '));
+        trazo = linea(svg, caminoPrev(s, t, bajo), clases.join(' '), fuente, corrimiento);
       }
+      if (seleccionada) corte = puntoMedio(trazo);
     }
   }
 
@@ -116,7 +163,10 @@ export function dibujarFlechas(contenido, svg, estado, seleccion) {
     if (lugar === campoList('tail')) clases.push('tail');
     if (lugar === campoList('current')) clases.push('current');
     if (estado.nodos[destino].liberado) clases.push('tenue');
-    if (seleccion?.variable === lugar) clases.push('seleccionada');
-    linea(svg, caminoVariable(s, t), clases.join(' '));
+    const seleccionada = seleccion?.variable === lugar;
+    if (seleccionada) clases.push('seleccionada');
+    const trazo = linea(svg, caminoVariable(s, t), clases.join(' '), cortables ? { variable: lugar } : null);
+    if (seleccionada) corte = puntoMedio(trazo);
   }
+  return { corte };
 }

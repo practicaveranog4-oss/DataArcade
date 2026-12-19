@@ -352,3 +352,29 @@ describe('crearNodoLibre (botón «Crear nodo»)', () => {
     expect(registrar(s, crearNodoLibre(estadoActual(s)))).toBe(s);
   });
 });
+
+describe('MVP-18: cortar una flecha (= NULL)', () => {
+  const cortar = (sesion, fuente) => registrar(sesion, reasignar(estadoActual(sesion), fuente, { nulo: true }));
+
+  it('se puede cortar cualquier flecha: head, tail, current, next y prev', () => {
+    const e = crearEstado({ lista: [3, 5, 7], doble: true, locales: ['aux'] });
+    const conCurrent = { ...e, punteros: { ...e.punteros, 'list->current': e.punteros['list->head'] } };
+    expect(reasignar(conCurrent, { variable: 'list->head' }, { nulo: true }).linea).toBe('list->head = NULL;');
+    expect(reasignar(conCurrent, { variable: 'list->tail' }, { nulo: true }).linea).toBe('list->tail = NULL;');
+    expect(reasignar(conCurrent, { variable: 'list->current' }, { nulo: true }).linea).toBe('list->current = NULL;');
+    expect(reasignar(e, { nodo: 'n1', campo: 'next' }, { nulo: true }).linea).toBe('list->head->next = NULL;');
+    expect(reasignar(e, { nodo: 'n3', campo: 'prev' }, { nulo: true }).linea).toBe('list->tail->prev = NULL;');
+  });
+
+  it('el corte se deshace, y si deja un nodo inaccesible bloquea el tablero (MVP-12)', () => {
+    let s = crearSesion({ lista: [3, 5, 7], doble: true });
+    s = cortar(s, { variable: 'list->tail' });
+    expect(bloqueo(s)).toBeFalsy();
+    expect(lineas(s).at(-1)).toBe('list->tail = NULL;');
+    s = cortar(s, { nodo: 'n1', campo: 'next' });
+    expect(bloqueo(s).nodos).toEqual(['n2', 'n3']);
+    s = deshacer(s);
+    expect(bloqueo(s)).toBeFalsy();
+    expect(lineas(s)).toEqual(['list->tail = NULL;']);
+  });
+});

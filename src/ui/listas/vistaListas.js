@@ -16,6 +16,11 @@
 //   2. Toca su destino: un nodo, NULL o malloc (nodo nuevo).
 // Además: tocar el data de un nodo permite cambiarlo, y el modo free libera un nodo.
 //
+// Cortar flechas (MVP-18, Práctica libre y niveles): tocar una flecha selecciona su puntero (como
+// tocar su celda) y muestra junto a ella «Cortar (= NULL)»; en escritorio, doble clic en la flecha
+// corta de una vez. Se puede cortar cualquier flecha: next, prev, head, tail, current y variables
+// locales. Si el corte deja un nodo inaccesible, se bloquea el tablero (MVP-12).
+//
 // Modo laboratorio (MVP-17, solo Práctica libre): botón «Crear nodo» (malloc en nuevo, nuevo2…) y
 // tablero como lienzo: cada nodo se queda donde está aunque cambien los punteros, y se puede
 // arrastrar con su asa (mouse, toque o flechas del teclado). La posición es solo visual: no
@@ -65,6 +70,8 @@ import './listas.css';
 
 // En el laboratorio, nuevo, nuevo2… los declara «Crear nodo»; aux está desde el inicio.
 const CONFIGURACION_LIBRE = { locales: ['aux'], lista: [3, 5, 7], doble: true };
+// Doble clic en una flecha dentro de este tiempo: corta de una vez (MVP-18, escritorio).
+const DOBLE_CLIC_MS = 450;
 // Paso del asa con las flechas del teclado (con Mayús, el triple).
 const PASO_TECLADO = 20;
 
@@ -190,6 +197,7 @@ export function montarListas(
   let modo = null;
   let mensaje = null; // ver htmlMensaje: { tipo, titulo?, textos, lista?, acciones? }
   let resaltado = SIN_RESALTAR; // elementos con problema que se marcan en el tablero
+  let ultimoClicFlecha = null; // { fuente, t }: para el doble clic en una flecha (MVP-18)
 
   raiz.innerHTML = `
     <a class="volver" href="${hrefDe(RUTAS.inicio)}">← Volver al menú</a>
@@ -226,6 +234,7 @@ export function montarListas(
           <div class="tablero-contenido">
             <svg class="capa-flechas" aria-hidden="true"></svg>
             <div class="tablero-filas"></div>
+            <button type="button" class="boton boton-cortar" data-accion="cortar" data-foco="cortar" hidden>Cortar (= NULL)</button>
           </div>
         </div>
         <p class="aviso-desliza" aria-hidden="true">Desliza para ver toda la lista →</p>
@@ -382,6 +391,14 @@ export function montarListas(
       <div class="lienzo" style="width:${ancho}px;height:${alto}px">${nodos}</div>`;
   }
 
+  /** ¿El puntero seleccionado apunta a un nodo (tiene flecha que cortar)? */
+  function tieneFlecha(estado) {
+    const fuente = fuenteSeleccionada();
+    if (!fuente) return false;
+    const valor = fuente.variable ? estado.punteros[fuente.variable] : estado.nodos[fuente.nodo][fuente.campo ?? 'next'];
+    return valor !== null && valor !== BASURA;
+  }
+
   function expresionSeleccion(estado) {
     const fuente = fuenteSeleccionada();
     if (!fuente) return '';
@@ -394,14 +411,16 @@ export function montarListas(
   function dibujarAyuda(estado) {
     let texto;
     if (modo?.tipo === 'puntero') {
-      texto = `Ahora toca a dónde debe apuntar <code>${esc(expresionSeleccion(estado))}</code>: un nodo, <b>NULL</b> o <b>malloc</b> (nodo nuevo).`;
+      texto = `Ahora toca a dónde debe apuntar <code>${esc(expresionSeleccion(estado))}</code>: un nodo, <b>NULL</b> o <b>malloc</b> (nodo nuevo).${
+        tieneFlecha(estado) ? ' Para dejarlo en <code>NULL</code> también sirve <b>Cortar (= NULL)</b>, junto a la flecha.' : ''
+      }`;
     } else if (modo?.tipo === 'free') {
       texto = 'Modo <b>free</b>: toca la variable o el nodo que quieres liberar.';
     } else if (modo?.tipo === 'dato') {
       texto = 'Escribe el nuevo valor de <code>data</code>.';
     } else {
       const campos = estado.doble ? 'next o prev' : 'next';
-      texto = `Toca un <b>puntero</b> (un campo de <code>list</code>, una variable o el ${campos} de un nodo) para reasignarlo, o el <b>data</b> de un nodo para cambiarlo.`;
+      texto = `Toca un <b>puntero</b> (un campo de <code>list</code>, una variable o el ${campos} de un nodo) para reasignarlo, o el <b>data</b> de un nodo para cambiarlo. Toca una <b>flecha</b> para cortarla (= <code>NULL</code>).`;
     }
     $('#ayuda').innerHTML = texto;
     const conFuente = modo?.tipo === 'puntero';
@@ -459,15 +478,32 @@ export function montarListas(
   }
 
   /**
+   * Vuelve a habilitar los botones que deshabilitó un bloqueo anterior. Se llama al comienzo de
+   * dibujar(), antes de que cada parte aplique sus propias reglas (null y malloc sin puntero
+   * seleccionado, Deshacer sin historial…). Sin esto, los botones fijos (Crear nodo, free,
+   * Cancelar, Comprobar, el selector de tipo y «Cortar (= NULL)») quedaban deshabilitados después
+   * de Deshacer o Reiniciar, porque no se vuelven a crear al redibujar.
+   */
+  function quitarBloqueoDeBotones() {
+    for (const boton of raiz.querySelectorAll('button[data-por-bloqueo]')) {
+      boton.disabled = false;
+      delete boton.dataset.porBloqueo;
+    }
+  }
+
+  /**
    * Bloqueo por fuga de memoria (MVP-12): con un nodo inaccesible, todas las acciones quedan
-   * deshabilitadas salvo Deshacer (en Práctica libre y en los niveles).
+   * deshabilitadas salvo Deshacer (en Práctica libre y en los niveles). Cada botón que deshabilita
+   * queda marcado (data-por-bloqueo) para devolverlo a su estado al desbloquear.
    */
   function dibujarBloqueo() {
     const bloqueado = Boolean(bloqueo(sesion));
     raiz.querySelector('.listas-juego').classList.toggle('bloqueado', bloqueado);
     if (!bloqueado) return;
-    for (const boton of raiz.querySelectorAll('[data-accion]')) {
-      if (boton.dataset.accion !== 'deshacer') boton.disabled = true;
+    for (const boton of raiz.querySelectorAll('button[data-accion]')) {
+      if (boton.dataset.accion === 'deshacer' || boton.disabled) continue;
+      boton.disabled = true;
+      boton.dataset.porBloqueo = '';
     }
     $('#ayuda').innerHTML = 'Tablero bloqueado por una fuga de memoria: solo puedes usar <b>Deshacer</b>.';
   }
@@ -475,6 +511,7 @@ export function montarListas(
   function dibujar() {
     const enfocado = document.activeElement?.closest?.('[data-foco]')?.dataset.foco;
     const estado = estadoActual(sesion);
+    quitarBloqueoDeBotones();
     dibujarTablero(estado);
     dibujarAyuda(estado);
     dibujarPanelDato(estado);
@@ -492,9 +529,39 @@ export function montarListas(
   }
 
   function redibujarFlechas() {
-    dibujarFlechas(contenido, svg, estadoActual(sesion), fuenteSeleccionada());
+    const bloqueado = Boolean(bloqueo(sesion));
+    const { corte } = dibujarFlechas(contenido, svg, estadoActual(sesion), fuenteSeleccionada(), { cortables: !bloqueado });
+    ubicarBotonCortar(bloqueado ? null : corte);
     const tablero = $('.tablero');
     tablero.classList.toggle('desborda', tablero.scrollWidth > tablero.clientWidth + 1);
+  }
+
+  /** Muestra «Cortar (= NULL)» sobre el punto medio de la flecha seleccionada (MVP-18). */
+  function ubicarBotonCortar(punto) {
+    const boton = $('.boton-cortar');
+    if (!punto) {
+      boton.hidden = true;
+      return;
+    }
+    boton.disabled = false; // solo se muestra sin bloqueo: siempre activo
+    const expresion = expresionSeleccion(estadoActual(sesion));
+    boton.setAttribute('aria-label', `Cortar: ${expresion} = NULL`);
+    boton.hidden = false;
+    // Centrado sobre la flecha, sin salirse del tablero.
+    const ancho = boton.offsetWidth;
+    const maximo = Math.max(0, contenido.scrollWidth - ancho - 4);
+    boton.style.left = `${Math.min(maximo, Math.max(4, punto.x - ancho / 2))}px`;
+    boton.style.top = `${Math.max(4, punto.y - boton.offsetHeight - 10)}px`;
+  }
+
+  /** Fuente ({ nodo, campo } o { variable }) del área táctil de una flecha. */
+  const fuenteDeFlecha = (golpe) =>
+    golpe.dataset.variable ? { variable: golpe.dataset.variable } : { nodo: golpe.dataset.nodo, campo: golpe.dataset.campo };
+
+  /** Corta el puntero: lo deja en NULL, con su línea de C y Deshacer. */
+  function cortar(fuente) {
+    if (!fuente || bloqueo(sesion)) return;
+    aplicar(reasignar(estadoActual(sesion), fuente, { nulo: true }));
   }
 
   // -------------------------------------------------------------------------
@@ -610,6 +677,13 @@ export function montarListas(
   }
 
   function alTocar(evento) {
+    // Doble clic en una flecha (escritorio, MVP-18): el segundo clic corta la flecha que tomó el
+    // primero. Se reconoce por evento.detail (el navegador cuenta los clics en el mismo lugar) y no
+    // por el elemento, porque el primer clic redibuja y el tablero puede moverse (se va el mensaje
+    // anterior). Tampoco sirve el evento dblclick, que el navegador pierde por el redibujo.
+    const anterior = ultimoClicFlecha;
+    ultimoClicFlecha = null;
+    if (evento.detail >= 2 && anterior && performance.now() - anterior.t < DOBLE_CLIC_MS) return cortar(anterior.fuente);
     const boton = evento.target.closest('[data-accion]');
     if (!boton || boton.disabled || !raiz.contains(boton)) return;
     const estado = estadoActual(sesion);
@@ -630,6 +704,19 @@ export function montarListas(
         mensaje = null;
         resaltado = SIN_RESALTAR;
         return dibujar();
+      case 'flecha': {
+        // Tocar una flecha selecciona su puntero y muestra «Cortar (= NULL)» (el doble clic se
+        // resuelve al comienzo de alTocar).
+        if (bloqueo(sesion) || modo?.tipo === 'free') return;
+        const fuente = fuenteDeFlecha(boton);
+        ultimoClicFlecha = evento.pointerType === 'touch' ? null : { fuente, t: performance.now() };
+        modo = { tipo: 'puntero', fuente };
+        resaltado = SIN_RESALTAR;
+        mensaje = null;
+        return dibujar();
+      }
+      case 'cortar':
+        return modo?.tipo === 'puntero' && cortar(modo.fuente);
       case 'crear-nodo': {
         const r = crearNodoLibre(estado);
         aplicar(r);

@@ -8,8 +8,8 @@ https://practicaveranog4-oss.github.io/DataArcade/.
 
 ## En números
 
-- Tarjetas MVP: 18 cerradas y 5 abiertas (planificadas el 14-12-2026). Tarjetas EXTRA: 8 abiertas.
-- Pruebas unitarias: 212, todas pasan.
+- Tarjetas MVP: 19 cerradas y 4 abiertas (planificadas el 14-12-2026). Tarjetas EXTRA: 8 abiertas.
+- Pruebas unitarias: 214, todas pasan.
 - Prueba en dispositivos reales: 15 de 15 casos aprobados en Android (Chrome), iPhone (Safari) y
   computador (11-12-2026; detalle en el README).
 
@@ -18,7 +18,7 @@ https://practicaveranog4-oss.github.io/DataArcade/.
 | Funcionalidad | Estado | Qué falta |
 |---|---|---|
 | Menú con Estructuras y TDAs | Publicado | Abrir «Tablas hash» (MVP-22) |
-| Listas enlazadas: Práctica libre y niveles 1 a 3 | Publicado (con bloqueo de nodos inaccesibles, MVP-12; Práctica libre como laboratorio con «Crear nodo» y lienzo con nodos que se arrastran, MVP-17) | Cortar enlaces (MVP-18) |
+| Listas enlazadas: Práctica libre y niveles 1 a 3 | Publicado (con bloqueo de nodos inaccesibles, MVP-12; Práctica libre como laboratorio con «Crear nodo» y lienzo con nodos que se arrastran, MVP-17; cortar cualquier flecha, MVP-18) | — |
 | Pilas y colas: Práctica libre y niveles 1 a 4 | Publicado (código C desplegable, MVP-14; varias estructuras con ciclos, MVP-15; nivel 4 «Invertir una pila», MVP-16; `top` antes de `pop` y decisión inmediata sin match en paréntesis, MVP-23, que reemplaza el recorrido completo de MVP-13) | — |
 | Conexión con IDE C (Lab 2 en Listas y Lab 1 en Pilas y colas, por función) | Publicado (Lab 1 desde el 18-12-2026: botón permanente y nivel 3 → `parentesisBalanceados`) | `copia_pila` en Práctica libre tras MVP-19; Lab 3 con Tabla hash (MVP-22) |
 | Celular y computador | Publicado y probado | Revisar en 360 px cada tarjeta nueva |
@@ -47,6 +47,7 @@ https://practicaveranog4-oss.github.io/DataArcade/.
 | MVP-16 (#26) | Nivel 4 de Pilas y colas: «Invertir una pila» | 16-12-2026 | `6a2e4e7` |
 | MVP-23 (#33) | `top` antes de `pop` y decisión inmediata sin match en paréntesis (profesor, 17-12-2026) | 17-12-2026 | `d065592` |
 | MVP-17 (#27) | Listas: laboratorio visual («Crear nodo», conectar con clic, lienzo con arrastre) | 17-12-2026 | `f83996f` |
+| MVP-18 (#28) | Listas: cortar cualquier flecha (= NULL), con área táctil de 44 px y doble clic | 18-12-2026 | `8669392` |
 
 ## Semana del 15 al 18-12-2026
 
@@ -65,7 +66,7 @@ pida el profesor sobre las tarjetas de la semana irán en commits nuevos.
 | 5 | MVP-16 (#26) | Pilas y colas: nivel 4 «Invertir una pila» | Cerrada (16-12-2026) |
 | — | MVP-23 (#33) | Pilas y colas: `top` antes de `pop` y decisión inmediata sin match (pedido del profesor el 17-12-2026) | Cerrada (17-12-2026) |
 | 6 | MVP-17 (#27) | Listas: laboratorio visual | Cerrada (17-12-2026) |
-| 7 | MVP-18 (#28) | Listas: cortar enlaces | Semana siguiente |
+| 7 | MVP-18 (#28) | Listas: cortar enlaces | Cerrada (18-12-2026) |
 | 8 | MVP-19 (#29) | Variables con `printf` y `return` | Semana siguiente |
 | 9 | MVP-20 (#30) | Funciones desbloqueables | Semana siguiente |
 | 10 | MVP-21 (#31) | Tabla hash: modelo del Lab 3 | Semana siguiente |

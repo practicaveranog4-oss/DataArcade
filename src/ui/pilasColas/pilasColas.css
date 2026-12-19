@@ -244,3 +244,8 @@ button.chip:focus-visible { outline: 3px solid var(--acento); outline-offset: 2p
   .pc-botones-3 .boton-comprobar { grid-column: auto; }
 }
 .pc-botones-3 .boton-op:nth-child(-n + 2) { border-color: #4a518c; }
+
+/* «Mover» con variables (MVP-19): las variables van después de las estructuras, con borde punteado */
+.mover-fila[hidden] { display: none; }
+.boton-mover-var code { color: inherit; font-size: 1rem; }
+.boton-mover-var { border-style: dashed; }

@@ -118,6 +118,21 @@ export const OPERACIONES_NIVELES_PILAS_COLAS = {
   },
 };
 
+/**
+ * Funciones del Lab 1 que se reconocen en la Práctica libre de Pilas y colas (DECISIONES.md,
+ * sección 4). copia_pila se agregó el 18-12-2026, después de MVP-19: con variables y el push de
+ * una variable se puede poner el mismo elemento en dos pilas, como pide el Lab 1.
+ */
+export const OPERACIONES_LAB1_LIBRE = {
+  copia_pila: {
+    id: 'copia_pila',
+    lab: LABS.pilas,
+    paso: 4,
+    funcion: 'copia_pila',
+    firma: 'void copia_pila(Stack * P1, Stack * P2)',
+  },
+};
+
 /** Operación del Lab 1 que coincide con un nivel de Pilas y colas, o null si no hay. */
 export function operacionNivelPilasColas(numero) {
   return OPERACIONES_NIVELES_PILAS_COLAS[numero] ?? null;

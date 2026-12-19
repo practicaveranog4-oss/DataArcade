@@ -14,6 +14,9 @@
 // Variables (MVP-19, solo Práctica libre): el selector «Guardar en» elige dónde queda lo que
 // devuelven pop y dequeue (una variable, una nueva o no guardarlo); cada variable se puede
 // imprimir con printf en la zona «Salida». top y front siguen mostrando su valor como comentario.
+// En «Mover», las variables también son origen o destino (de a un elemento): `int x = pop(aux1);`
+// y `push(aux2, x);`. Con eso se reconoce copia_pila del Lab 1 (detectarPilasColas.js) y se
+// felicita con el botón directo a IDE C.
 import { OPERACIONES_TDA, TDA } from '../../core/pilasColas.js';
 import {
   NIVELES_PILAS_COLAS,
@@ -40,7 +43,8 @@ import {
 } from '../../core/estructurasAuxiliares.js';
 import { htmlMensaje, esc } from '../componentes/mensaje.js';
 import { enlaceLab, enlaceOperacion, operacionNivelPilasColas, LABS } from '../../core/ideC.js';
-import { NUEVA, buscarVariable } from '../../core/variables.js';
+import { NUEVA, buscarVariable, asignar } from '../../core/variables.js';
+import { detectarEnPartidas } from '../../core/detectarPilasColas.js';
 import { htmlVariables, htmlGuardarEn } from '../componentes/variables.js';
 import { hrefDe, RUTAS } from '../../core/rutas.js';
 import './pilasColas.css';
@@ -290,16 +294,36 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel }
       </div>`;
   }
 
-  /** Ajusta la selección de «Mover» a las estructuras que existen y a cuántos elementos hay. */
+  /** Variables que pueden ser origen o destino de «Mover» (Práctica libre, MVP-19). */
+  const variablesMover = (p) => (nivel ? [] : (p.variables?.lista ?? []).map((v) => v.nombre));
+
+  /** Ajusta la selección de «Mover» a las estructuras y variables que existen y a cuántos elementos hay. */
   function ajustarSeleccion() {
     const p = partida();
     const nombres = estructurasDe(p).map((e) => e.nombre);
-    if (!nombres.includes(seleccion.origen)) seleccion.origen = nombres[0];
-    if (!nombres.includes(seleccion.destino) || seleccion.destino === seleccion.origen) {
+    const variables = variablesMover(p);
+    const origenEsVariable = variables.includes(seleccion.origen);
+    if (!nombres.includes(seleccion.origen) && !origenEsVariable) seleccion.origen = nombres[0];
+    const destinos = origenEsVariable ? nombres : [...nombres, ...variables, NUEVA];
+    if (!destinos.includes(seleccion.destino) || seleccion.destino === seleccion.origen) {
       seleccion.destino = nombres.find((n) => n !== seleccion.origen) ?? null;
     }
-    const total = estructuraPorNombre(p, seleccion.origen).elementos.length;
+    const total = estructuraPorNombre(p, seleccion.origen)?.elementos.length ?? 1;
     seleccion.cantidad = Math.max(1, Math.min(seleccion.cantidad, total || 1));
+  }
+
+  /** Código que escribirá «Mover» con una variable: `int x = pop(aux1)` o `push(aux2, x)`. */
+  function vistaConVariable(p) {
+    const origen = estructuraPorNombre(p, seleccion.origen);
+    if (!origen) {
+      const destino = estructuraPorNombre(p, seleccion.destino);
+      return `${destino.tipo === TDA.PILA ? 'push' : 'enqueue'}(${seleccion.destino}, ${seleccion.origen})`;
+    }
+    const llamada = `${origen.tipo === TDA.PILA ? 'pop' : 'dequeue'}(${seleccion.origen})`;
+    const arriba = origen.tipo === TDA.PILA ? origen.elementos.at(-1) : origen.elementos[0];
+    if (arriba === undefined) return `${seleccion.destino === NUEVA ? 'nueva' : seleccion.destino} = ${llamada}`;
+    const r = asignar(p.variables, seleccion.destino, arriba, llamada);
+    return r.ok ? r.linea.slice(0, -1) : `${seleccion.destino} = ${llamada}`;
   }
 
   /** Panel «Mover»: origen, destino, cuántos desde arriba y el código que se generará. */
@@ -307,33 +331,43 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel }
     if (!p.auxiliares?.length) return '';
     ajustarSeleccion();
     const nombres = estructurasDe(p).map((e) => e.nombre);
+    const variables = variablesMover(p);
     const origen = estructuraPorNombre(p, seleccion.origen);
     const destino = estructuraPorNombre(p, seleccion.destino);
-    const total = origen.elementos.length;
-    const opciones = (campo) =>
-      nombres
-        .map(
-          (n) =>
-            `<button type="button" class="boton boton-tipo" data-${campo}="${esc(n)}" aria-pressed="${seleccion[campo] === n}"${
-              campo === 'destino' && n === seleccion.origen ? ' disabled' : ''
-            }>${esc(n)}</button>`,
-        )
+    const conVariable = !origen || !destino;
+    const total = origen?.elementos.length ?? 1;
+    const boton = (campo, n, texto, deshabilitado) =>
+      `<button type="button" class="boton boton-tipo${variables.includes(n) || n === NUEVA ? ' boton-mover-var' : ''}" data-${campo}="${esc(n)}" aria-pressed="${seleccion[campo] === n}"${
+        deshabilitado ? ' disabled' : ''
+      }>${texto}</button>`;
+    // Las variables van después de las estructuras, con borde punteado; de variable a variable no se puede (MVP-19).
+    const opciones = (campo) => {
+      const estructuras = nombres.map((n) => boton(campo, n, esc(n), campo === 'destino' && n === seleccion.origen)).join('');
+      if (!variables.length && campo === 'origen') return estructuras;
+      const origenEsVariable = !origen;
+      const vars = variables
+        .map((n) => boton(campo, n, `<code>${esc(n)}</code>`, campo === 'destino' && origenEsVariable))
         .join('');
+      const nueva = campo === 'destino' ? boton('destino', NUEVA, '+ variable', origenEsVariable) : '';
+      return `${estructuras}${vars}${nueva}`; // las variables se distinguen por su borde punteado
+    };
     const modo = seleccion.cantidad === 1 ? 'uno' : seleccion.cantidad === total ? 'while' : 'for';
-    const vista = codigoMovimiento({
-      origen: seleccion.origen,
-      destino: seleccion.destino,
-      tdaOrigen: origen.tipo,
-      tdaDestino: destino.tipo,
-      cantidad: seleccion.cantidad,
-      modo,
-    });
+    const vista = conVariable
+      ? vistaConVariable(p)
+      : codigoMovimiento({
+          origen: seleccion.origen,
+          destino: seleccion.destino,
+          tdaOrigen: origen.tipo,
+          tdaDestino: destino.tipo,
+          cantidad: seleccion.cantidad,
+          modo,
+        });
     return `
       <section class="pc-mover" aria-labelledby="titulo-mover">
         <h2 id="titulo-mover">Mover elementos</h2>
         <div class="mover-fila" role="group" aria-label="Desde"><span>Desde</span>${opciones('origen')}</div>
         <div class="mover-fila" role="group" aria-label="Hacia"><span>Hacia</span>${opciones('destino')}</div>
-        <div class="mover-fila" role="group" aria-label="Cuántos desde arriba">
+        <div class="mover-fila" role="group" aria-label="Cuántos desde arriba"${conVariable ? ' hidden' : ''}>
           <span>Cuántos</span>
           <button type="button" class="boton" data-cantidad-paso="-1" aria-label="Uno menos"${seleccion.cantidad <= 1 ? ' disabled' : ''}>−</button>
           <output class="mover-cantidad" aria-live="polite">${total ? seleccion.cantidad : 0} de ${total}</output>
@@ -421,7 +455,7 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel }
     caja.className = `mensaje mensaje-${mensaje.tipo}`;
     caja.innerHTML = htmlMensaje({
       tipo: mensaje.tipo,
-      titulo: mensaje.titulo ? esc(mensaje.titulo) : undefined,
+      titulo: mensaje.titulo ? conCodigo(mensaje.titulo) : undefined,
       textos: mensaje.textos.map(conCodigo),
       acciones: mensaje.acciones ?? [],
     });
@@ -558,8 +592,28 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel }
     historial = cambio ? [...historial, r.partida] : [...historial.slice(0, -1), r.partida];
     mensaje = r.mensaje;
     if (r.partida.terminado && r.partida.logrado) mensaje = mensajeAlTerminar(mensaje);
+    if (cambio) felicitarSiCorresponde();
     dibujar();
     if (r.partida.terminado) $('.mensaje').scrollIntoView({ block: 'nearest', behavior: quieto() ? 'auto' : 'smooth' });
+  }
+
+  /**
+   * Práctica libre: si la última acción completó una función del Lab 1 hecha a mano (copia_pila),
+   * felicita y ofrece programarla en IDE C, como en Listas enlazadas.
+   */
+  function felicitarSiCorresponde() {
+    if (nivel) return;
+    const op = detectarEnPartidas(historial);
+    if (!op) return;
+    mensaje = {
+      tipo: 'exito',
+      titulo: `¡Felicidades, acabas de implementar un \`${op.funcion}\`!`,
+      textos: [
+        `\`${op.copia}\` quedó con los mismos elementos que \`pila\`, en el mismo orden, y \`pila\` quedó como estaba. No escribiste valores nuevos: son los mismos punteros, como pide el Lab 1.`,
+        `En IDE C se programa en el paso ${op.paso} del ${op.lab.titulo} (${op.lab.tema}): \`${op.firma}\`, con \`pila\` como \`P1\` y \`${op.copia}\` como \`P2\`.`,
+      ],
+      acciones: [{ texto: 'Prográmalo en IDE C', href: enlaceOperacion(op), externo: true }],
+    };
   }
 
   /** Cambia la selección de «Mover» y redibuja sin repetir la animación del último cambio. */
@@ -579,6 +633,7 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel }
     if (cambio && r.mensaje.tipo !== 'error') {
       historial = [...historial, r.partida];
       alCambiar?.(r.partida);
+      felicitarSiCorresponde();
     } else {
       historial = [...historial.slice(0, -1), { ...partida(), ultimo: null }];
     }
@@ -611,8 +666,11 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel }
     }
     if (boton.dataset.control === 'mover') {
       const r = mover(partida(), seleccion);
-      return aplicarCambio(r, () => {
+      return aplicarCambio(r, (p) => {
         seleccion.cantidad = 1;
+        // Tras guardar en una variable nueva, esa queda elegida (para repetir el paso).
+        const ultima = p.historial.at(-1);
+        if (ultima?.operacion === 'sacarAVariable') seleccion.destino = ultima.guardarEn.nombre;
       });
     }
     if (boton.dataset.control === 'codigo-c') {

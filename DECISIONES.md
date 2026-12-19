@@ -5,7 +5,7 @@ punteros) e **[IDE C](https://practicaveranog4-oss.github.io/ide-c-mejorado/)** 
 probarla en C real). Este archivo es la referencia común: si una decisión cambia, se actualiza aquí
 primero, con fecha y motivo, y después el código.
 
-Última actualización: 18-12-2026 (MVP-19: variables, printf, return y nivel 4 de Listas; MVP-18: cortar cualquier flecha; respuestas del profesor sobre MVP-17, MVP-18 y MVP-19: selector
+Última actualización: 18-12-2026 (copia_pila en Práctica libre de Pilas y colas, con «Mover» y variables; MVP-19: variables, printf, return y nivel 4 de Listas; MVP-18: cortar cualquier flecha; respuestas del profesor sobre MVP-17, MVP-18 y MVP-19: selector
 «Guardar en» en `pop` y `dequeue`, `top` como comentario, tipos según el nivel, `return` solo en
 los niveles; enlace de Pilas y colas al Lab 1 de IDE C, manteniendo los nombres de DataArcade).
 Antes, 17-12-2026 (MVP-17: detalles del laboratorio de Listas). Antes, 17-12-2026 (sesión presencial con el profesor: `top` antes de cada `pop` en
@@ -118,8 +118,19 @@ Convención oficial confirmada por el profesor el 11-12-2026:
     obligaría a mantener una lógica distinta y más compleja (aceptar solo movimientos con «Mover»,
     porque los elementos no tienen identidad propia, y descartar secuencias simétricas como
     `1, 2, 1`) para un único aviso.
-  - **`copia_pila` sí se agregará a Práctica libre al terminar MVP-19** (ver «Variables auxiliares»
-    en la sección 6).
+  - **`copia_pila` en Práctica libre (agregado el 18-12-2026, después de MVP-19):** con la pila como
+    principal, al completar la copia aparece «¡Felicidades, acabas de implementar un `copia_pila`!»
+    con el paso 4 del Lab 1, la firma `void copia_pila(Stack * P1, Stack * P2)` y el botón
+    «Prográmalo en IDE C» (`?ej=lab1-tda&funcion=copia_pila`). Condición
+    (`src/core/detectarPilasColas.js`): desde el último estado con la pila principal con 2 o más
+    elementos y todas las auxiliares vacías, la acción deja la pila principal igual, una pila
+    auxiliar con los mismos elementos en el mismo orden y las demás vacías. Entremedio no puede
+    haber `push` ni `enqueue` de valores escritos a mano («los mismos punteros, no copies los
+    enteros»). Solo avisa en la acción que completa la copia.
+  - **«Mover» con variables (para `copia_pila`):** en Práctica libre, el panel «Mover» acepta una
+    variable como destino (`int x = pop(aux1);`, o «+ variable» para una nueva) o como origen
+    (`push(aux2, x);`, y `x` conserva su valor), siempre de a un elemento. Así el mismo elemento
+    puede quedar en dos pilas, como en C. Como los demás movimientos, no exige `top` antes.
   **Los nombres de DataArcade no cambian** (pedido del usuario, 18-12-2026): se mantienen
   `createStack()`, `createQueue()` e `isEmpty`, aprobados por el profesor, aunque el Lab 1 use
   `create_stack()` y `create_queue()` y su `stack.h` no tenga `isEmpty` (sección 7).
@@ -389,12 +400,8 @@ Sigue el Lab 3 de IDE C (revisado el 14-12-2026, solo lectura):
       `4 → 9 → 2 → 7` debe quedar igual; el estudiante guarda el dato mayor en una variable y toca
       `return`. Al hacer `return` la función termina: el nivel se comprueba solo y quedan solo
       Deshacer y Reiniciar. La pista sugiere recorrer con `list->current`, pero no se exige.
-  - **Pendiente al terminar MVP-19 (decidido el 18-12-2026):** agregar a la Práctica libre de Pilas y
-    colas la detección de `copia_pila` (Lab 1, paso 4), con su felicitación y el botón directo
-    «Prográmalo en IDE C» (`?ej=lab1-tda&funcion=copia_pila`). Hoy no se puede copiar una pila
-    porque «Mover» saca el elemento de donde está; con las variables y un `push` que elige la
-    estructura de destino, el estudiante podrá poner el mismo elemento en dos pilas, como en C
-    (`void * d = pop(aux1); push(pila, d); push(aux2, d);`).
+  - **`copia_pila` (decidido el 18-12-2026 para después de MVP-19, ya agregado):** la detección
+    en Práctica libre usa las variables a través de «Mover» (sección 4).
 - **Funciones desbloqueables (MVP-20 #30):** cuando el modo laboratorio reconoce una operación
   clave resuelta sin errores (por ejemplo `pushBack` en Listas o `searchMap` en Tabla hash), queda
   como botón que la aplica en un paso y escribe la llamada en el código C. Dura la sesión;

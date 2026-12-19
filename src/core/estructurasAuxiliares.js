@@ -9,10 +9,17 @@
 // (con enqueue / dequeue según el tipo de cada estructura). «Arriba» es el tope en una pila y el
 // frente en una cola: el elemento que sale primero. Reglas en DECISIONES.md, sección 4.
 //
+// Con variables (MVP-19, 18-12-2026), «Mover» también acepta una variable como destino u origen,
+// siempre de a un elemento. Así se puede poner el mismo elemento en dos pilas, como en copia_pila:
+//
+//   estructura → variable            int x = pop(aux1);   (o x = pop(aux1); si x ya existe)
+//   variable → estructura            push(aux2, x);       (x conserva su valor)
+//
 // Lógica pura (sin DOM). Trabaja sobre una partida con `estructura` (la principal) y
 // `auxiliares: [{ nombre, estructura }]`; cada función devuelve { partida, mensaje }, como
 // aplicar() en nivelesPilasColas.js. Lo usará también el nivel 4 (MVP-16).
 import { TDA, crear, push, pop, enqueue, dequeue, isEmpty } from './pilasColas.js';
+import { crearVariables, asignar, buscarVariable, NUEVA } from './variables.js';
 
 /** Máximo de estructuras auxiliares además de la principal. */
 export const MAXIMO_AUXILIARES = 3;
@@ -117,7 +124,64 @@ export function codigoMovimiento({ origen, destino, tdaOrigen, tdaDestino, canti
  * @param {object} partida
  * @param {{origen: string, destino: string, cantidad?: number}} movimiento
  */
+/** ¿`nombre` es una variable de la partida o «+ nueva» (destino de «Mover», MVP-19)? */
+export function esVariableDeMover(partida, nombre) {
+  return nombre === NUEVA || Boolean(buscarVariable(partida.variables ?? crearVariables(), nombre));
+}
+
+/** Estructura → variable: `int x = pop(aux1);` (un elemento). */
+function sacarAVariable(partida, origen, destino) {
+  const desde = estructuraPorNombre(partida, origen);
+  const sacar = SACAR[desde.tipo];
+  if (isEmpty(desde)) {
+    const nombre = desde.tipo === TDA.PILA ? 'la pila' : 'la cola';
+    return sinCambio(partida, 'error', `No se puede hacer ${sacar}: ${nombre} \`${origen}\` está vacía. Revisa antes con isEmpty(${origen}).`);
+  }
+  const r = FUNCIONES[sacar](desde);
+  const llamada = `${sacar}(${origen})`;
+  const a = asignar(partida.variables ?? crearVariables(), destino, r.valor, llamada);
+  if (!a.ok) return sinCambio(partida, 'error', a.error.mensaje);
+  const p = {
+    ...conEstructura(partida, origen, r.estructura),
+    variables: a.vars,
+    historial: [
+      ...partida.historial,
+      { operacion: 'sacarAVariable', origen, tdaOrigen: desde.tipo, valor: r.valor, llamada, guardarEn: { nombre: a.nombre, declarada: a.declarada, codigo: a.linea } },
+    ],
+    ultimo: null,
+  };
+  return { partida: p, mensaje: { tipo: 'ok', textos: [`\`${a.linea}\` saca \`${fmt(r.valor)}\` de \`${origen}\` y lo guarda en \`${a.nombre}\`.`] } };
+}
+
+/** Variable → estructura: `push(aux2, x);` (la variable conserva su valor). */
+function insertarVariable(partida, nombre, destino) {
+  const variable = buscarVariable(partida.variables ?? crearVariables(), nombre);
+  const hacia = estructuraPorNombre(partida, destino);
+  const insertar = INSERTAR[hacia.tipo];
+  if (!variable.asignada) {
+    return sinCambio(partida, 'error', `\`${nombre}\` no tiene valor (basura): primero guarda en ella un elemento.`);
+  }
+  const s = FUNCIONES[insertar](hacia, variable.valor);
+  if (!s.ok) return sinCambio(partida, 'error', s.error.mensaje.replace(/^(La pila|La cola)/, `$1 \`${destino}\``));
+  const llamada = `${insertar}(${destino}, ${nombre})`;
+  const p = {
+    ...conEstructura(partida, destino, s.estructura),
+    historial: [...partida.historial, { operacion: 'insertarVariable', destino, tdaDestino: hacia.tipo, nombre, valor: variable.valor, llamada }],
+    ultimo: { operacion: insertar, destino, valores: [variable.valor] },
+  };
+  return {
+    partida: p,
+    mensaje: { tipo: 'ok', textos: [`\`${llamada};\` pone \`${fmt(variable.valor)}\` en \`${destino}\`; \`${nombre}\` conserva su valor.`] },
+  };
+}
+
 export function mover(partida, { origen, destino, cantidad = 1 }) {
+  // Con variables (MVP-19): de una estructura a una variable o de una variable a una estructura.
+  const origenVariable = esVariableDeMover(partida, origen) && origen !== NUEVA;
+  const destinoVariable = esVariableDeMover(partida, destino);
+  if (origenVariable && destinoVariable) return sinCambio(partida, 'error', 'Para mover se necesita al menos una pila o cola: de una variable a una estructura, o al revés.');
+  if (destinoVariable && estructuraPorNombre(partida, origen)) return sacarAVariable(partida, origen, destino);
+  if (origenVariable && estructuraPorNombre(partida, destino)) return insertarVariable(partida, origen, destino);
   const desde = estructuraPorNombre(partida, origen);
   const hacia = estructuraPorNombre(partida, destino);
   if (!desde || !hacia) return sinCambio(partida, 'error', 'Elige una estructura de origen y una de destino.');

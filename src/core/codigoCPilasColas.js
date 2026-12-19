@@ -95,6 +95,13 @@ export function codigoCPilasColas({ tda, capacidad = null, historial = [], inici
       case 'mover':
         lineas.push({ codigo: `${codigoMovimiento(entrada)};`, comentario: `mueve ${entrada.valores.map(literalC).join(', ')}` });
         break;
+      // «Mover» con variables (MVP-19): int x = pop(aux1); y push(aux2, x);
+      case 'sacarAVariable':
+        lineas.push({ codigo: entrada.guardarEn.codigo, comentario: `${entrada.guardarEn.nombre} vale ${literalC(valor)}` });
+        break;
+      case 'insertarVariable':
+        lineas.push({ codigo: `${entrada.llamada};`, comentario: `${entrada.nombre} vale ${literalC(valor)}` });
+        break;
       case 'declarar':
       case 'printf':
         lineas.push({ codigo: entrada.codigo, comentario: null });

@@ -8,8 +8,8 @@ https://practicaveranog4-oss.github.io/DataArcade/.
 
 ## En números
 
-- Tarjetas MVP: 20 cerradas y 3 abiertas (planificadas el 14-12-2026). Tarjetas EXTRA: 8 abiertas.
-- Pruebas unitarias: 230, todas pasan.
+- Tarjetas MVP: 21 cerradas y 3 abiertas (planificadas el 14-12-2026). Tarjetas EXTRA: 8 abiertas.
+- Pruebas unitarias: 236, todas pasan.
 - Prueba en dispositivos reales: 15 de 15 casos aprobados en Android (Chrome), iPhone (Safari) y
   computador (11-12-2026; detalle en el README).
 
@@ -20,7 +20,7 @@ https://practicaveranog4-oss.github.io/DataArcade/.
 | Menú con Estructuras y TDAs | Publicado | Abrir «Tablas hash» (MVP-22) |
 | Listas enlazadas: Práctica libre y niveles 1 a 3 | Publicado (con bloqueo de nodos inaccesibles, MVP-12; Práctica libre como laboratorio con «Crear nodo» y lienzo con nodos que se arrastran, MVP-17; cortar cualquier flecha, MVP-18) | — |
 | Pilas y colas: Práctica libre y niveles 1 a 4 | Publicado (código C desplegable, MVP-14; varias estructuras con ciclos, MVP-15; nivel 4 «Invertir una pila», MVP-16; `top` antes de `pop` y decisión inmediata sin match en paréntesis, MVP-23, que reemplaza el recorrido completo de MVP-13) | — |
-| Conexión con IDE C (Lab 2 en Listas y Lab 1 en Pilas y colas, por función) | Publicado (Lab 1 desde el 18-12-2026: botón permanente y nivel 3 → `parentesisBalanceados`) | `copia_pila` en Práctica libre tras MVP-19; Lab 3 con Tabla hash (MVP-22) |
+| Conexión con IDE C (Lab 2 en Listas y Lab 1 en Pilas y colas, por función) | Publicado (Lab 1 desde el 18-12-2026, MVP-24: botón permanente, nivel 3 → `parentesisBalanceados` y `copia_pila` en Práctica libre) | Lab 3 con Tabla hash (MVP-22) |
 | Celular y computador | Publicado y probado | Revisar en 360 px cada tarjeta nueva |
 | Variables y funciones desbloqueables (todos los TDAs) | Variables, `printf` y `return` publicados (MVP-19: Práctica libre de Listas y de Pilas y colas, nivel 4 de Listas) | MVP-20 |
 | Tabla hash | Planificado | MVP-21 (modelo), MVP-22 (vista y niveles) |
@@ -49,6 +49,7 @@ https://practicaveranog4-oss.github.io/DataArcade/.
 | MVP-17 (#27) | Listas: laboratorio visual («Crear nodo», conectar con clic, lienzo con arrastre) | 17-12-2026 | `f83996f` |
 | MVP-18 (#28) | Listas: cortar cualquier flecha (= NULL), con área táctil de 44 px y doble clic | 18-12-2026 | `8669392` |
 | MVP-19 (#29) | Variables con `printf` y `return` (Práctica libre y nivel 4 de Listas «Buscar el mayor») | 18-12-2026 | `bd7a5d4` |
+| MVP-24 (#34) | Pilas y colas: IDE C - Lab 1 (botón, nivel 3 y `copia_pila` con variables en «Mover») | 18-12-2026 | `c5e88a9`, `0b6bfb8` |
 
 ## Semana del 15 al 18-12-2026
 
@@ -66,6 +67,7 @@ pida el profesor sobre las tarjetas de la semana irán en commits nuevos.
 | 4 | MVP-15 (#25) | Pilas y colas: varias estructuras y ciclos | Cerrada (16-12-2026) |
 | 5 | MVP-16 (#26) | Pilas y colas: nivel 4 «Invertir una pila» | Cerrada (16-12-2026) |
 | — | MVP-23 (#33) | Pilas y colas: `top` antes de `pop` y decisión inmediata sin match (pedido del profesor el 17-12-2026) | Cerrada (17-12-2026) |
+| — | MVP-24 (#34) | Pilas y colas: integración con IDE C - Lab 1 (botón, nivel 3 y `copia_pila`) | Cerrada (18-12-2026) |
 | 6 | MVP-17 (#27) | Listas: laboratorio visual | Cerrada (17-12-2026) |
 | 7 | MVP-18 (#28) | Listas: cortar enlaces | Cerrada (18-12-2026) |
 | 8 | MVP-19 (#29) | Variables con `printf` y `return` | Cerrada (18-12-2026) |

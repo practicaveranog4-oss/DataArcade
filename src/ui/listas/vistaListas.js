@@ -21,6 +21,11 @@
 // corta de una vez. Se puede cortar cualquier flecha: next, prev, head, tail, current y variables
 // locales. Si el corte deja un nodo inaccesible, se bloquea el tablero (MVP-12).
 //
+// Variables int (MVP-19, Práctica libre y nivel 4): al tocar el data de un nodo, además de
+// cambiarlo se puede guardar en una variable (`int x = aux->data;`). El panel «Variables» imprime
+// con printf en la «Salida» y, en el nivel 4, termina con return: después de return solo quedan
+// Deshacer y Reiniciar, y el nivel se comprueba solo.
+//
 // Modo laboratorio (MVP-17, solo Práctica libre): botón «Crear nodo» (malloc en nuevo, nuevo2…) y
 // tablero como lienzo: cada nodo se queda donde está aunque cambien los punteros, y se puede
 // arrastrar con su asa (mouse, toque o flechas del teclado). La posición es solo visual: no
@@ -41,7 +46,15 @@ import {
   nombrar,
   crearNodoLibre,
   SIN_CAMBIO,
+  variablesDe,
+  guardarDato,
+  declararInt,
+  imprimirInt,
+  retornarInt,
+  retornoDe,
 } from '../../core/accionesLista.js';
+import { NUEVA } from '../../core/variables.js';
+import { htmlVariables, htmlGuardarEn } from '../componentes/variables.js';
 import { ubicarNodos, limitarPosicion, tamañoLienzo } from '../../core/posicionesLista.js';
 import {
   BASURA,
@@ -64,6 +77,7 @@ import {
   siguienteNivel,
   textoCurrentObjetivo,
   textoObjetivo,
+  pideRetorno,
 } from '../../core/nivelesListas.js';
 import { dibujarFlechas } from './flechas.js';
 import './listas.css';
@@ -159,15 +173,22 @@ function htmlNavNiveles(nivel) {
 /** Enunciado, objetivo visible y pista de un nivel. */
 function htmlEnunciado(nivel) {
   const op = operacionDelNivel(nivel);
+  const current = textoCurrentObjetivo(nivel);
+  const conRetorno = pideRetorno(nivel);
   return `
     <section class="enunciado" aria-labelledby="titulo-nivel">
-      <h2 id="titulo-nivel">Nivel ${nivel.numero}: ${esc(nivel.titulo)} <span class="etiqueta-op">${esc(op.id)}</span></h2>
+      <h2 id="titulo-nivel">Nivel ${nivel.numero}: ${esc(nivel.titulo)} <span class="etiqueta-op">${esc(op?.id ?? nivel.etiqueta)}</span></h2>
       <p>${nivel.enunciado}</p>
       <dl class="objetivo">
-        <div><dt>Objetivo</dt><dd><code>${esc(textoObjetivo(nivel))}</code></dd></div>
-        <div><dt><code>list->current</code></dt><dd>${esc(textoCurrentObjetivo(nivel))}</dd></div>
+        <div><dt>${conRetorno ? 'La lista queda' : 'Objetivo'}</dt><dd><code>${esc(textoObjetivo(nivel))}</code></dd></div>
+        ${current === null ? '' : `<div><dt><code>list->current</code></dt><dd>${esc(current)}</dd></div>`}
+        ${conRetorno ? '<div><dt>Retorna</dt><dd>el dato mayor, con <code>return</code></dd></div>' : ''}
       </dl>
-      <p class="objetivo-nota">Al terminar, presiona <b>Comprobar</b>: también se revisan <code>list->tail</code>, los <code>prev</code> y que no queden fugas.</p>
+      <p class="objetivo-nota">${
+        conRetorno
+          ? 'Al hacer <b>return</b> la función termina y se comprueba sola: también se revisa que la lista no cambie y que no queden fugas.'
+          : 'Al terminar, presiona <b>Comprobar</b>: también se revisan <code>list->tail</code>, los <code>prev</code> y que no queden fugas.'
+      }</p>
       ${nivel.pista ? `<details class="pista"><summary>Ver pista</summary><p>${nivel.pista}</p></details>` : ''}
     </section>`;
 }
@@ -190,6 +211,8 @@ export function montarListas(
   } = {},
 ) {
   const laboratorio = !nivel;
+  // Variables (MVP-19): en Práctica libre y en los niveles que terminan con return.
+  const conVariables = laboratorio || pideRetorno(nivel);
   let sesion = crearSesion(configuracion);
   // Posición visual de cada nodo en el lienzo del laboratorio: { n1: { x, y } } (ver posicionesLista.js).
   let posiciones = {};
@@ -238,6 +261,7 @@ export function montarListas(
           </div>
         </div>
         <p class="aviso-desliza" aria-hidden="true">Desliza para ver toda la lista →</p>
+        ${conVariables ? '<div class="variables-lista"></div>' : ''}
       </div>
       <aside class="panel-codigo" aria-labelledby="titulo-codigo">
         <h2 id="titulo-codigo">Código C</h2>
@@ -417,7 +441,9 @@ export function montarListas(
     } else if (modo?.tipo === 'free') {
       texto = 'Modo <b>free</b>: toca la variable o el nodo que quieres liberar.';
     } else if (modo?.tipo === 'dato') {
-      texto = 'Escribe el nuevo valor de <code>data</code>.';
+      texto = conVariables
+        ? 'Escribe el nuevo valor de <code>data</code>, o guárdalo en una variable con <b>Guardar en</b>.'
+        : 'Escribe el nuevo valor de <code>data</code>.';
     } else {
       const campos = estado.doble ? 'next o prev' : 'next';
       texto = `Toca un <b>puntero</b> (un campo de <code>list</code>, una variable o el ${campos} de un nodo) para reasignarlo, o el <b>data</b> de un nodo para cambiarlo. Toca una <b>flecha</b> para cortarla (= <code>NULL</code>).`;
@@ -452,7 +478,21 @@ export function montarListas(
           value="${valor}" data-foco="entrada-dato">
         <button type="submit" class="boton">Aceptar</button>
         <button type="button" class="boton boton-sutil" data-accion="cancelar">Cancelar</button>
-      </form>`;
+      </form>
+      ${
+        conVariables
+          ? htmlGuardarEn(variablesDe(estado), null, `O guarda <code>${esc(nombre)}->data</code> en`, { conNoGuardar: false, accion: 'guardar-dato' })
+          : ''
+      }`;
+  }
+
+  /** Panel «Variables» con printf, return (nivel 4) y la «Salida». */
+  function dibujarVariables(estado) {
+    if (!conVariables) return;
+    $('.variables-lista').innerHTML = htmlVariables(variablesDe(estado), {
+      conRetorno: !laboratorio,
+      ayuda: 'Para guardar un dato, toca el <code>data</code> de un nodo y elige <b>Guardar en</b>.',
+    });
   }
 
   function dibujarMensaje() {
@@ -498,7 +538,19 @@ export function montarListas(
    */
   function dibujarBloqueo() {
     const bloqueado = Boolean(bloqueo(sesion));
+    const retorno = retornoDe(sesion);
     raiz.querySelector('.listas-juego').classList.toggle('bloqueado', bloqueado);
+    raiz.querySelector('.listas-juego').classList.toggle('terminado', Boolean(retorno) && !bloqueado);
+    if (!bloqueado && retorno) {
+      // Después de return la función terminó (MVP-19): quedan Deshacer y Reiniciar.
+      for (const boton of raiz.querySelectorAll('button[data-accion]')) {
+        if (['deshacer', 'reiniciar'].includes(boton.dataset.accion) || boton.disabled) continue;
+        boton.disabled = true;
+        boton.dataset.porBloqueo = '';
+      }
+      $('#ayuda').innerHTML = `La función terminó con <code>return ${esc(retorno.nombre)};</code>: usa <b>Deshacer</b> para seguir o <b>Reiniciar</b>.`;
+      return;
+    }
     if (!bloqueado) return;
     for (const boton of raiz.querySelectorAll('button[data-accion]')) {
       if (boton.dataset.accion === 'deshacer' || boton.disabled) continue;
@@ -515,6 +567,7 @@ export function montarListas(
     dibujarTablero(estado);
     dibujarAyuda(estado);
     dibujarPanelDato(estado);
+    dibujarVariables(estado);
     dibujarMensaje();
     dibujarCodigo();
     dibujarBloqueo();
@@ -529,7 +582,7 @@ export function montarListas(
   }
 
   function redibujarFlechas() {
-    const bloqueado = Boolean(bloqueo(sesion));
+    const bloqueado = Boolean(bloqueo(sesion) || retornoDe(sesion));
     const { corte } = dibujarFlechas(contenido, svg, estadoActual(sesion), fuenteSeleccionada(), { cortables: !bloqueado });
     ubicarBotonCortar(bloqueado ? null : corte);
     const tablero = $('.tablero');
@@ -560,7 +613,7 @@ export function montarListas(
 
   /** Corta el puntero: lo deja en NULL, con su línea de C y Deshacer. */
   function cortar(fuente) {
-    if (!fuente || bloqueo(sesion)) return;
+    if (!fuente || bloqueo(sesion) || retornoDe(sesion)) return;
     aplicar(reasignar(estadoActual(sesion), fuente, { nulo: true }));
   }
 
@@ -603,19 +656,33 @@ export function montarListas(
   function mensajeNivelSuperado() {
     const op = operacionDelNivel(nivel);
     const siguiente = siguienteNivel(nivel);
-    const acciones = [{ texto: `Programa ${op.funcion} en IDE C`, href: enlaceOperacion(op), externo: true }];
+    const acciones = op ? [{ texto: `Programa ${op.funcion} en IDE C`, href: enlaceOperacion(op), externo: true }] : [];
     acciones.push(
       siguiente
         ? { texto: `Siguiente: nivel ${siguiente.numero}`, href: hrefDe(RUTAS.listas, { nivel: siguiente.numero }) }
         : { texto: 'Volver al menú', href: hrefDe(RUTAS.inicio) },
     );
+    if (!op) {
+      // Ejercicio propio con return (MVP-19): sin botón hacia IDE C.
+      const retorno = retornoDe(sesion);
+      return {
+        tipo: 'exito',
+        titulo: `¡Nivel ${nivel.numero} superado!`,
+        textos: [
+          `<code>return ${esc(retorno.nombre)};</code> retorna <code>${esc(String(retorno.valor))}</code>, el dato mayor, y la lista quedó igual: <code>${esc(textoObjetivo(nivel))}</code>.`,
+          'Guardar un dato en una variable y retornarlo es como terminan las funciones que buscan algo en una estructura.',
+          ...(siguiente ? [] : [`Completaste los ${NIVELES_LISTAS.length} niveles de listas enlazadas.`]),
+        ],
+        acciones,
+      };
+    }
     return {
       tipo: 'exito',
       titulo: `¡Nivel ${nivel.numero} superado!`,
       textos: [
         `La lista quedó <code>${esc(textoObjetivo(nivel))}</code>, sin fugas y con <code>tail</code>, los <code>prev</code> y <code>current</code> bien. Acabas de hacer a mano un <code>${esc(op.id)}</code>.`,
         `En IDE C se programa en el <b>paso ${op.paso} del ${esc(op.lab.titulo)}</b>: <code>${esc(op.firma)}</code>.`,
-        ...(siguiente ? [] : ['Completaste los 3 niveles de listas enlazadas.']),
+        ...(siguiente ? [] : [`Completaste los ${NIVELES_LISTAS.length} niveles de listas enlazadas.`]),
       ],
       acciones,
     };
@@ -707,7 +774,7 @@ export function montarListas(
       case 'flecha': {
         // Tocar una flecha selecciona su puntero y muestra «Cortar (= NULL)» (el doble clic se
         // resuelve al comienzo de alTocar).
-        if (bloqueo(sesion) || modo?.tipo === 'free') return;
+        if (bloqueo(sesion) || retornoDe(sesion) || modo?.tipo === 'free') return;
         const fuente = fuenteDeFlecha(boton);
         ultimoClicFlecha = evento.pointerType === 'touch' ? null : { fuente, t: performance.now() };
         modo = { tipo: 'puntero', fuente };
@@ -717,6 +784,20 @@ export function montarListas(
       }
       case 'cortar':
         return modo?.tipo === 'puntero' && cortar(modo.fuente);
+      // Variables (MVP-19)
+      case 'guardar-dato':
+        return modo?.tipo === 'dato' && aplicar(guardarDato(estado, modo.nodo, boton.dataset.destino || NUEVA));
+      case 'var-declarar':
+        return aplicar(declararInt(estado));
+      case 'var-printf':
+        return aplicar(imprimirInt(estado, boton.dataset.var));
+      case 'var-return': {
+        const r = retornarInt(estado, boton.dataset.var);
+        aplicar(r);
+        // return termina la función: el nivel se comprueba solo.
+        if (r.ok && nivel) comprobar();
+        return;
+      }
       case 'crear-nodo': {
         const r = crearNodoLibre(estado);
         aplicar(r);

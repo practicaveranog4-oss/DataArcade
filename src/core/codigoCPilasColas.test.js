@@ -1,17 +1,19 @@
 import { describe, it, expect } from 'vitest';
 import { TDA } from './pilasColas.js';
 import { codigoCPilasColas, textoCodigoC, literalC, tipoC, declaracionC } from './codigoCPilasColas.js';
-import { NIVELES_PILAS_COLAS, aplicar, crearPartida, crearPartidaLibre } from './nivelesPilasColas.js';
+import { NIVELES_PILAS_COLAS, aplicar, crearPartida, crearPartidaLibre, NUEVA } from './nivelesPilasColas.js';
 
-/** Aplica operaciones ([op] o [op, valor]) y devuelve la partida final. */
+/** Aplica operaciones ([op], [op, valor] o [op, valor, opciones]) y devuelve la partida final. */
 function jugar(partida, operaciones) {
   let p = partida;
   for (const paso of operaciones) {
-    const [op, valor] = Array.isArray(paso) ? paso : [paso];
-    p = aplicar(p, op, valor).partida;
+    const [op, valor, opciones] = Array.isArray(paso) ? paso : [paso];
+    p = aplicar(p, op, valor, opciones).partida;
   }
   return p;
 }
+const nueva = { guardarEn: NUEVA };
+const en = (nombre) => ({ guardarEn: nombre });
 
 /** Código C de una partida, como texto. */
 const codigo = (p) =>
@@ -53,7 +55,7 @@ describe('Código C: literales y tipos', () => {
 
 describe('Código C: una línea por acción', () => {
   it('pila en Práctica libre: push, int x = pop, top e isEmpty', () => {
-    const p = jugar(crearPartidaLibre(TDA.PILA), [['push', 3], ['push', 5], 'top', 'pop', 'isEmpty']);
+    const p = jugar(crearPartidaLibre(TDA.PILA), [['push', 3], ['push', 5], 'top', ['pop', undefined, nueva], 'isEmpty']);
     expect(codigo(p)).toBe(
       [
         'Stack * pila = createStack();',
@@ -67,7 +69,7 @@ describe('Código C: una línea por acción', () => {
   });
 
   it('cola en Práctica libre: enqueue, dequeue, front e isEmpty verdadero', () => {
-    const p = jugar(crearPartidaLibre(TDA.COLA), [['enqueue', 7], 'front', 'dequeue', 'isEmpty']);
+    const p = jugar(crearPartidaLibre(TDA.COLA), [['enqueue', 7], 'front', ['dequeue', undefined, nueva], 'isEmpty']);
     expect(codigo(p)).toBe(
       [
         'Queue * cola = createQueue();',
@@ -79,16 +81,45 @@ describe('Código C: una línea por acción', () => {
     );
   });
 
-  it('declara la variable una sola vez y después la reutiliza', () => {
-    const p = jugar(crearPartidaLibre(TDA.PILA), [['push', 1], ['push', 2], 'top', 'pop', 'top', 'pop']);
+  it('selector «Guardar en» (MVP-19): variable nueva, la misma otra vez o no guardar', () => {
+    const p = jugar(crearPartidaLibre(TDA.PILA), [
+      ['push', 1], ['push', 2], ['push', 3],
+      'top', ['pop', undefined, nueva],
+      'top', ['pop', undefined, en('x')],
+      'top', ['pop', undefined, { guardarEn: null }],
+    ]);
     const lineas = codigoCPilasColas({ tda: TDA.PILA, historial: p.historial }).map((l) => l.codigo);
-    expect(lineas.filter((l) => l.includes('pop'))).toEqual(['int x = pop(pila);', 'x = pop(pila);']);
+    expect(lineas.filter((l) => l.includes('pop'))).toEqual(['int x = pop(pila);', 'x = pop(pila);', 'pop(pila);']);
+    expect(p.variables.lista).toEqual([{ nombre: 'x', tipo: 'int', asignada: true, valor: 2 }]);
   });
 
-  it('con valores de distinto tipo usa una variable por tipo', () => {
-    const p = jugar(crearPartidaLibre(TDA.PILA), [['push', 1], ['push', 'hola'], 'top', 'pop', 'top', 'pop']);
+  it('con valores de distinto tipo cada variable nueva toma su tipo y su nombre', () => {
+    const p = jugar(crearPartidaLibre(TDA.PILA), [['push', 1], ['push', 'hola'], 'top', ['pop', undefined, nueva], 'top', ['pop', undefined, nueva]]);
     const lineas = codigoCPilasColas({ tda: TDA.PILA, historial: p.historial }).map((l) => l.codigo);
     expect(lineas.filter((l) => l.includes('pop'))).toEqual(['char * s = pop(pila);', 'int x = pop(pila);']);
+  });
+
+  it('guardar en una variable de otro tipo es un error y no saca nada', () => {
+    const p = jugar(crearPartidaLibre(TDA.PILA), [['push', 1], ['push', 'hola'], 'top', ['pop', undefined, nueva], 'top']);
+    const r = aplicar(p, 'pop', undefined, en('s'));
+    expect(r.mensaje.tipo).toBe('error');
+    expect(r.partida.estructura.elementos).toEqual([1]);
+  });
+
+  it('declarar e imprimir variables (MVP-19): int y; y printf con el formato del tipo', () => {
+    const p = jugar(crearPartidaLibre(TDA.COLA), [['enqueue', 'Ana'], ['dequeue', undefined, nueva], ['printf', 's'], ['declarar']]);
+    expect(codigo(p).split('\n').slice(-3)).toEqual([
+      'char * s = dequeue(cola);  // s vale "Ana"',
+      'printf("%s\\n", s);',
+      'int x;',
+    ]);
+    expect(p.variables.salida).toEqual(['Ana']);
+    expect(aplicar(p, 'printf', 'x').mensaje.textos[0]).toContain('basura');
+  });
+
+  it('declarar o imprimir no anula un top ya revisado', () => {
+    const p = jugar(crearPartidaLibre(TDA.PILA), [['push', 4], 'top', ['declarar']]);
+    expect(aplicar(p, 'pop', undefined, nueva).mensaje.tipo).toBe('ok');
   });
 
   it('las operaciones que fallan no generan código', () => {

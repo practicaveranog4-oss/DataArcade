@@ -5,7 +5,7 @@ punteros) e **[IDE C](https://practicaveranog4-oss.github.io/ide-c-mejorado/)** 
 probarla en C real). Este archivo es la referencia común: si una decisión cambia, se actualiza aquí
 primero, con fecha y motivo, y después el código.
 
-Última actualización: 18-12-2026 (MVP-18: cortar cualquier flecha; respuestas del profesor sobre MVP-17, MVP-18 y MVP-19: selector
+Última actualización: 18-12-2026 (MVP-19: variables, printf, return y nivel 4 de Listas; MVP-18: cortar cualquier flecha; respuestas del profesor sobre MVP-17, MVP-18 y MVP-19: selector
 «Guardar en» en `pop` y `dequeue`, `top` como comentario, tipos según el nivel, `return` solo en
 los niveles; enlace de Pilas y colas al Lab 1 de IDE C, manteniendo los nombres de DataArcade).
 Antes, 17-12-2026 (MVP-17: detalles del laboratorio de Listas). Antes, 17-12-2026 (sesión presencial con el profesor: `top` antes de cada `pop` en
@@ -296,6 +296,8 @@ Sigue el Lab 3 de IDE C (revisado el 14-12-2026, solo lectura):
   `popCurrent`, en lista doble. Se definen como datos (`src/core/nivelesListas.js`); al superar un
   nivel con **Comprobar** aparece «¡Nivel N superado!» con dos botones: «Programa NOMBRE en
   IDE C» (con `&funcion=`) y «Siguiente: nivel N+1».
+  Desde el 18-12-2026 hay un **nivel 4 «Buscar el mayor»** (MVP-19): ejercicio propio con
+  variables y `return`, sin botón hacia IDE C (sección 6, «Variables auxiliares»).
 - **Acceso permanente a IDE C:** en Listas enlazadas (Práctica libre y niveles) hay siempre un
   bloque «Si quieres practicar código, pruébalo en IDE C» con el botón «IDE C - Lab 2», que abre
   `?ej=lab2-lista` (sin `&funcion=`) en otra pestaña.
@@ -348,7 +350,7 @@ Sigue el Lab 3 de IDE C (revisado el 14-12-2026, solo lectura):
     conteo de clics del navegador, porque el primer clic redibuja el tablero.
   - Las flechas que salen de un nodo liberado o perdido no se pueden cortar (en C ya no hay forma
     de nombrar ese nodo). Con el tablero bloqueado (sección 2) tampoco: solo Deshacer.
-- **Variables auxiliares (MVP-19 #29):** en todos los TDAs se puede guardar un dato en una variable
+- **Variables auxiliares (MVP-19 #29):** se puede guardar un dato en una variable
   en pantalla (`int x = pop(pila);`, `int x = aux->data;`) y después imprimirlo (en una zona
   «Salida») o retornarlo (`return x;`). Una variable sin asignar parte en `?` e imprimirla o
   retornarla es error pedagógico, como en la sección 2. Las variables y su valor se ven en la
@@ -367,6 +369,26 @@ Sigue el Lab 3 de IDE C (revisado el 14-12-2026, solo lectura):
     porque ahí no hay una función que terminar.
   - **En qué niveles:** las variables van en los niveles donde el ejercicio las necesite, no en
     todos.
+  - **Implementado (MVP-19, 18-12-2026; alcance elegido por el usuario):**
+    - **Dónde:** variables y `printf` en la Práctica libre de Pilas y colas y de Listas. Los
+      niveles 1 a 3 de ambos minijuegos siguen igual (su objetivo no necesita variables: en Pilas
+      y colas `pop` sigue escribiendo solo `int x = pop(pila);` o `char c = pop(pila);`).
+    - **Pilas y colas:** el selector «Guardar … en» (`x`, `y`, «+ nueva», «no guardar») está
+      siempre a la vista sobre el panel «Variables» y vale para el próximo `pop` o `dequeue`. Parte
+      en «+ nueva» y después queda en la última variable usada (un solo toque, como antes).
+      Guardar un valor en una variable de otro tipo es un error y no saca nada de la estructura.
+    - **Listas:** al tocar el `data` de un nodo, el panel ofrece cambiarlo o «O guarda
+      `list->head->data` en: x · + nueva» (`int x = list->head->data;`). Copiar un `data` con basura
+      o de un nodo liberado es error (sección 2). Solo hay variables `int`, como `data`.
+    - **Panel «Variables»:** cada variable con su valor (`int x = 9`, `int y = ?`), su botón
+      `printf` y la zona «Salida»; «+ int» declara una variable sin valor (`int y;`). Máximo 5
+      variables, con nombres de C según el tipo: `x, y, z…` (`int`), `c, d…` (`char`), `s, t…`
+      (`char *`). Las variables viven en el estado de cada paso, así que Deshacer y Reiniciar las
+      mantienen al día. La lógica es `src/core/variables.js`, pensada para reutilizarla en Tabla hash.
+    - **Nivel 4 de Listas «Buscar el mayor»** (ejercicio propio, sin botón hacia IDE C): la lista
+      `4 → 9 → 2 → 7` debe quedar igual; el estudiante guarda el dato mayor en una variable y toca
+      `return`. Al hacer `return` la función termina: el nivel se comprueba solo y quedan solo
+      Deshacer y Reiniciar. La pista sugiere recorrer con `list->current`, pero no se exige.
   - **Pendiente al terminar MVP-19 (decidido el 18-12-2026):** agregar a la Práctica libre de Pilas y
     colas la detección de `copia_pila` (Lab 1, paso 4), con su felicitación y el botón directo
     «Prográmalo en IDE C» (`?ej=lab1-tda&funcion=copia_pila`). Hoy no se puede copiar una pila

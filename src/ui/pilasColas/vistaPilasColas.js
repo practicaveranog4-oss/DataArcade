@@ -11,6 +11,9 @@
 // En Práctica libre se pueden agregar pilas y colas auxiliares (MVP-15) y mover elementos entre
 // ellas con el panel «Mover» (o tocando un elemento: se elige desde arriba hasta él). El nivel 4
 // «Invertir una pila» (MVP-16) usa las mismas auxiliares, con top, isEmpty y Comprobar.
+// Variables (MVP-19, solo Práctica libre): el selector «Guardar en» elige dónde queda lo que
+// devuelven pop y dequeue (una variable, una nueva o no guardarlo); cada variable se puede
+// imprimir con printf en la zona «Salida». top y front siguen mostrando su valor como comentario.
 import { OPERACIONES_TDA, TDA } from '../../core/pilasColas.js';
 import {
   NIVELES_PILAS_COLAS,
@@ -37,6 +40,8 @@ import {
 } from '../../core/estructurasAuxiliares.js';
 import { htmlMensaje, esc } from '../componentes/mensaje.js';
 import { enlaceLab, enlaceOperacion, operacionNivelPilasColas, LABS } from '../../core/ideC.js';
+import { NUEVA, buscarVariable } from '../../core/variables.js';
+import { htmlVariables, htmlGuardarEn } from '../componentes/variables.js';
 import { hrefDe, RUTAS } from '../../core/rutas.js';
 import './pilasColas.css';
 
@@ -136,6 +141,9 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel }
   // Práctica libre y nivel 4 usan estructuras auxiliares y el panel «Mover» (MVP-15, MVP-16).
   const conAuxiliares = !nivel || nivel.tipo === 'invertirPila';
   historial = [nuevaPartida()];
+  // Dónde guardar lo que devuelven pop y dequeue (MVP-19): nombre de variable, NUEVA o '' (no guardar).
+  // Por defecto la última variable usada, para que siga siendo un solo toque.
+  let guardarEn = NUEVA;
   // Movimiento elegido en el panel «Mover» (MVP-15): origen, destino y cuántos desde arriba.
   let seleccion = { origen: null, destino: null, cantidad: 1 };
 
@@ -153,6 +161,7 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel }
         <div class="mensaje" role="status"></div>
         ${conAuxiliares ? '<div class="pc-auxiliares"></div>' : ''}
         <div class="pc-controles"></div>
+        ${nivel ? '' : '<div class="pc-variables"></div>'}
         ${
           nivel?.tipo === 'parentesis'
             ? `<div class="pc-veredicto" role="group" aria-label="¿Está balanceada?">
@@ -460,6 +469,18 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel }
     pre.scrollTop = pre.scrollHeight;
   }
 
+  /** Selector «Guardar en» y panel de variables con su salida (Práctica libre). */
+  function dibujarVariables() {
+    if (nivel) return;
+    const p = partida();
+    // Si la variable elegida ya no existe (Deshacer), se vuelve a «+ nueva».
+    if (guardarEn && guardarEn !== NUEVA && !buscarVariable(p.variables, guardarEn)) guardarEn = NUEVA;
+    const sacar = p.estructura.tipo === TDA.PILA ? 'pop' : 'dequeue';
+    $('.pc-variables').innerHTML =
+      htmlGuardarEn(p.variables, guardarEn, `Guardar lo que devuelve <code>${sacar}</code> en`) +
+      htmlVariables(p.variables, { conRetorno: false });
+  }
+
   function dibujarBotones() {
     const p = partida();
     for (const boton of raiz.querySelectorAll('[data-op]')) boton.disabled = p.terminado;
@@ -478,6 +499,7 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel }
 
   function dibujar() {
     dibujarEscenario();
+    dibujarVariables();
     dibujarMensaje();
     dibujarLlamadas();
     dibujarCodigoC();
@@ -515,10 +537,16 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel }
     return normalizarValor(escrito);
   }
 
-  function operar(op) {
+  function operar(op, argumento) {
     const antes = partida();
     const insertar = op === 'push' || op === 'enqueue';
-    const r = aplicar(antes, op, !nivel && insertar ? valorLibre() : undefined);
+    const sacar = op === 'pop' || op === 'dequeue';
+    const valor = !nivel && insertar ? valorLibre() : argumento;
+    const opciones = !nivel && sacar ? { guardarEn: guardarEn || null } : {};
+    const r = aplicar(antes, op, valor, opciones);
+    // Tras guardar en una variable nueva, esa queda elegida para el próximo pop o dequeue.
+    const ultima = r.partida.historial.at(-1);
+    if (!nivel && sacar && r.partida.historial !== antes.historial && ultima?.guardarEn) guardarEn = ultima.guardarEn.nombre;
     if (!nivel && insertar && r.partida.historial !== antes.historial) $('#valor-libre').value = '';
     const cambio =
       r.partida.historial !== antes.historial ||
@@ -561,6 +589,13 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel }
     const boton = evento.target.closest('button');
     if (!boton || boton.disabled || !raiz.contains(boton)) return;
     if (boton.dataset.op) return operar(boton.dataset.op);
+    // Variables (MVP-19): elegir destino, declarar int o imprimir.
+    if (boton.dataset.accion === 'var-destino') {
+      guardarEn = boton.dataset.destino;
+      return dibujarVariables();
+    }
+    if (boton.dataset.accion === 'var-declarar') return operar('declarar');
+    if (boton.dataset.accion === 'var-printf') return operar('printf', boton.dataset.var);
     if (boton.dataset.agregar) return aplicarCambio(agregarAuxiliar(partida(), boton.dataset.agregar), (p) => {
       // La nueva auxiliar queda como destino del próximo movimiento.
       seleccion.destino = p.auxiliares[p.auxiliares.length - 1].nombre;

@@ -13,10 +13,21 @@ import {
   crearEstado,
   nodosPerdidos,
   BASURA,
+  ERRORES,
 } from './listaEnlazada.js';
+import {
+  crearVariables,
+  asignar as asignarVariable,
+  declarar as declararVariable,
+  imprimir as imprimirVariable,
+  retornar as retornarVariable,
+} from './variables.js';
 
 /** Error de interacción (no es un error de C, sino algo que no se puede expresar). */
 export const ERROR_NO_NOMBRABLE = 'NO_NOMBRABLE';
+
+/** Error al usar una variable int (MVP-19): tipo, máximo de variables, basura al imprimir… */
+export const ERROR_VARIABLE = 'VARIABLE';
 
 /** La acción es válida en C pero no cambia nada (p. ej. `aux = NULL;` cuando aux ya vale NULL). */
 export const SIN_CAMBIO = 'SIN_CAMBIO';
@@ -182,6 +193,67 @@ export function clasificarNodos(estado) {
 }
 
 // ---------------------------------------------------------------------------
+// Variables int, printf y return (MVP-19, variables.js)
+// ---------------------------------------------------------------------------
+// Viven en estado.variables (se crea al usarlas por primera vez), así Deshacer y Reiniciar las
+// mantienen al día junto con la memoria.
+
+/** Variables del estado (vacías si todavía no se usó ninguna). */
+export const variablesDe = (estado) => estado.variables ?? crearVariables();
+
+function conVariables(estado, vars) {
+  const nuevo = structuredClone(estado);
+  nuevo.variables = vars;
+  return nuevo;
+}
+
+const errorVariable = (estado, mensaje) => ({ ok: false, estado, error: { tipo: ERROR_VARIABLE, mensaje } });
+
+/**
+ * `int x = aux->data;` (o `x = aux->data;`): guarda el data de un nodo en una variable.
+ * `destino` es el nombre de una variable que existe o NUEVA.
+ */
+export function guardarDato(estado, idNodo, destino) {
+  const expresion = nombrar(estado, idNodo);
+  if (!expresion) return noNombrable(estado, 'Ese nodo está perdido: ninguna variable llega a él, así que no se puede leer su data.', idNodo);
+  const nodo = estado.nodos[idNodo];
+  if (nodo.liberado) {
+    return { ok: false, estado, error: { tipo: ERRORES.USO_LIBERADO, mensaje: `${expresion} apunta a un nodo ya liberado: leer su data es usar memoria liberada.`, nodo: idNodo } };
+  }
+  if (nodo.data === BASURA) {
+    return {
+      ok: false,
+      estado,
+      error: { tipo: ERRORES.COPIA_BASURA, mensaje: `${expresion}->data tiene basura (?): copiarla a una variable no sirve. Primero asígnale un valor.`, nodo: idNodo },
+    };
+  }
+  const r = asignarVariable(variablesDe(estado), destino, nodo.data, `${expresion}->data`);
+  if (!r.ok) return errorVariable(estado, r.error.mensaje);
+  return { ok: true, estado: conVariables(estado, r.vars), linea: r.linea, avisos: [], variable: r.nombre };
+}
+
+/** `int y;`: declara una variable int sin valor (queda con basura). */
+export function declararInt(estado) {
+  const r = declararVariable(variablesDe(estado), 'int');
+  if (!r.ok) return errorVariable(estado, r.error.mensaje);
+  return { ok: true, estado: conVariables(estado, r.vars), linea: r.linea, avisos: [], variable: r.nombre };
+}
+
+/** `printf("%d\n", x);` */
+export function imprimirInt(estado, nombre) {
+  const r = imprimirVariable(variablesDe(estado), nombre);
+  if (!r.ok) return errorVariable(estado, r.error.mensaje);
+  return { ok: true, estado: conVariables(estado, r.vars), linea: r.linea, avisos: [], texto: r.texto };
+}
+
+/** `return x;`: termina el ejercicio (solo en los niveles que lo piden). */
+export function retornarInt(estado, nombre) {
+  const r = retornarVariable(variablesDe(estado), nombre);
+  if (!r.ok) return errorVariable(estado, r.error.mensaje);
+  return { ok: true, estado: conVariables(estado, r.vars), linea: r.linea, avisos: [], valor: r.valor };
+}
+
+// ---------------------------------------------------------------------------
 // Sesión: estado actual + historial para Deshacer y Reiniciar
 // ---------------------------------------------------------------------------
 
@@ -218,12 +290,15 @@ export function bloqueo(sesion) {
 
 export const estaBloqueada = (sesion) => bloqueo(sesion) !== null;
 
+/** Valor retornado con return ({ nombre, tipo, valor }) o null: después de return no hay más acciones. */
+export const retornoDe = (sesion) => variablesDe(estadoActual(sesion)).retorno;
+
 /**
- * Agrega el resultado de una operación exitosa. Si falló, o si el tablero está bloqueado por una
- * fuga (solo se puede deshacer), la sesión queda igual.
+ * Agrega el resultado de una operación exitosa. Si falló, si el tablero está bloqueado por una
+ * fuga (solo se puede deshacer) o si la función ya terminó con return, la sesión queda igual.
  */
 export function registrar(sesion, resultado) {
-  if (!resultado.ok || estaBloqueada(sesion)) return sesion;
+  if (!resultado.ok || estaBloqueada(sesion) || retornoDe(sesion)) return sesion;
   return { ...sesion, pasos: [...sesion.pasos, { estado: resultado.estado, linea: resultado.linea }] };
 }
 

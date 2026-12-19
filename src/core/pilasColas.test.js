@@ -333,7 +333,7 @@ describe('Niveles de Pilas y colas', () => {
       r = aplicar(r.partida, 'top');
       expect(r.mensaje.textos[0]).toContain('`x`');
       r = aplicar(r.partida, 'pop');
-      expect(r.mensaje.textos[0]).toContain('devuelve `x`');
+      expect(r.mensaje.textos[0]).toContain('saca `x` sin guardarlo');
       r = aplicar(r.partida, 'top');
       r = aplicar(r.partida, 'pop');
       expect(aplicar(r.partida, 'isEmpty').mensaje.textos[0]).toContain('`true`');
@@ -346,7 +346,7 @@ describe('Niveles de Pilas y colas', () => {
       r = aplicar(r.partida, 'enqueue', 2);
       expect(aplicar(r.partida, 'front').mensaje.textos[0]).toContain('`1`');
       r = aplicar(r.partida, 'dequeue');
-      expect(r.mensaje.textos[0]).toContain('devuelve `1`');
+      expect(r.mensaje.textos[0]).toContain('saca `1` sin guardarlo');
       expect(r.partida.historial.map((h) => h.llamada)).toEqual(['enqueue(cola, 1)', 'enqueue(cola, 2)', 'dequeue(cola)']);
     });
 

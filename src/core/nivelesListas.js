@@ -11,6 +11,7 @@
 //
 // Los tres niveles usan lista doble, como el Lab 2 (DECISIONES.md, sección 3).
 import { compararConObjetivo } from './listaEnlazada.js';
+import { variablesDe } from './accionesLista.js';
 import { OPERACIONES } from './ideC.js';
 
 export const NIVELES_LISTAS = [
@@ -50,6 +51,21 @@ export const NIVELES_LISTAS = [
     inicial: { lista: [3, 5, 7, 9], current: 1, locales: ['aux'], doble: true },
     objetivo: { lista: [3, 7, 9], current: 1 },
   },
+  {
+    // Ejercicio propio de DataArcade (MVP-19, 18-12-2026): usa variables y return. No es una
+    // función del Lab 2, así que no tiene botón hacia IDE C (DECISIONES.md, sección 6).
+    id: 'buscar-mayor',
+    numero: 4,
+    titulo: 'Buscar el mayor',
+    operacion: null,
+    etiqueta: 'return',
+    enunciado:
+      'Busca el dato <b>mayor</b> de la lista, guárdalo en una variable <code>int</code> y termina con <code>return</code>. La lista no debe cambiar.',
+    pista:
+      'Recorre la lista moviendo <code>list->current</code> desde <code>list->head</code>. Toca el <code>data</code> del nodo que buscas y elige <b>Guardar en</b>: se escribe <code>int x = list->current->data;</code>. Después toca <b>return</b> junto a la variable.',
+    inicial: { lista: [4, 9, 2, 7], current: null, locales: ['aux'], doble: true },
+    objetivo: { lista: [4, 9, 2, 7], retorno: 9 },
+  },
 ];
 
 /** Busca un nivel por su número (1, 2, 3...) o undefined. Acepta texto ('2') de la URL. */
@@ -63,10 +79,14 @@ export function siguienteNivel(nivel) {
   return NIVELES_LISTAS.find((n) => n.numero === nivel.numero + 1);
 }
 
-/** Operación del Lab 2 del nivel (con su paso y función de IDE C). */
+/** Operación del Lab 2 del nivel (con su paso y función de IDE C), o null si es un ejercicio propio. */
 export function operacionDelNivel(nivel) {
+  if (!nivel.operacion) return null;
   return { id: nivel.operacion, ...OPERACIONES[nivel.operacion], doble: nivel.inicial.doble };
 }
+
+/** ¿El nivel termina con return (MVP-19)? */
+export const pideRetorno = (nivel) => nivel?.objetivo.retorno !== undefined;
 
 /** Texto del objetivo, p. ej. "3 → 5 → 7 → NULL". */
 export function textoObjetivo(nivel) {
@@ -74,13 +94,27 @@ export function textoObjetivo(nivel) {
   return lista.length ? `${lista.join(' → ')} → NULL` : 'NULL';
 }
 
-/** Texto de a dónde debe quedar list->current en el objetivo. */
+/** Texto de a dónde debe quedar list->current en el objetivo (null si el nivel no lo pide). */
 export function textoCurrentObjetivo(nivel) {
   const { lista, current } = nivel.objetivo;
+  if (current === undefined) return null;
   return current === null ? 'NULL' : `el nodo ${lista[current]}`;
 }
 
 /** Revisa si el estado cumple el objetivo del nivel (lista, current, tail, prev, sin fugas). */
 export function comprobarNivel(nivel, estado) {
-  return compararConObjetivo(estado, { lista: nivel.objetivo.lista, current: nivel.objetivo.current });
+  const resultado = compararConObjetivo(estado, { lista: nivel.objetivo.lista, current: nivel.objetivo.current });
+  if (!pideRetorno(nivel)) return resultado;
+  // Nivel con return: además de dejar la lista igual, debe retornar el valor pedido.
+  const retorno = variablesDe(estado).retorno;
+  const problemas = [...resultado.problemas];
+  if (!retorno) {
+    problemas.unshift({ tipo: 'SIN_RETORNO', mensaje: 'Falta terminar con return: guarda el dato en una variable int y retórnalo.' });
+  } else if (retorno.valor !== nivel.objetivo.retorno) {
+    problemas.unshift({
+      tipo: 'RETORNO_DISTINTO',
+      mensaje: `Retornaste ${retorno.valor}, pero el dato mayor de la lista es ${nivel.objetivo.retorno}. Usa Deshacer para corregirlo.`,
+    });
+  }
+  return { cumple: problemas.length === 0, problemas };
 }

@@ -36,6 +36,7 @@ import {
   consultarVacia,
   isEmpty,
 } from './pilasColas.js';
+import { crearVariables, asignar, declarar, imprimir, NUEVA } from './variables.js';
 
 export const NIVELES_PILAS_COLAS = [
   {
@@ -105,7 +106,16 @@ export const LARGO_MAXIMO_VALOR = 6;
  * guarda las pilas y colas auxiliares (MVP-15, estructurasAuxiliares.js).
  */
 export function crearPartidaLibre(tda) {
-  return { nivel: { tipo: 'libre', tda }, estructura: crear(tda), auxiliares: [], historial: [], terminado: false, ultimo: null };
+  return {
+    nivel: { tipo: 'libre', tda },
+    estructura: crear(tda),
+    auxiliares: [],
+    // Variables para guardar lo que devuelven pop y dequeue, e imprimirlo (MVP-19, variables.js).
+    variables: crearVariables(),
+    historial: [],
+    terminado: false,
+    ultimo: null,
+  };
 }
 
 /**
@@ -161,7 +171,7 @@ function registrar(partida, resultado, operacion, cambios = {}) {
 const sinCambio = (partida, tipo, ...textos) => ({ partida: { ...partida, ultimo: null }, mensaje: { tipo, textos } });
 
 /** Operaciones que no cambian la pila principal: no anulan un top ya revisado. */
-const NO_CAMBIAN_PILA = ['top', 'front', 'isEmpty', 'crearAuxiliar'];
+const NO_CAMBIAN_PILA = ['top', 'front', 'isEmpty', 'crearAuxiliar', 'declarar', 'printf'];
 
 /**
  * ¿Se revisó el tope de la pila principal con top después de su último cambio? Regla general de
@@ -465,7 +475,25 @@ function aplicarInvertir(partida, operacion) {
 // Práctica libre
 // ---------------------------------------------------------------------------
 
-function aplicarLibre(partida, operacion, valor) {
+/**
+ * Variables en Práctica libre (MVP-19): `declarar` agrega una variable int sin valor (`int y;`) y
+ * `printf` imprime una variable en la zona «Salida». Van al historial para el código C y Deshacer.
+ */
+function aplicarVariable(partida, operacion, nombre) {
+  const vars = partida.variables ?? crearVariables();
+  const r = operacion === 'declarar' ? declarar(vars, 'int') : imprimir(vars, nombre);
+  if (!r.ok) return sinCambio(partida, 'error', r.error.mensaje);
+  const llamada = r.linea.slice(0, -1); // sin el punto y coma, como las demás llamadas
+  const entrada = { operacion, llamada, nombre: r.nombre ?? nombre, codigo: r.linea };
+  const p = { ...partida, variables: r.vars, historial: [...partida.historial, entrada], ultimo: null };
+  const texto = operacion === 'declarar'
+    ? `\`${r.linea}\` declara \`${r.nombre}\` sin valor: tiene basura (?) hasta que guardes algo en ella.`
+    : `\`${r.linea}\` muestra \`${r.texto}\` en la salida.`;
+  return { partida: p, mensaje: { tipo: 'ok', textos: [texto] } };
+}
+
+function aplicarLibre(partida, operacion, valor, { guardarEn = null } = {}) {
+  if (operacion === 'declarar' || operacion === 'printf') return aplicarVariable(partida, operacion, valor);
   const insertar = { push, enqueue }[operacion];
   const sacar = { pop, dequeue }[operacion];
   if (insertar) {
@@ -480,7 +508,17 @@ function aplicarLibre(partida, operacion, valor) {
     if (operacion === 'pop' && !topRevisado(partida)) return exigirTop(partida);
     const r = sacar(partida.estructura);
     if (!r.ok) return sinCambio(partida, 'error', r.error.mensaje);
-    return { partida: registrar(partida, r, operacion), mensaje: { tipo: 'ok', textos: [`\`${r.llamada}\` devuelve \`${fmt(r.valor)}\`.`] } };
+    // Selector «Guardar en» (MVP-19): una variable que existe, NUEVA o null (no guardar).
+    if (!guardarEn) {
+      const p = registrar(partida, r, operacion);
+      p.historial[p.historial.length - 1].guardarEn = null;
+      return { partida: p, mensaje: { tipo: 'ok', textos: [`\`${r.llamada};\` saca \`${fmt(r.valor)}\` sin guardarlo.`] } };
+    }
+    const a = asignar(partida.variables ?? crearVariables(), guardarEn, r.valor, r.llamada);
+    if (!a.ok) return sinCambio(partida, 'error', a.error.mensaje);
+    const p = registrar(partida, r, operacion, { variables: a.vars });
+    p.historial[p.historial.length - 1].guardarEn = { nombre: a.nombre, declarada: a.declarada, codigo: a.linea };
+    return { partida: p, mensaje: { tipo: 'ok', textos: [`\`${a.linea}\` guarda \`${fmt(r.valor)}\` en \`${a.nombre}\`.`] } };
   }
   return consultar(partida, operacion);
 }
@@ -489,11 +527,15 @@ function aplicarLibre(partida, operacion, valor) {
  * Aplica una operación ('push', 'pop', 'top', 'enqueue', 'dequeue', 'front', 'isEmpty',
  * en paréntesis 'balanceada' / 'noBalanceada' y en el nivel 4 'comprobar') y devuelve
  * { partida, mensaje }. Los movimientos entre estructuras van por estructurasAuxiliares.js.
- * `valor` solo se usa en Práctica libre, para push y enqueue.
+ * `valor` solo se usa en Práctica libre: el valor de push y enqueue, o la variable de printf.
+ * `opciones.guardarEn` (Práctica libre, MVP-19): dónde guardar lo que devuelven pop y dequeue
+ * (nombre de una variable, NUEVA o null para no guardarlo).
  */
-export function aplicar(partida, operacion, valor) {
+export function aplicar(partida, operacion, valor, opciones = {}) {
   if (partida.terminado) return sinCambio(partida, 'info', 'El nivel ya terminó: usa Reiniciar para jugarlo otra vez.');
-  if (partida.nivel.tipo === 'libre') return aplicarLibre(partida, operacion, valor);
+  if (partida.nivel.tipo === 'libre') return aplicarLibre(partida, operacion, valor, opciones);
   if (partida.nivel.tipo === 'invertirPila') return aplicarInvertir(partida, operacion);
   return partida.nivel.tipo === 'parentesis' ? aplicarParentesis(partida, operacion) : aplicarTraspaso(partida, operacion);
 }
+
+export { NUEVA };

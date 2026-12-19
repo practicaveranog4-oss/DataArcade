@@ -18,21 +18,18 @@
 // nivelesPilasColas.js: { operacion, valor, argumento }) y devuelve una línea por acción.
 import { TDA } from './pilasColas.js';
 import { codigoMovimiento, declaracion } from './estructurasAuxiliares.js';
+import { tipoDeValor, literal } from './variables.js';
+
+const VARIABLE_POR_TIPO = { int: 'x', char: 'c', 'char *': 's' };
 
 /** Tipo C y nombre de la variable según el valor: números → int, un carácter → char, texto → char *. */
 export function tipoC(valor) {
-  if (typeof valor === 'number') return { tipo: 'int', variable: 'x' };
-  if (typeof valor === 'string' && [...valor].length === 1) return { tipo: 'char', variable: 'c' };
-  return { tipo: 'char *', variable: 's' };
+  const tipo = tipoDeValor(valor);
+  return { tipo, variable: VARIABLE_POR_TIPO[tipo] };
 }
 
 /** Literal C de un valor: 3, '(' o "Ana" (con \ y comillas escapadas). */
-export function literalC(valor) {
-  if (typeof valor === 'number') return String(valor);
-  const texto = String(valor);
-  if ([...texto].length === 1) return `'${texto === "'" || texto === '\\' ? `\\${texto}` : texto}'`;
-  return `"${texto.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
-}
+export const literalC = literal;
 
 /** Declaración y creación de la estructura. */
 export function declaracionC(tda, capacidad = null) {
@@ -71,6 +68,17 @@ export function codigoCPilasColas({ tda, capacidad = null, historial = [], inici
         break;
       case 'pop':
       case 'dequeue': {
+        // Práctica libre (MVP-19): el estudiante eligió dónde guardarlo (o no guardarlo).
+        if ('guardarEn' in entrada) {
+          const destino = entrada.guardarEn;
+          lineas.push(
+            destino
+              ? { codigo: destino.codigo, comentario: `${destino.nombre} vale ${literalC(valor)}` }
+              : { codigo: `${operacion}(${nombre});`, comentario: `devuelve ${literalC(valor)}, sin guardarlo` },
+          );
+          break;
+        }
+        // Niveles: la variable se declara sola la primera vez (x, c o s según el tipo).
         const { tipo, variable } = tipoC(valor);
         const asignacion = declaradas.has(variable) ? variable : `${tipo} ${variable}`;
         declaradas.add(variable);
@@ -86,6 +94,10 @@ export function codigoCPilasColas({ tda, capacidad = null, historial = [], inici
         break;
       case 'mover':
         lineas.push({ codigo: `${codigoMovimiento(entrada)};`, comentario: `mueve ${entrada.valores.map(literalC).join(', ')}` });
+        break;
+      case 'declarar':
+      case 'printf':
+        lineas.push({ codigo: entrada.codigo, comentario: null });
         break;
       case 'isEmpty':
         // En C no hay true ni false: isEmpty devuelve 1 (verdadero) o 0 (falso).

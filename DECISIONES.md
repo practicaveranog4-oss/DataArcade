@@ -5,7 +5,9 @@ punteros) e **[IDE C](https://practicaveranog4-oss.github.io/ide-c-mejorado/)** 
 probarla en C real). Este archivo es la referencia común: si una decisión cambia, se actualiza aquí
 primero, con fecha y motivo, y después el código.
 
-Última actualización: 18-12-2026 (copia_pila en Práctica libre de Pilas y colas, con «Mover» y variables; MVP-19: variables, printf, return y nivel 4 de Listas; MVP-18: cortar cualquier flecha; respuestas del profesor sobre MVP-17, MVP-18 y MVP-19: selector
+Última actualización: 22-12-2026 (feedback del profesor sobre la app: conservar el estado al cambiar
+de pestaña, mover y conectar nodos directamente, seleccionar y arrastrar en Pilas y colas; tarjetas
+MVP-26 a MVP-30, sección 6). Antes, 18-12-2026 (copia_pila en Práctica libre de Pilas y colas, con «Mover» y variables; MVP-19: variables, printf, return y nivel 4 de Listas; MVP-18: cortar cualquier flecha; respuestas del profesor sobre MVP-17, MVP-18 y MVP-19: selector
 «Guardar en» en `pop` y `dequeue`, `top` como comentario, tipos según el nivel, `return` solo en
 los niveles; enlace de Pilas y colas al Lab 1 de IDE C, manteniendo los nombres de DataArcade).
 Antes, 17-12-2026 (MVP-17: detalles del laboratorio de Listas). Antes, 17-12-2026 (sesión presencial con el profesor: `top` antes de cada `pop` en
@@ -406,6 +408,30 @@ Sigue el Lab 3 de IDE C (revisado el 14-12-2026, solo lectura):
   clave resuelta sin errores (por ejemplo `pushBack` en Listas o `searchMap` en Tabla hash), queda
   como botón que la aplica en un paso y escribe la llamada en el código C. Dura la sesión;
   guardarla entre visitas depende de EXTRA-03 (#11).
+- **Feedback del profesor del 22-12-2026 (MVP-26 a MVP-30):** le gustó cómo se ve la app y pidió
+  una interacción más directa y con menos botones. Son decisiones tomadas y **aún no implementadas**:
+  hasta que se cierre cada tarjeta, la app sigue como se describe en el resto de este archivo.
+  - **Conservar el estado (MVP-26):** cambiar de pestaña no reinicia. Se conserva por separado lo
+    hecho en la Práctica libre y en cada nivel, y también en lista doble / simple y en Pila / Cola.
+    Dura la visita: vive en memoria y se pierde al recargar. **Diferencia con EXTRA-03 (#11):**
+    EXTRA-03 guarda en `localStorage`, entre visitas, los niveles completados y las estrellas; no
+    guarda tableros a medio resolver. Son tarjetas distintas y ninguna depende de la otra.
+  - **Mover nodos (MVP-27):** se mueven manteniendo presionado cualquier punto del nodo, sin el asa
+    ⠿, en Práctica libre y en los niveles. Sigue siendo solo visual: no cambia punteros ni escribe
+    código.
+  - **Conectar nodos (MVP-28):** se toca el nodo de origen y luego el de destino. Si el nodo tiene
+    `next` y `prev`, se elige cuál; si tiene solo `next`, es directo. El panel del `data` se abre con
+    una acción aparte, para que no compita con ese toque (decidido por el usuario, 22-12-2026).
+  - **Seleccionar una pila o cola (MVP-29):** tocando la estructura, no un botón.
+  - **Mover elementos entre pilas y colas (MVP-30):** arrastrándolos, y con los botones mínimos
+    necesarios. Genera el mismo código que el panel «Mover» y, como él, no exige `top` antes
+    (sección 4), salvo que el profesor indique lo contrario.
+  - **Sin respuesta todavía** (no se dan por aprobadas): el selector «Guardar en» y su código, no
+    enlazar a IDE C los niveles 1, 2 y 4 de Pilas y colas, y qué priorizar del Lab 3.
+  - **Orden:** MVP-21, MVP-26, MVP-27 y, si alcanza, MVP-29 en la semana del 21 al 24-12-2026;
+    después MVP-28, MVP-30, MVP-22, MVP-25 y MVP-20. **Por qué** MVP-22 se posterga: su vista debe
+    nacer con la nueva forma de interactuar. Los niveles del libro (MVP-25 #35) se numeran desde
+    MVP-31.
 - **Orden de trabajo:** primero las reglas y ajustes de Pilas y colas y de Listas, después los
   elementos transversales y Tabla hash; las tarjetas EXTRA y los detalles cosméticos quedan para
   el final.
@@ -452,3 +478,6 @@ Para explicarlas si un estudiante nota la diferencia al pasar de un proyecto al 
 | 11-12-2026 | Pilas y colas sin enlace a IDE C (no había lab de pilas y colas) | Botón «IDE C - Lab 1» y, en el nivel 3, «Programa parentesisBalanceados en IDE C» (secciones 4 y 6), 18-12-2026 |
 | 14-12-2026 | Variables auxiliares solo `int` | Tipo de dato de cada nivel (`int`, `char *`, `char`), selector «Guardar en» en `pop`/`dequeue` y `return` solo en niveles (sección 6), 18-12-2026, respuestas del profesor |
 | 10-12-2026 | `pop` se puede hacer sin revisar antes el tope | `top` antes de cada `pop` en Práctica libre y niveles 1 y 3 (sección 4), 17-12-2026, por pedido del profesor |
+| 17-12-2026 | Los nodos se mueven con un asa (⠿) y solo en Práctica libre; los niveles usan un tablero por filas | Se mueven manteniendo presionado el nodo, en Práctica libre y niveles (sección 6, MVP-27), 22-12-2026, por pedido del profesor |
+| 17-12-2026 | Para conectar se toca un campo puntero y luego el nodo; tocar el `data` abre su panel | Se toca el nodo de origen y luego el de destino; el panel del `data` se abre aparte (sección 6, MVP-28), 22-12-2026, por pedido del profesor |
+| 16-12-2026 | Origen, destino y cantidad se eligen con botones en el panel «Mover» | Tocar la estructura para seleccionarla y arrastrar los elementos (sección 6, MVP-29 y MVP-30), 22-12-2026, por pedido del profesor |

@@ -353,7 +353,8 @@ Sigue el Lab 3 de IDE C (revisado el 14-12-2026, solo lectura):
     (`1 → 3 → 5 → 7 → NULL`). Los nodos liberados o perdidos quedan en su lugar, marcados.
   - Cada nodo tiene un asa (⠿, 44 × 56 px) para arrastrarlo con mouse o con el dedo, o moverlo con
     las flechas del teclado (con Mayús, más rápido). La posición no se escribe en el código ni pasa
-    por Deshacer; Reiniciar y cambiar entre lista doble y simple la vuelven a la inicial.
+    por Deshacer; solo Reiniciar la vuelve a la inicial (desde MVP-26, la lista doble y la simple
+    conservan cada una sus posiciones).
 - **Cortar un enlace (MVP-18 #28)** equivale a asignar `NULL` (`nuevo->next = NULL;`). Tocar la
   flecha la selecciona y muestra «Cortar (= NULL)»; en escritorio, también doble clic. Si el corte
   deja un nodo inaccesible, se bloquea el tablero (sección 2). El botón `NULL` sigue disponible
@@ -425,6 +426,10 @@ Sigue el Lab 3 de IDE C (revisado el 14-12-2026, solo lectura):
     Dura la visita: vive en memoria y se pierde al recargar. **Diferencia con EXTRA-03 (#11):**
     EXTRA-03 guarda en `localStorage`, entre visitas, los niveles completados y las estrellas; no
     guarda tableros a medio resolver. Son tarjetas distintas y ninguna depende de la otra.
+    Detalles definidos al implementarlo (22-12-2026): al volver se abre la última variante usada;
+    también se conservan el mensaje en pantalla y el valor escrito para `push` o `enqueue`, pero no
+    un puntero a medio elegir. Un tablero bloqueado sigue bloqueado al volver. «Reiniciar» borra
+    solo lo que se está viendo y, en Listas, se habilita también si solo se movieron nodos.
   - **Mover nodos (MVP-27):** se mueven manteniendo presionado cualquier punto del nodo, sin el asa
     ⠿, en Práctica libre y en los niveles. Sigue siendo solo visual: no cambia punteros ni escribe
     código.
@@ -490,3 +495,4 @@ Para explicarlas si un estudiante nota la diferencia al pasar de un proyecto al 
 | 17-12-2026 | Los nodos se mueven con un asa (⠿) y solo en Práctica libre; los niveles usan un tablero por filas | Se mueven manteniendo presionado el nodo, en Práctica libre y niveles (sección 6, MVP-27), 22-12-2026, por pedido del profesor |
 | 17-12-2026 | Para conectar se toca un campo puntero y luego el nodo; tocar el `data` abre su panel | Se toca el nodo de origen y luego el de destino; el panel del `data` se abre aparte (sección 6, MVP-28), 22-12-2026, por pedido del profesor |
 | 16-12-2026 | Origen, destino y cantidad se eligen con botones en el panel «Mover» | Tocar la estructura para seleccionarla y arrastrar los elementos (sección 6, MVP-29 y MVP-30), 22-12-2026, por pedido del profesor |
+| 09-12-2026 | Cambiar de pestaña, de lista doble a simple o de Pila a Cola parte de cero | Cada una conserva su estado durante la visita; solo Reiniciar borra (sección 6, MVP-26), 22-12-2026, por pedido del profesor |

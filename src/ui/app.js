@@ -2,6 +2,7 @@
 import { parsearRuta, parsearParametros, hrefDe, RUTAS } from '../core/rutas.js';
 import { nivelPorNumero } from '../core/nivelesListas.js';
 import { CATEGORIAS, estaDisponible, minijuegoPorRuta } from '../core/catalogo.js';
+import { crearMemoria } from '../core/memoriaPantallas.js';
 import { montarListas } from './listas/vistaListas.js';
 import { montarPilasColas } from './pilasColas/vistaPilasColas.js';
 
@@ -65,18 +66,20 @@ function pantallaNoEncontrada() {
 
 /**
  * Minijuegos con pantalla propia: reciben el contenedor, el minijuego y los parámetros del hash
- * (p. ej. #/listas?nivel=2 → { nivel: '2' }) y devuelven una función para desmontarse.
+ * (p. ej. #/listas?nivel=2 → { nivel: '2' }) y devuelven una función para desmontarse, que guarda
+ * en `memoria` cómo quedó la pantalla (MVP-26).
  */
 const MONTAJES = {
-  [RUTAS.listas]: (main, minijuego, parametros) =>
-    montarListas(main, { titulo: minijuego.titulo, nivel: nivelPorNumero(parametros.nivel) ?? null }),
-  [RUTAS.pilasColas]: (main, minijuego, parametros) =>
-    montarPilasColas(main, { titulo: minijuego.titulo, numeroNivel: parametros.nivel }),
+  [RUTAS.listas]: (main, minijuego, parametros, memoria) =>
+    montarListas(main, { titulo: minijuego.titulo, nivel: nivelPorNumero(parametros.nivel) ?? null, memoria }),
+  [RUTAS.pilasColas]: (main, minijuego, parametros, memoria) =>
+    montarPilasColas(main, { titulo: minijuego.titulo, numeroNivel: parametros.nivel, memoria }),
 };
 
 /** Monta la aplicación en el contenedor y escucha los cambios de ruta. */
 export function iniciarApp(contenedor) {
   let desmontar = null;
+  const memoria = crearMemoria();
 
   // Safari en iPhone solo respeta `touch-action: manipulation` (sin zoom al tocar dos veces)
   // dentro de elementos con un manejador de clic. Las pantallas de juego ya tienen uno; el menú
@@ -98,7 +101,7 @@ export function iniciarApp(contenedor) {
       document.title = 'DataArcade';
     } else if (minijuego && MONTAJES[ruta]) {
       main.classList.add('pantalla-ancha');
-      desmontar = MONTAJES[ruta](main, minijuego, parsearParametros(window.location.hash));
+      desmontar = MONTAJES[ruta](main, minijuego, parsearParametros(window.location.hash), memoria);
       document.title = `${minijuego.titulo} · DataArcade`;
     } else if (minijuego) {
       main.innerHTML = pantallaEnConstruccion(minijuego);

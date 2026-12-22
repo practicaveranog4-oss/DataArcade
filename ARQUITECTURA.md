@@ -46,6 +46,7 @@ src/
 | `pilasColas.js` | Modelos de Pila y Cola con los nombres del profesor, capacidad opcional y errores |
 | `nivelesPilasColas.js` | Niveles 1 a 3 de Pilas y colas (traspaso y paréntesis) y la lógica de una partida |
 | `tablaHash.js` | Tabla hash del Lab 3 (`HashMap`, `Pair`): sondeo lineal circular, pares inválidos y `enlarge`. Cada operación entrega las casillas revisadas, para mostrar el sondeo paso a paso en MVP-22 |
+| `memoriaPantallas.js` | Memoria de la visita (MVP-26): cada vista guarda su estado al salir y lo recupera al volver, por pantalla (Práctica libre o nivel) y variante (doble / simple, Pila / Cola). Se crea en `ui/app.js`; no usa `localStorage` |
 | `catalogo.js` | Minijuegos por categoría; `ruta: null` = «Próximamente» |
 | `rutas.js` | Rutas con hash y sus parámetros |
 

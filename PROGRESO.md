@@ -8,8 +8,8 @@ https://practicaveranog4-oss.github.io/DataArcade/.
 
 ## En números
 
-- Tarjetas MVP: 22 cerradas y 8 abiertas (MVP-20, MVP-22, MVP-25 y MVP-26 a MVP-30). Tarjetas EXTRA: 8 abiertas.
-- Pruebas unitarias: 285, todas pasan.
+- Tarjetas MVP: 23 cerradas y 7 abiertas (MVP-20, MVP-22, MVP-25 y MVP-27 a MVP-30). Tarjetas EXTRA: 8 abiertas.
+- Pruebas unitarias: 291, todas pasan.
 - Prueba en dispositivos reales: 15 de 15 casos aprobados en Android (Chrome), iPhone (Safari) y
   computador (11-12-2026; detalle en el README).
 
@@ -24,7 +24,7 @@ https://practicaveranog4-oss.github.io/DataArcade/.
 | Celular y computador | Publicado y probado | Revisar en 360 px cada tarjeta nueva |
 | Variables y funciones desbloqueables (todos los TDAs) | Variables, `printf` y `return` publicados (MVP-19: Práctica libre de Listas y de Pilas y colas, nivel 4 de Listas) | MVP-20 |
 | Tabla hash | Modelo del Lab 3 listo, sin pantalla todavía (MVP-21) | MVP-22 (vista y niveles) |
-| Interacción más directa (feedback del profesor, 22-12-2026) | Planificado | MVP-26 a MVP-30 |
+| Interacción más directa (feedback del profesor, 22-12-2026) | El estado se conserva al cambiar de pestaña (MVP-26) | MVP-27 a MVP-30 |
 
 ## Tarjetas cerradas
 
@@ -52,6 +52,7 @@ https://practicaveranog4-oss.github.io/DataArcade/.
 | MVP-19 (#29) | Variables con `printf` y `return` (Práctica libre y nivel 4 de Listas «Buscar el mayor») | 18-12-2026 | `bd7a5d4` |
 | MVP-24 (#34) | Pilas y colas: IDE C - Lab 1 (botón, nivel 3 y `copia_pila` con variables en «Mover») | 18-12-2026 | `c5e88a9`, `0b6bfb8` |
 | MVP-21 (#31) | Tabla hash: modelo del Lab 3 con pruebas | 22-12-2026 | `0d92b9d` |
+| MVP-26 (#36) | Conservar el estado al cambiar de pestaña | 22-12-2026 | (cierre) |
 
 ## Semana del 21 al 24-12-2026 y siguiente
 
@@ -61,7 +62,7 @@ trabaja hasta las 13:00 y el viernes 25 es feriado.
 | Orden | Tarjeta | Qué | Estado |
 |---|---|---|---|
 | 1 | MVP-21 (#31) | Tabla hash: modelo del Lab 3 | Cerrada (22-12-2026) |
-| 2 | MVP-26 (#36) | Conservar el estado al cambiar de pestaña | Esta semana |
+| 2 | MVP-26 (#36) | Conservar el estado al cambiar de pestaña | Cerrada (22-12-2026) |
 | 3 | MVP-27 (#37) | Listas: mover nodos manteniendo presionado | Esta semana |
 | 4 | MVP-29 (#39) | Pilas y colas: seleccionar tocando la estructura | Esta semana si alcanza |
 | 5 | MVP-28 (#38) | Listas: conectar tocando un nodo y luego otro | Semana siguiente |

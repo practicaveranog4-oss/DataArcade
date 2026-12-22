@@ -55,6 +55,7 @@ import {
 } from '../../core/accionesLista.js';
 import { NUEVA } from '../../core/variables.js';
 import { htmlVariables, htmlGuardarEn } from '../componentes/variables.js';
+import { crearMemoria, nombrePantalla } from '../../core/memoriaPantallas.js';
 import { ubicarNodos, limitarPosicion, tamañoLienzo } from '../../core/posicionesLista.js';
 import {
   BASURA,
@@ -199,6 +200,7 @@ function htmlEnunciado(nivel) {
  * @param {string} [opciones.titulo]
  * @param {object} [opciones.nivel] nivel de nivelesListas.js (sin nivel: práctica libre)
  * @param {object} [opciones.configuracion] estado inicial (ver crearEstado)
+ * @param {object} [opciones.memoria] dónde queda guardada la pantalla al salir (MVP-26)
  * @param {boolean} [opciones.selectorTipo] muestra el selector lista doble / simple (práctica libre)
  */
 export function montarListas(
@@ -208,11 +210,17 @@ export function montarListas(
     nivel = null,
     configuracion = nivel ? nivel.inicial : CONFIGURACION_LIBRE,
     selectorTipo = !nivel,
+    memoria = crearMemoria(),
   } = {},
 ) {
   const laboratorio = !nivel;
   // Variables (MVP-19): en Práctica libre y en los niveles que terminan con return.
   const conVariables = laboratorio || pideRetorno(nivel);
+  // Lo guardado de esta pantalla (MVP-26); lista doble y simple se guardan por separado.
+  const pantalla = nombrePantalla('listas', nivel?.numero ?? null);
+  const variante = () => (configuracion.doble ? 'doble' : 'simple');
+  const ultima = memoria.ultimaVariante(pantalla);
+  if (ultima) configuracion = { ...configuracion, doble: ultima === 'doble' };
   let sesion = crearSesion(configuracion);
   // Posición visual de cada nodo en el lienzo del laboratorio: { n1: { x, y } } (ver posicionesLista.js).
   let posiciones = {};
@@ -221,6 +229,18 @@ export function montarListas(
   let mensaje = null; // ver htmlMensaje: { tipo, titulo?, textos, lista?, acciones? }
   let resaltado = SIN_RESALTAR; // elementos con problema que se marcan en el tablero
   let ultimoClicFlecha = null; // { fuente, t }: para el doble clic en una flecha (MVP-18)
+
+  /** Guarda cómo quedó la pantalla. Un puntero a medio elegir (modo) no se guarda. */
+  function guardarPantalla() {
+    memoria.guardar(pantalla, { sesion, posiciones, mensaje, resaltado }, variante());
+  }
+  /** Vuelve a lo guardado de la variante actual; si no hay nada, devuelve false. */
+  function recuperarPantalla() {
+    const foto = memoria.leer(pantalla, variante());
+    if (foto) ({ sesion, posiciones, mensaje, resaltado } = foto);
+    return Boolean(foto);
+  }
+  recuperarPantalla();
 
   raiz.innerHTML = `
     <a class="volver" href="${hrefDe(RUTAS.inicio)}">← Volver al menú</a>
@@ -514,7 +534,14 @@ export function montarListas(
       : '<li class="sin-lineas">Aún no hay acciones. Cada acción agrega aquí su línea de C.</li>';
     lista.scrollTop = lista.scrollHeight;
     $('[data-accion="deshacer"]').disabled = !puedeDeshacer(sesion);
-    $('[data-accion="reiniciar"]').disabled = !puedeDeshacer(sesion);
+    dibujarReiniciar();
+  }
+
+  /** Reiniciar también vuelve los nodos a su lugar, aunque no haya acciones que deshacer. */
+  function dibujarReiniciar() {
+    const iniciales = laboratorio ? ubicarNodos(estadoActual(sesion)) : {};
+    const movidos = Object.entries(posiciones).some(([id, { x, y }]) => x !== iniciales[id]?.x || y !== iniciales[id]?.y);
+    $('[data-accion="reiniciar"]').disabled = !puedeDeshacer(sesion) && !movidos;
   }
 
   /**
@@ -731,12 +758,16 @@ export function montarListas(
 
   function cambiarTipo(doble) {
     if (estadoActual(sesion).doble === doble) return;
+    guardarPantalla();
     configuracion = { ...configuracion, doble };
-    sesion = crearSesion(configuracion);
-    posiciones = {};
     modo = null;
-    resaltado = SIN_RESALTAR;
-    mensaje = {
+    if (!recuperarPantalla()) {
+      sesion = crearSesion(configuracion);
+      posiciones = {};
+      resaltado = SIN_RESALTAR;
+      mensaje = null;
+    }
+    mensaje ??= {
       tipo: 'info',
       textos: [doble ? 'Lista doble: cada nodo es [prev | data | next].' : 'Lista simple: cada nodo es [data | next], sin prev.'],
     };
@@ -875,6 +906,7 @@ export function montarListas(
       lienzo.style.width = `${ancho}px`;
       lienzo.style.height = `${alto}px`;
     }
+    if (!bloqueo(sesion)) dibujarReiniciar();
     redibujarFlechas();
   }
 
@@ -935,6 +967,7 @@ export function montarListas(
   }
 
   return function desmontar() {
+    guardarPantalla();
     raiz.removeEventListener('click', alTocar);
     raiz.removeEventListener('submit', alEnviar);
     raiz.removeEventListener('pointerdown', alApuntar);

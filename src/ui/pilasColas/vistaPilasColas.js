@@ -41,6 +41,7 @@ import {
   estructuraPorNombre,
   codigoMovimiento,
 } from '../../core/estructurasAuxiliares.js';
+import { crearMemoria, nombrePantalla } from '../../core/memoriaPantallas.js';
 import { htmlMensaje, esc } from '../componentes/mensaje.js';
 import { enlaceLab, enlaceOperacion, operacionNivelPilasColas, LABS } from '../../core/ideC.js';
 import { NUEVA, buscarVariable, asignar } from '../../core/variables.js';
@@ -134,9 +135,11 @@ function htmlCampoValor(tda) {
  * @param {string} [opciones.titulo]
  * @param {string|number} [opciones.numeroNivel] número del nivel (sin nivel válido: Práctica libre)
  */
-export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel } = {}) {
+export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel, memoria = crearMemoria() } = {}) {
   const nivel = nivelPilasColasPorNumero(numeroNivel) ?? null;
-  let tdaLibre = TDA.PILA; // estructura elegida en Práctica libre
+  const pantalla = nombrePantalla('pilas-colas', nivel?.numero ?? null);
+  // Estructura elegida en Práctica libre: la última usada en la visita (MVP-26).
+  let tdaLibre = (!nivel && memoria.ultimaVariante(pantalla)) || TDA.PILA;
   let historial; // partidas anteriores, para Deshacer
   let mensaje = null;
   const partida = () => historial[historial.length - 1];
@@ -150,6 +153,23 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel }
   let guardarEn = NUEVA;
   // Movimiento elegido en el panel «Mover» (MVP-15): origen, destino y cuántos desde arriba.
   let seleccion = { origen: null, destino: null, cantidad: 1 };
+
+  /** Guarda cómo quedó la pantalla (MVP-26); en Práctica libre, Pila y Cola por separado. */
+  function guardarPantalla() {
+    const valorEscrito = raiz.querySelector('#valor-libre')?.value ?? '';
+    memoria.guardar(pantalla, { historial, mensaje, guardarEn, seleccion, valorEscrito }, tdaActual());
+  }
+  /** Vuelve a lo guardado; si no hay nada, devuelve false. Va después de dibujarControles(). */
+  function recuperarPantalla() {
+    const foto = memoria.leer(pantalla, tdaActual());
+    if (!foto) return false;
+    ({ historial, mensaje, guardarEn, seleccion } = foto);
+    // Sin `ultimo`, el elemento que entró o salió al final no se anima otra vez.
+    historial = [...historial.slice(0, -1), { ...partida(), ultimo: null }];
+    const entrada = raiz.querySelector('#valor-libre');
+    if (entrada) entrada.value = foto.valorEscrito;
+    return true;
+  }
 
   raiz.innerHTML = `
     <a class="volver" href="${hrefDe(RUTAS.inicio)}">← Volver al menú</a>
@@ -679,10 +699,16 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel }
     }
     if (boton.dataset.tda) {
       if (boton.dataset.tda === tdaLibre) return undefined;
+      guardarPantalla();
       tdaLibre = boton.dataset.tda;
-      historial = [nuevaPartida()];
-      seleccion = { origen: null, destino: null, cantidad: 1 };
-      mensaje = {
+      dibujarControles();
+      if (!recuperarPantalla()) {
+        historial = [nuevaPartida()];
+        guardarEn = NUEVA;
+        seleccion = { origen: null, destino: null, cantidad: 1 };
+        mensaje = null;
+      }
+      mensaje ??= {
         tipo: 'info',
         textos: [
           tdaLibre === TDA.PILA
@@ -690,7 +716,6 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel }
             : 'Cola: el primero que entra con `enqueue` es el primero que sale con `dequeue` (FIFO).',
         ],
       };
-      dibujarControles();
       return dibujar();
     }
     if (boton.dataset.control === 'deshacer' && historial.length > 1) {
@@ -717,12 +742,14 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel }
   raiz.addEventListener('click', alTocar);
   raiz.addEventListener('keydown', alTeclado);
   dibujarControles();
+  recuperarPantalla();
   dibujar();
   if (document.activeElement === document.body && window.location.hash.includes('nivel=')) {
     raiz.querySelector('h1').focus({ preventScroll: true });
   }
 
   return function desmontar() {
+    guardarPantalla();
     raiz.removeEventListener('click', alTocar);
     raiz.removeEventListener('keydown', alTeclado);
   };

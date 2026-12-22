@@ -51,7 +51,7 @@ https://practicaveranog4-oss.github.io/DataArcade/.
 | MVP-18 (#28) | Listas: cortar cualquier flecha (= NULL), con área táctil de 44 px y doble clic | 18-12-2026 | `8669392` |
 | MVP-19 (#29) | Variables con `printf` y `return` (Práctica libre y nivel 4 de Listas «Buscar el mayor») | 18-12-2026 | `bd7a5d4` |
 | MVP-24 (#34) | Pilas y colas: IDE C - Lab 1 (botón, nivel 3 y `copia_pila` con variables en «Mover») | 18-12-2026 | `c5e88a9`, `0b6bfb8` |
-| MVP-21 (#31) | Tabla hash: modelo del Lab 3 con pruebas | 22-12-2026 | (commit de cierre) |
+| MVP-21 (#31) | Tabla hash: modelo del Lab 3 con pruebas | 22-12-2026 | `0d92b9d` |
 
 ## Semana del 21 al 24-12-2026 y siguiente
 

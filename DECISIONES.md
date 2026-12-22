@@ -152,6 +152,10 @@ Convención oficial confirmada por el profesor el 11-12-2026:
   «usar una cola» significa moverle o sacarle elementos (agregarla sin usarla no cuenta); en el
   nivel solo quedan `top`, `isEmpty` y Comprobar, porque los elementos se mueven con el panel
   «Mover»; el código C parte con los `push` del estado inicial.
+- **`pop` sin `top` previo (22-12-2026, pedido del profesor; aún no implementado):** `pop` debe poder
+  hacerse directamente, sin un `top` antes. Cambia la regla del 17-12-2026 que sigue. Vale en
+  Práctica libre y en el nivel 1. El nivel 3 mantiene `top` antes de `pop`, porque ahí `top` evalúa
+  el match de cada cierre (decidido por el usuario, 22-12-2026). Se implementa con MVP-29 (#39).
 - **`top` antes de `pop` en las pilas (17-12-2026, pedido del profesor; MVP-23 #33):** en Práctica libre y en
   los niveles 1 y 3, el botón `pop` solo funciona si antes se revisó el tope con `top`. Si no, el
   `pop` no se ejecuta y aparece «Antes de hacer `pop(pila)`, revisa el tope con `top(pila)`.».
@@ -282,9 +286,13 @@ Sigue el Lab 3 de IDE C (revisado el 14-12-2026, solo lectura):
   (MVP-31 #41):
   - **Aplicar la función hash, con varias para elegir.** Se elige una al iniciar la práctica y no
     cambia hasta reiniciar. **Por qué:** con otra función, los pares ya guardados quedarían en
-    casillas que la búsqueda no revisa. Propuestas, por confirmar con el profesor: la del Lab 3, la
-    suma de los códigos de las letras y la primera letra (choca mucho). Los niveles usan siempre la
-    del Lab 3, para que las casillas coincidan con IDE C.
+    casillas que la búsqueda no revisa. Aceptadas por el profesor el
+    22-12-2026 para claves de texto: la del Lab 3, la suma de los códigos de las letras y la primera
+    letra (choca mucho). Sugirió sumar funciones para claves numéricas, como los métodos de la
+    división y de la multiplicación: van en la misma MVP-22, después de las de texto, y si se alarga
+    pasan a una tarjeta aparte (usuario, 22-12-2026). Se elige primero el tipo de clave y después la
+    función. Las claves numéricas son un ejercicio propio, sin enlace a IDE C, porque el Lab 3 usa
+    texto. Los niveles usan siempre la función del Lab 3, para que las casillas coincidan con IDE C.
   - **Práctica libre:** ver paso a paso cómo se inserta y se elimina, con y sin colisiones; cómo se
     agranda la tabla (`enlarge`), y las operaciones de recorrido (`firstMap` y `nextMap`).
   - **Niveles:** el estudiante hace paso a paso las funciones (insertar, eliminar, buscar…), no solo
@@ -467,11 +475,20 @@ Sigue el Lab 3 de IDE C (revisado el 14-12-2026, solo lectura):
     `push(aux, pop(pila))`, porque `pop` retorna el tope y lo elimina. Si el estudiante quiere
     guardar el tope en una variable, tiene que hacerlo antes de arrastrar. Por eso se agrega, solo
     en Práctica libre y de forma opcional, `int x = top(pila);` (decidido por el usuario,
-    22-12-2026); por defecto `top` sigue mostrando su valor como comentario.
+    22-12-2026); el botón `top` sigue mostrando su valor como comentario.
   - **Respuestas del profesor a las consultas pendientes (22-12-2026):**
     - **Niveles 1, 2 y 4 de Pilas y colas sin enlace directo a IDE C:** aprobado.
     - **Tabla hash:** qué priorizar del Lab 3, en la sección 5.
-    - **Selector «Guardar en»: sigue sin aprobar.** Preguntó cuál es, así que hay que mostrárselo.
+    - **Selector «Guardar en»: no lo aprobó** (segunda respuesta del 22-12-2026). Guardar en una
+      variable le parece raro y poco intuitivo así. Propone tocar el elemento y que aparezca la
+      opción de asignarlo a una variable, y que la variable se vea en el cuadro del dibujo. Acordado
+      con el usuario (22-12-2026), en MVP-30 (#40):
+      - Tocar el tope o el frente ofrece «Asignar a» una variable: `int x = top(pila);` o
+        `int x = front(cola);`, sin sacar el elemento.
+      - Arrastrar el elemento a una variable lo saca y lo guarda: `int x = pop(pila);`.
+      - Las variables se dibujan junto a las pilas y colas. El selector «Guardar en» desaparece y los
+        botones escriben solo `pop(pila);` y `dequeue(cola);`.
+      - En Listas, las variables también pasan al dibujo, en MVP-28 (#38).
   - **Orden:** MVP-21, MVP-26, MVP-27 y, si alcanza, MVP-29 en la semana del 21 al 24-12-2026;
     después MVP-28, MVP-30, MVP-22, MVP-31, MVP-25 y MVP-20. **Por qué** MVP-22 se posterga: su vista debe
     nacer con la nueva forma de interactuar. Los niveles del libro (MVP-25 #35) se numeran desde
@@ -526,3 +543,5 @@ Para explicarlas si un estudiante nota la diferencia al pasar de un proyecto al 
 | 17-12-2026 | Para conectar se toca un campo puntero y luego el nodo; tocar el `data` abre su panel | Se toca el nodo de origen y luego el de destino; el panel del `data` se abre aparte (sección 6, MVP-28), 22-12-2026, por pedido del profesor |
 | 16-12-2026 | Origen, destino y cantidad se eligen con botones en el panel «Mover» | Tocar la estructura para seleccionarla y arrastrar los elementos (sección 6, MVP-29 y MVP-30), 22-12-2026, por pedido del profesor |
 | 09-12-2026 | Cambiar de pestaña, de lista doble a simple o de Pila a Cola parte de cero | Cada una conserva su estado durante la visita; solo Reiniciar borra (sección 6, MVP-26), 22-12-2026, por pedido del profesor |
+| 17-12-2026 | `top` antes de cada `pop` en Práctica libre y niveles 1 y 3 | `pop` directo en Práctica libre y nivel 1; en el nivel 3 se mantiene `top` (sección 4, MVP-29), 22-12-2026, por pedido del profesor |
+| 18-12-2026 | Selector «Guardar en» para `pop` y `dequeue` | Tocar el elemento y asignarlo a una variable, o arrastrarlo a ella; variables en el dibujo (sección 6, MVP-30), 22-12-2026, por pedido del profesor |

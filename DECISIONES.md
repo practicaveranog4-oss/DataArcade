@@ -278,6 +278,15 @@ Sigue el Lab 3 de IDE C (revisado el 14-12-2026, solo lectura):
 - El botón hacia IDE C abre `?ej=lab3-hash&funcion=NOMBRE`: confirmado por el compañero de IDE C
   el 15-12-2026 (abre directo la función).
 - `value` es `int` en el juego, como `data` en Listas: confirmado por el profesor el 15-12-2026.
+- Detalles definidos al programar el modelo (MVP-21, 22-12-2026), donde el Lab 3 no revisa o no dice:
+  - `insertMap` busca primero la clave hasta una casilla `NULL` y después usa la primera casilla
+    disponible. Así no la repite aunque esté más allá de un par inválido.
+  - Si no queda ninguna casilla `NULL` (solo pares válidos e inválidos), la búsqueda termina al dar
+    una vuelta completa. **Por qué:** sin ese límite, en C sería un ciclo infinito.
+  - `eraseMap` deja `current` en la casilla que invalidó, porque usa `searchMap`. Tras `enlarge`,
+    `current` queda en el último par reinsertado. Si la clave no está, `current` no cambia.
+  - Las claves van sin tildes ni ñ: con esos caracteres, `tolower` recibe un `char` negativo y el
+    resultado de `hash` depende de la biblioteca de C.
 
 ## 6. Integración entre DataArcade e IDE C
 

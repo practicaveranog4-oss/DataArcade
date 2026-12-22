@@ -3,7 +3,7 @@
 Cómo está construida la app. Qué debe hacer está en [SPEC.md](SPEC.md) y las reglas compartidas
 con IDE C, en [DECISIONES.md](DECISIONES.md).
 
-Última actualización: 17-12-2026.
+Última actualización: 22-12-2026.
 
 ## Tecnología
 
@@ -45,6 +45,7 @@ src/
 | `ideC.js` | Todo lo que depende de IDE C en un solo lugar: enlaces `?ej=<lab>&funcion=<nombre>` y equivalencias (`pushBack` → `pushCurrent`) |
 | `pilasColas.js` | Modelos de Pila y Cola con los nombres del profesor, capacidad opcional y errores |
 | `nivelesPilasColas.js` | Niveles 1 a 3 de Pilas y colas (traspaso y paréntesis) y la lógica de una partida |
+| `tablaHash.js` | Tabla hash del Lab 3 (`HashMap`, `Pair`): sondeo lineal circular, pares inválidos y `enlarge`. Cada operación entrega las casillas revisadas, para mostrar el sondeo paso a paso en MVP-22 |
 | `catalogo.js` | Minijuegos por categoría; `ruta: null` = «Próximamente» |
 | `rutas.js` | Rutas con hash y sus parámetros |
 
@@ -73,5 +74,4 @@ Propuesta de dónde va cada tarjeta nueva; se ajusta al implementarla.
 | MVP-17 y MVP-18 (#27, #28) | Práctica libre de Listas como laboratorio: posición visual de cada nodo en `posicionesLista.js` (no cambia punteros), «Crear nodo» (`crearNodoLibre`, hecho en MVP-17) y «Cortar (= NULL)» como acciones de `accionesLista.js` |
 | MVP-19 (#29) | Nuevo `core/variables.js`, común a todos los minijuegos: variables `int`, `printf` y `return` con sus líneas de C |
 | MVP-20 (#30) | Nuevo `core/funcionesDesbloqueables.js`: registra las operaciones reconocidas (Lab 2 y propias) y las aplica en un paso |
-| MVP-21 (#31) | Nuevo `core/tablaHash.js` con `HashMap` y `Pair` del Lab 3, y sus pruebas |
 | MVP-22 (#32) | Nuevos `core/nivelesHash.js` y `ui/hash/vistaHash.js`; ruta `#/hash`; la tarjeta del menú deja de ser «Próximamente» |

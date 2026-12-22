@@ -3,13 +3,13 @@
 Avance por funcionalidad y por tarjeta. El día a día está en la bitácora; los requisitos, en
 [SPEC.md](SPEC.md).
 
-Última actualización: 18-12-2026. Versión publicada: commit `2db9a59` (MVP-08), en
+Última actualización: 22-12-2026. Versión publicada: commit `2db9a59` (MVP-08), en
 https://practicaveranog4-oss.github.io/DataArcade/.
 
 ## En números
 
-- Tarjetas MVP: 21 cerradas y 3 abiertas (planificadas el 14-12-2026). Tarjetas EXTRA: 8 abiertas.
-- Pruebas unitarias: 236, todas pasan.
+- Tarjetas MVP: 22 cerradas y 8 abiertas (MVP-20, MVP-22, MVP-25 y MVP-26 a MVP-30). Tarjetas EXTRA: 8 abiertas.
+- Pruebas unitarias: 285, todas pasan.
 - Prueba en dispositivos reales: 15 de 15 casos aprobados en Android (Chrome), iPhone (Safari) y
   computador (11-12-2026; detalle en el README).
 
@@ -23,7 +23,8 @@ https://practicaveranog4-oss.github.io/DataArcade/.
 | Conexión con IDE C (Lab 2 en Listas y Lab 1 en Pilas y colas, por función) | Publicado (Lab 1 desde el 18-12-2026, MVP-24: botón permanente, nivel 3 → `parentesisBalanceados` y `copia_pila` en Práctica libre) | Lab 3 con Tabla hash (MVP-22) |
 | Celular y computador | Publicado y probado | Revisar en 360 px cada tarjeta nueva |
 | Variables y funciones desbloqueables (todos los TDAs) | Variables, `printf` y `return` publicados (MVP-19: Práctica libre de Listas y de Pilas y colas, nivel 4 de Listas) | MVP-20 |
-| Tabla hash | Planificado | MVP-21 (modelo), MVP-22 (vista y niveles) |
+| Tabla hash | Modelo del Lab 3 listo, sin pantalla todavía (MVP-21) | MVP-22 (vista y niveles) |
+| Interacción más directa (feedback del profesor, 22-12-2026) | Planificado | MVP-26 a MVP-30 |
 
 ## Tarjetas cerradas
 
@@ -50,6 +51,24 @@ https://practicaveranog4-oss.github.io/DataArcade/.
 | MVP-18 (#28) | Listas: cortar cualquier flecha (= NULL), con área táctil de 44 px y doble clic | 18-12-2026 | `8669392` |
 | MVP-19 (#29) | Variables con `printf` y `return` (Práctica libre y nivel 4 de Listas «Buscar el mayor») | 18-12-2026 | `bd7a5d4` |
 | MVP-24 (#34) | Pilas y colas: IDE C - Lab 1 (botón, nivel 3 y `copia_pila` con variables en «Mover») | 18-12-2026 | `c5e88a9`, `0b6bfb8` |
+| MVP-21 (#31) | Tabla hash: modelo del Lab 3 con pruebas | 22-12-2026 | (commit de cierre) |
+
+## Semana del 21 al 24-12-2026 y siguiente
+
+Reorganizada el 22-12-2026 con el feedback del profesor (`DECISIONES.md`, sección 6). El jueves 24 se
+trabaja hasta las 13:00 y el viernes 25 es feriado.
+
+| Orden | Tarjeta | Qué | Estado |
+|---|---|---|---|
+| 1 | MVP-21 (#31) | Tabla hash: modelo del Lab 3 | Cerrada (22-12-2026) |
+| 2 | MVP-26 (#36) | Conservar el estado al cambiar de pestaña | Esta semana |
+| 3 | MVP-27 (#37) | Listas: mover nodos manteniendo presionado | Esta semana |
+| 4 | MVP-29 (#39) | Pilas y colas: seleccionar tocando la estructura | Esta semana si alcanza |
+| 5 | MVP-28 (#38) | Listas: conectar tocando un nodo y luego otro | Semana siguiente |
+| 6 | MVP-30 (#40) | Pilas y colas: arrastrar elementos, botones mínimos | Semana siguiente |
+| 7 | MVP-22 (#32) | Tabla hash: vista, niveles y enlace a IDE C | Semana siguiente |
+| 8 | MVP-25 (#35) | Niveles nuevos a partir del libro | Semana siguiente |
+| 9 | MVP-20 (#30) | Funciones desbloqueables | Semana siguiente |
 
 ## Semana del 15 al 18-12-2026
 

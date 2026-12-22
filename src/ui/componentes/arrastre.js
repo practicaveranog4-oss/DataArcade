@@ -1,0 +1,109 @@
+// Arrastre manteniendo presionado (MVP-27), pensado para reutilizarlo en Pilas y colas (MVP-30).
+//
+// Distingue un toque corto de un arrastre, para que ambos gestos convivan en el mismo elemento:
+// - Mouse o lápiz: se arrastra al mover más de UMBRAL px con el botón presionado.
+// - Dedo: hay que mantener presionado ESPERA_MS sin moverse. Si el dedo se mueve antes, el
+//   navegador desplaza la página o el tablero como siempre.
+// Después de un arrastre se descarta el clic que envía el navegador al soltar.
+
+const UMBRAL = 5;
+const TOLERANCIA_DEDO = 10;
+const ESPERA_MS = 220;
+// El clic posterior a soltar llega de inmediato; pasado este tiempo ya es otro gesto.
+const CLIC_POSTERIOR_MS = 400;
+
+/**
+ * @param {HTMLElement} raiz contenedor que escucha los gestos
+ * @param {object} opciones
+ * @param {string} opciones.selector elementos que se pueden arrastrar
+ * @param {(el: HTMLElement) => boolean} [opciones.puede] si es falso, el gesto se ignora
+ * @param {(el: HTMLElement) => void} opciones.alTomar el elemento quedó tomado
+ * @param {(el: HTMLElement, dx: number, dy: number) => void} opciones.alMover distancia desde donde se tomó
+ * @param {(el: HTMLElement) => void} opciones.alSoltar
+ * @returns {() => void} quita los escuchas
+ */
+export function escucharArrastre(raiz, { selector, puede = () => true, alTomar, alMover, alSoltar }) {
+  let gesto = null; // { el, id, dedo, x, y, tomado, espera }
+  let soltadoEn = -Infinity;
+
+  function tomar() {
+    gesto.tomado = true;
+    // Con la captura, el arrastre sigue aunque el puntero salga del elemento.
+    gesto.el.setPointerCapture?.(gesto.id);
+    alTomar(gesto.el);
+  }
+
+  function terminar() {
+    if (!gesto) return;
+    clearTimeout(gesto.espera);
+    const { el, tomado } = gesto;
+    gesto = null;
+    if (!tomado) return;
+    soltadoEn = performance.now();
+    alSoltar(el);
+  }
+
+  function alBajar(evento) {
+    soltadoEn = -Infinity;
+    if (gesto) return terminar(); // un segundo dedo termina el gesto
+    const el = evento.target.closest?.(selector);
+    if (!el || evento.button > 0 || !puede(el)) return;
+    const dedo = evento.pointerType === 'touch';
+    gesto = { el, id: evento.pointerId, dedo, x: evento.clientX, y: evento.clientY, tomado: false, espera: 0 };
+    if (dedo) gesto.espera = setTimeout(tomar, ESPERA_MS);
+  }
+
+  function alMoverPuntero(evento) {
+    if (!gesto || evento.pointerId !== gesto.id) return;
+    // El botón se soltó fuera del contenedor antes de tomar el elemento.
+    if (!gesto.dedo && evento.buttons === 0) return terminar();
+    const dx = evento.clientX - gesto.x;
+    const dy = evento.clientY - gesto.y;
+    if (!gesto.tomado) {
+      const distancia = Math.hypot(dx, dy);
+      if (gesto.dedo) {
+        if (distancia > TOLERANCIA_DEDO) terminar(); // está desplazando la página
+        return;
+      }
+      if (distancia <= UMBRAL) return;
+      tomar();
+    }
+    alMover(gesto.el, dx, dy);
+  }
+
+  const alSubir = (evento) => {
+    if (gesto && evento.pointerId === gesto.id) terminar();
+  };
+  // Con el elemento tomado, el dedo ya no desplaza la página. Debe ser un escucha no pasivo.
+  const alMoverDedo = (evento) => {
+    if (gesto?.tomado && evento.cancelable) evento.preventDefault();
+  };
+  // En Android, mantener presionado abre el menú contextual y corta el gesto.
+  const alMenu = (evento) => {
+    if (gesto?.dedo) evento.preventDefault();
+  };
+  // En la fase de captura: el clic no llega a la vista. Los del teclado (detail 0) siempre pasan.
+  const alClic = (evento) => {
+    if (evento.detail > 0 && performance.now() - soltadoEn < CLIC_POSTERIOR_MS) {
+      evento.stopPropagation();
+      evento.preventDefault();
+    }
+    soltadoEn = -Infinity;
+  };
+
+  const escuchas = [
+    ['pointerdown', alBajar],
+    ['pointermove', alMoverPuntero],
+    ['pointerup', alSubir],
+    ['pointercancel', alSubir],
+    ['touchmove', alMoverDedo, { passive: false }],
+    ['contextmenu', alMenu],
+    ['click', alClic, true],
+  ];
+  for (const [tipo, fn, opciones] of escuchas) raiz.addEventListener(tipo, fn, opciones);
+  return () => {
+    clearTimeout(gesto?.espera);
+    gesto = null;
+    for (const [tipo, fn, opciones] of escuchas) raiz.removeEventListener(tipo, fn, opciones);
+  };
+}

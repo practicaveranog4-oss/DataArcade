@@ -112,7 +112,7 @@ Convención oficial confirmada por el profesor el 11-12-2026:
   (`parentesisBalanceados`, paso 5); los niveles 1, 2 y 4 no tienen una función igual en el Lab 1 y
   solo muestran el botón permanente (sección 6, «Ejercicios propios»).
   Qué se descartó y por qué (18-12-2026):
-  - **Sin enlace directo en los niveles 1, 2 y 4:** solo se enlaza directo cuando el ejercicio
+  - **Sin enlace directo en los niveles 1, 2 y 4** (aprobado por el profesor el 22-12-2026): solo se enlaza directo cuando el ejercicio
     coincide exactamente con una función de IDE C, como `parentesisBalanceados` en el nivel 3. Los
     demás no son equivalentes exactos: `invertirLista` opera sobre listas, y `copia_pila` e
     `invertirCola` solo comparten con los niveles el uso de una pila auxiliar.
@@ -278,6 +278,17 @@ Sigue el Lab 3 de IDE C (revisado el 14-12-2026, solo lectura):
 - El botón hacia IDE C abre `?ej=lab3-hash&funcion=NOMBRE`: confirmado por el compañero de IDE C
   el 15-12-2026 (abre directo la función).
 - `value` es `int` en el juego, como `data` en Listas: confirmado por el profesor el 15-12-2026.
+- **Prioridades del profesor (22-12-2026)** para la vista y la Práctica libre (MVP-22 #32) y los niveles
+  (MVP-31 #41):
+  - **Aplicar la función hash, con varias para elegir.** Se elige una al iniciar la práctica y no
+    cambia hasta reiniciar. **Por qué:** con otra función, los pares ya guardados quedarían en
+    casillas que la búsqueda no revisa. Propuestas, por confirmar con el profesor: la del Lab 3, la
+    suma de los códigos de las letras y la primera letra (choca mucho). Los niveles usan siempre la
+    del Lab 3, para que las casillas coincidan con IDE C.
+  - **Práctica libre:** ver paso a paso cómo se inserta y se elimina, con y sin colisiones; cómo se
+    agranda la tabla (`enlarge`), y las operaciones de recorrido (`firstMap` y `nextMap`).
+  - **Niveles:** el estudiante hace paso a paso las funciones (insertar, eliminar, buscar…), no solo
+    mira el resultado.
 - Detalles definidos al programar el modelo (MVP-21, 22-12-2026), donde el Lab 3 no revisa o no dice:
   - `insertMap` busca primero la clave hasta una casilla `NULL` y después usa la primera casilla
     disponible. Así no la repite aunque esté más allá de un par inválido.
@@ -336,8 +347,8 @@ Sigue el Lab 3 de IDE C (revisado el 14-12-2026, solo lectura):
   estilo diagrama tocando un campo puntero y luego el nodo destino; `list->head`, `list->tail`,
   `list->current` y `aux` siempre visibles y manipulables. Mover un nodo en el tablero es solo
   visual: no cambia ningún puntero.
-  Detalles definidos al implementarlo (17-12-2026), solo en Práctica libre (los niveles mantienen
-  su tablero por filas):
+  Detalles definidos al implementarlo (17-12-2026), en Práctica libre (desde MVP-27, los niveles usan
+  el mismo lienzo):
   - «Crear nodo» usa la primera variable `nuevo`, `nuevo2`… que esté **libre**: vale `NULL` o `?`,
     apunta a un nodo liberado, o su nodo sigue accesible por otro puntero (por ejemplo, ya quedó en
     la lista). Así reasignarla no provoca una fuga. Si la variable ya existe, la línea es
@@ -351,8 +362,8 @@ Sigue el Lab 3 de IDE C (revisado el 14-12-2026, solo lectura):
     inicial va en la primera fila y cada nodo creado, en la primera casilla libre desde la segunda.
     Como los nodos ya no están en fila, sobre el lienzo se muestra la lista desde `list->head`
     (`1 → 3 → 5 → 7 → NULL`). Los nodos liberados o perdidos quedan en su lugar, marcados.
-  - Cada nodo tiene un asa (⠿, 44 × 56 px) para arrastrarlo con mouse o con el dedo, o moverlo con
-    las flechas del teclado (con Mayús, más rápido). La posición no se escribe en el código ni pasa
+  - El nodo se mueve manteniéndolo presionado en cualquier punto (MVP-27; antes, con un asa ⠿), o con
+    las flechas del teclado desde una de sus celdas (con Mayús, más rápido). La posición no se escribe en el código ni pasa
     por Deshacer; solo Reiniciar la vuelve a la inicial (desde MVP-26, la lista doble y la simple
     conservan cada una sus posiciones).
 - **Cortar un enlace (MVP-18 #28)** equivale a asignar `NULL` (`nuevo->next = NULL;`). Tocar la
@@ -365,7 +376,7 @@ Sigue el Lab 3 de IDE C (revisado el 14-12-2026, solo lectura):
   - Tocar una flecha equivale a tocar la celda o variable de donde sale: selecciona ese puntero, y
     después también se puede tocar un nodo para reasignarlo. «Cortar (= NULL)» aparece sobre el
     punto medio de la flecha y escribe la línea de C; Deshacer la quita.
-  - Cada flecha tiene un área táctil invisible de 44 px de alto. Las celdas, las variables y el asa
+  - Cada flecha tiene un área táctil invisible de 44 px de alto. Las celdas y las variables
     quedan encima, así que siguen respondiendo como antes. En la lista doble, `next` y `prev` van
     muy juntas: la franja de 44 px de `next` queda hacia arriba y la de `prev` hacia abajo, sin
     taparse.
@@ -432,20 +443,39 @@ Sigue el Lab 3 de IDE C (revisado el 14-12-2026, solo lectura):
     solo lo que se está viendo y, en Listas, se habilita también si solo se movieron nodos.
   - **Mover nodos (MVP-27):** se mueven manteniendo presionado cualquier punto del nodo, sin el asa
     ⠿, en Práctica libre y en los niveles. Sigue siendo solo visual: no cambia punteros ni escribe
-    código.
+    código. Detalles definidos al implementarlo (22-12-2026):
+    - **Con el dedo** hay que mantener presionado un instante (0,22 s) y el nodo se marca con un borde;
+      si el dedo se desliza antes, se desplaza la página o el tablero. **Con mouse** basta presionar y
+      mover.
+    - Un toque corto sigue seleccionando. Soltar un nodo, o mantenerlo presionado sin moverlo, no
+      selecciona, no conecta ni abre el panel del `data`.
+    - En los niveles desaparecen los carriles «Fuera de la lista» y «Memoria perdida o liberada»: cada
+      nodo se queda en su lugar, marcado como perdido o liberado.
+    - Con el tablero bloqueado o después de `return`, los nodos no se mueven.
+    - Entre nodos a distinta altura, `next` sale por la derecha y `prev` por la izquierda, para que la
+      flecha no quede detrás de los nodos.
+    - **Mejora pendiente:** al arrastrar un nodo hacia el borde derecho o inferior, el tablero no se
+      desplaza solo y el nodo se va escondiendo hasta usar las barras. No bloqueó el cierre (usuario,
+      22-12-2026). Conviene resolverlo en `componentes/arrastre.js`, para que sirva también en MVP-30.
   - **Conectar nodos (MVP-28):** se toca el nodo de origen y luego el de destino. Si el nodo tiene
     `next` y `prev`, se elige cuál; si tiene solo `next`, es directo. El panel del `data` se abre con
     una acción aparte, para que no compita con ese toque (decidido por el usuario, 22-12-2026).
   - **Seleccionar una pila o cola (MVP-29):** tocando la estructura, no un botón.
   - **Mover elementos entre pilas y colas (MVP-30):** arrastrándolos, y con los botones mínimos
     necesarios. Genera el mismo código que el panel «Mover» y, como él, no exige `top` antes
-    (sección 4), salvo que el profesor indique lo contrario.
-  - **Sin respuesta todavía** (no se dan por aprobadas): el selector «Guardar en» y su código, no
-    enlazar a IDE C los niveles 1, 2 y 4 de Pilas y colas, y qué priorizar del Lab 3.
+    (sección 4). Confirmado por el profesor el 22-12-2026: arrastrar cuenta como
+    `push(aux, pop(pila))`, porque `pop` retorna el tope y lo elimina. Si el estudiante quiere
+    guardar el tope en una variable, tiene que hacerlo antes de arrastrar. Por eso se agrega, solo
+    en Práctica libre y de forma opcional, `int x = top(pila);` (decidido por el usuario,
+    22-12-2026); por defecto `top` sigue mostrando su valor como comentario.
+  - **Respuestas del profesor a las consultas pendientes (22-12-2026):**
+    - **Niveles 1, 2 y 4 de Pilas y colas sin enlace directo a IDE C:** aprobado.
+    - **Tabla hash:** qué priorizar del Lab 3, en la sección 5.
+    - **Selector «Guardar en»: sigue sin aprobar.** Preguntó cuál es, así que hay que mostrárselo.
   - **Orden:** MVP-21, MVP-26, MVP-27 y, si alcanza, MVP-29 en la semana del 21 al 24-12-2026;
-    después MVP-28, MVP-30, MVP-22, MVP-25 y MVP-20. **Por qué** MVP-22 se posterga: su vista debe
+    después MVP-28, MVP-30, MVP-22, MVP-31, MVP-25 y MVP-20. **Por qué** MVP-22 se posterga: su vista debe
     nacer con la nueva forma de interactuar. Los niveles del libro (MVP-25 #35) se numeran desde
-    MVP-31.
+    MVP-32.
 - **Orden de trabajo:** primero las reglas y ajustes de Pilas y colas y de Listas, después los
   elementos transversales y Tabla hash; las tarjetas EXTRA y los detalles cosméticos quedan para
   el final.

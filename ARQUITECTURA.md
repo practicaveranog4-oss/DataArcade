@@ -39,7 +39,7 @@ src/
 |---|---|
 | `listaEnlazada.js` | Simulación de la memoria de C con la convención del Lab 2: `malloc` con basura `?`, asignación de punteros, `data`, `free`, nodos alcanzables y perdidos, recorrido y comparación con el objetivo de un nivel |
 | `accionesLista.js` | Traduce los toques (puntero y luego destino) a operaciones del modelo; «Crear nodo» del laboratorio (`crearNodoLibre`); sesión con historial para Deshacer y Reiniciar |
-| `posicionesLista.js` | Posición visual de cada nodo en el lienzo del laboratorio de Listas (MVP-17): ubica los nodos nuevos sin mover los demás; no toca punteros ni el historial |
+| `posicionesLista.js` | Posición visual de cada nodo en el lienzo de Listas, en Práctica libre y niveles (MVP-17, MVP-27): ubica los nodos nuevos sin mover los demás; no toca punteros ni el historial |
 | `nivelesListas.js` | Niveles 1 a 3 de Listas (`pushFront`, `pushCurrent`, `popCurrent`) como datos |
 | `operacionesTDA.js` | Reconoce por el resultado (estado antes y después) cuándo el estudiante completó una operación del Lab 2 en Práctica libre |
 | `ideC.js` | Todo lo que depende de IDE C en un solo lugar: enlaces `?ej=<lab>&funcion=<nombre>` y equivalencias (`pushBack` → `pushCurrent`) |
@@ -58,6 +58,7 @@ src/
 | `listas/vistaListas.js` | Tablero de Listas: caja `List * list`, nodos, variables locales, panel de código C, Deshacer, memoria perdida o liberada |
 | `listas/flechas.js` | Flechas SVG de los punteros, recalculadas al cambiar el estado, el tamaño o la posición de un nodo |
 | `pilasColas/vistaPilasColas.js` | Pila vertical y cola horizontal animadas, lista «Llamadas», Deshacer y Reiniciar |
+| `componentes/arrastre.js` | Arrastre manteniendo presionado (MVP-27): distingue el toque corto, el desplazamiento de la página y el arrastre, con mouse y con el dedo. Reutilizable en Pilas y colas (MVP-30) |
 | `componentes/mensaje.js` | Mensajes de retroalimentación comunes (éxito, felicitación, aviso, error) |
 | `estilos.css` y los `.css` de cada minijuego | Estilos; botones y celdas de al menos 44 × 44 px |
 
@@ -75,4 +76,5 @@ Propuesta de dónde va cada tarjeta nueva; se ajusta al implementarla.
 | MVP-17 y MVP-18 (#27, #28) | Práctica libre de Listas como laboratorio: posición visual de cada nodo en `posicionesLista.js` (no cambia punteros), «Crear nodo» (`crearNodoLibre`, hecho en MVP-17) y «Cortar (= NULL)» como acciones de `accionesLista.js` |
 | MVP-19 (#29) | Nuevo `core/variables.js`, común a todos los minijuegos: variables `int`, `printf` y `return` con sus líneas de C |
 | MVP-20 (#30) | Nuevo `core/funcionesDesbloqueables.js`: registra las operaciones reconocidas (Lab 2 y propias) y las aplica en un paso |
-| MVP-22 (#32) | Nuevos `core/nivelesHash.js` y `ui/hash/vistaHash.js`; ruta `#/hash`; la tarjeta del menú deja de ser «Próximamente» |
+| MVP-22 (#32) | Nueva `ui/hash/vistaHash.js`; `core/tablaHash.js` acepta la función hash elegida; ruta `#/hash`; la tarjeta del menú deja de ser «Próximamente» |
+| MVP-31 (#41) | Nuevo `core/nivelesHash.js`: niveles como datos y validación de cada paso |

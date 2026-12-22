@@ -16,9 +16,23 @@ function posicion(elemento, contenido) {
   return { x: r.left - c.left, y: r.top - c.top, w: r.width, h: r.height };
 }
 
+// Desde esta diferencia de altura los nodos están en filas distintas (un nodo mide 56 px de alto).
+const OTRA_FILA = 64;
+
+/**
+ * Curva entre filas distintas (MVP-27): sale hacia el lado del puntero (1: derecha, next; -1:
+ * izquierda, prev) y entra al destino por el lado opuesto, sin quedar oculta detrás de los nodos.
+ */
+function caminoEntreFilas(s, t, lado) {
+  const giro = Math.min(150, Math.max(80, Math.abs(t.x - s.x) / 2));
+  const borde = s.x + lado * s.alBorde;
+  return `M${s.x},${s.y} L${borde},${s.y} C${borde + lado * giro},${s.y} ${t.x - lado * giro},${t.y} ${t.x},${t.y}`;
+}
+
 /** Camino de un puntero next: recto si el destino está a la derecha; si no, un lazo por debajo. */
 function caminoNext(s, t, bajo) {
   const dx = t.x - s.x;
+  if (Math.abs(t.y - s.y) > OTRA_FILA) return caminoEntreFilas(s, t, 1);
   if (dx > 24 && Math.abs(t.y - s.y) < 4) return `M${s.x},${s.y} L${t.x},${t.y}`;
   if (dx > 24) return `M${s.x},${s.y} C${s.x + dx / 2},${s.y} ${t.x - dx / 2},${t.y} ${t.x},${t.y}`;
   return `M${s.x},${s.y} C${s.x + 60},${bajo} ${t.x - 60},${bajo} ${t.x},${t.y}`;
@@ -27,6 +41,7 @@ function caminoNext(s, t, bajo) {
 /** Camino de un puntero prev: recto si el destino está a la izquierda; si no, un lazo por debajo. */
 function caminoPrev(s, t, bajo) {
   const dx = s.x - t.x;
+  if (Math.abs(t.y - s.y) > OTRA_FILA) return caminoEntreFilas(s, t, -1);
   if (dx > 24 && Math.abs(t.y - s.y) < 4) return `M${s.x},${s.y} L${t.x},${t.y}`;
   if (dx > 24) return `M${s.x},${s.y} C${s.x - dx / 2},${s.y} ${t.x + dx / 2},${t.y} ${t.x},${t.y}`;
   return `M${s.x},${s.y} C${s.x - 60},${bajo} ${t.x + 60},${bajo} ${t.x},${t.y}`;
@@ -36,16 +51,6 @@ function caminoPrev(s, t, bajo) {
 function caminoVariable(s, t) {
   const curva = Math.max(30, (t.y - s.y) / 2);
   return `M${s.x},${s.y} C${s.x},${s.y + curva} ${t.x},${t.y - curva} ${t.x},${t.y}`;
-}
-
-/** Caja de un nodo destino sin su asa de arrastre (laboratorio, MVP-17): las flechas llegan a las celdas. */
-function cajaDestino(caja, contenido) {
-  const b = posicion(caja, contenido);
-  const asa = caja.querySelector(':scope > .asa');
-  if (!asa) return b;
-  const a = posicion(asa, contenido);
-  const corte = a.x + a.w + 4 - b.x;
-  return { ...b, x: b.x + corte, w: b.w - corte };
 }
 
 const TIPOS = ['next', 'prev', 'variable'];
@@ -124,7 +129,7 @@ export function dibujarFlechas(contenido, svg, estado, seleccion, { cortables = 
       const destino = estado.nodos[id][campo];
       if (!esNodo(destino) || !cajas.has(destino)) continue;
       const a = posicion(caja.querySelector(`.celda-${campo}`), contenido);
-      const b = cajaDestino(cajas.get(destino), contenido);
+      const b = posicion(cajas.get(destino), contenido);
       const bajo = Math.max(a.y + a.h, b.y + b.h) + (campo === 'next' ? 30 : 44);
       const clases = [campo];
       if (estado.nodos[id].liberado || estado.nodos[destino].liberado) clases.push('tenue');
@@ -137,11 +142,11 @@ export function dibujarFlechas(contenido, svg, estado, seleccion, { cortables = 
       const corrimiento = estado.doble ? (campo === 'next' ? -1 : 1) * (ALTO_TOQUE / 2 - desfase) : 0;
       let trazo;
       if (campo === 'next') {
-        const s = { x: a.x + a.w / 2, y: a.y + a.h / 2 - desfase };
+        const s = { x: a.x + a.w / 2, y: a.y + a.h / 2 - desfase, alBorde: a.w / 2 };
         const t = { x: b.x, y: b.y + b.h / 2 - desfase };
         trazo = linea(svg, caminoNext(s, t, bajo), clases.join(' '), fuente, corrimiento);
       } else {
-        const s = { x: a.x + a.w / 2, y: a.y + a.h / 2 + desfase };
+        const s = { x: a.x + a.w / 2, y: a.y + a.h / 2 + desfase, alBorde: a.w / 2 };
         const t = { x: b.x + b.w, y: b.y + b.h / 2 + desfase };
         trazo = linea(svg, caminoPrev(s, t, bajo), clases.join(' '), fuente, corrimiento);
       }
@@ -155,7 +160,7 @@ export function dibujarFlechas(contenido, svg, estado, seleccion, { cortables = 
     const destino = estado.punteros[lugar];
     if (!esNodo(destino) || !cajas.has(destino)) continue;
     const a = posicion(chip, contenido);
-    const b = cajaDestino(cajas.get(destino), contenido);
+    const b = posicion(cajas.get(destino), contenido);
     const s = { x: a.x + a.w / 2, y: a.y + a.h };
     const t = { x: b.x + Math.min(b.w / 2, 30), y: b.y };
     const clases = ['variable'];

@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { ubicarNodos, limitarPosicion, tamañoLienzo, medidasLienzo } from './posicionesLista.js';
 import { crearEstado } from './listaEnlazada.js';
-import { crearNodoLibre, reasignar } from './accionesLista.js';
+import { crearNodoLibre, liberarObjetivo, reasignar } from './accionesLista.js';
+import { NIVELES_LISTAS } from './nivelesListas.js';
 
 // MVP-17: posición visual de los nodos en el lienzo de la Práctica libre de Listas.
 const LAB = { locales: ['aux'], lista: [3, 5, 7], doble: true };
@@ -44,6 +45,26 @@ describe('ubicarNodos', () => {
   it('si la casilla a la derecha está ocupada, busca la primera libre', () => {
     const p = ubicarNodos(crearEstado(LAB), { n1: { x: 0, y: 0 }, n3: { x: ancho, y: 0 } });
     expect(p.n2).toEqual({ x: 2 * ancho, y: 0 });
+  });
+});
+
+describe('Niveles en el lienzo (MVP-27)', () => {
+  it.each(NIVELES_LISTAS)('nivel $numero: la lista parte en una fila, sin nodos encimados', ({ inicial }) => {
+    const p = Object.values(ubicarNodos(crearEstado(inicial)));
+    expect(p).toHaveLength(inicial.lista.length);
+    p.forEach(({ x, y }, i) => expect({ x, y }).toEqual({ x: i * ancho, y: 0 }));
+  });
+
+  it('un nodo sacado de la lista y liberado se queda en su lugar', () => {
+    let e = crearEstado(NIVELES_LISTAS[2].inicial);
+    const antes = ubicarNodos(e);
+    e = reasignar(e, { variable: 'aux' }, { nodo: 'n2' }).estado;
+    e = reasignar(e, { nodo: 'n1', campo: 'next' }, { nodo: 'n3' }).estado;
+    e = reasignar(e, { nodo: 'n3', campo: 'prev' }, { nodo: 'n1' }).estado;
+    e = reasignar(e, { variable: 'list->current' }, { nodo: 'n3' }).estado;
+    e = liberarObjetivo(e, { variable: 'aux' }).estado;
+    expect(e.nodos.n2.liberado).toBe(true);
+    expect(ubicarNodos(e, antes)).toEqual(antes);
   });
 });
 

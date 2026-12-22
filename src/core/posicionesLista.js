@@ -1,11 +1,11 @@
-// Posición de cada nodo en el lienzo de la Práctica libre de Listas (modo laboratorio, MVP-17).
+// Posición de cada nodo en el lienzo de Listas: Práctica libre (MVP-17) y niveles (MVP-27).
 // Es solo visual: mover un nodo no cambia ningún puntero ni el código C, y no pasa por Deshacer.
 // Lógica pura (sin DOM) para poder probarla con Vitest.
 import { recorrerLista } from './listaEnlazada.js';
 
 /** Tamaño de una casilla del lienzo: el nodo más el espacio para sus flechas. */
 export function medidasLienzo(doble) {
-  return { ancho: doble ? 256 : 210, alto: 132 };
+  return { ancho: doble ? 212 : 164, alto: 132 };
 }
 
 /** Margen que se deja a la derecha y abajo del último nodo (para los lazos de las flechas). */

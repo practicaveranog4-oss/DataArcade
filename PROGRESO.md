@@ -52,7 +52,7 @@ https://practicaveranog4-oss.github.io/DataArcade/.
 | MVP-19 (#29) | Variables con `printf` y `return` (Práctica libre y nivel 4 de Listas «Buscar el mayor») | 18-12-2026 | `bd7a5d4` |
 | MVP-24 (#34) | Pilas y colas: IDE C - Lab 1 (botón, nivel 3 y `copia_pila` con variables en «Mover») | 18-12-2026 | `c5e88a9`, `0b6bfb8` |
 | MVP-21 (#31) | Tabla hash: modelo del Lab 3 con pruebas | 22-12-2026 | `0d92b9d` |
-| MVP-26 (#36) | Conservar el estado al cambiar de pestaña | 22-12-2026 | (cierre) |
+| MVP-26 (#36) | Conservar el estado al cambiar de pestaña | 22-12-2026 | `422f4a9` |
 
 ## Semana del 21 al 24-12-2026 y siguiente
 

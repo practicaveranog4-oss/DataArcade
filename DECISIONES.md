@@ -5,7 +5,7 @@ punteros) e **[IDE C](https://practicaveranog4-oss.github.io/ide-c-mejorado/)** 
 probarla en C real). Este archivo es la referencia común: si una decisión cambia, se actualiza aquí
 primero, con fecha y motivo, y después el código.
 
-Última actualización: 23-12-2026 (MVP-28 y MVP-29: detalles definidos al implementarlas). Antes, 22-12-2026 (feedback del profesor sobre la app: conservar el estado al cambiar
+Última actualización: 23-12-2026 (Tabla hash: inserción en un solo recorrido; MVP-28 y MVP-29: detalles definidos al implementarlas). Antes, 22-12-2026 (feedback del profesor sobre la app: conservar el estado al cambiar
 de pestaña, mover y conectar nodos directamente, seleccionar y arrastrar en Pilas y colas; tarjetas
 MVP-26 a MVP-30, sección 6). Antes, 18-12-2026 (copia_pila en Práctica libre de Pilas y colas, con «Mover» y variables; MVP-19: variables, printf, return y nivel 4 de Listas; MVP-18: cortar cualquier flecha; respuestas del profesor sobre MVP-17, MVP-18 y MVP-19: selector
 «Guardar en» en `pop` y `dequeue`, `top` como comentario, tipos según el nivel, `return` solo en
@@ -302,6 +302,12 @@ Sigue el Lab 3 de IDE C (revisado el 14-12-2026, solo lectura):
 - Detalles definidos al programar el modelo (MVP-21, 22-12-2026), donde el Lab 3 no revisa o no dice:
   - `insertMap` busca primero la clave hasta una casilla `NULL` y después usa la primera casilla
     disponible. Así no la repite aunque esté más allá de un par inválido.
+    **En la vista, la inserción se muestra en un solo recorrido (23-12-2026, para MVP-22 #32):** desde
+    `hash(key)`, se guarda la primera casilla disponible (`NULL` o par inválido) y se sigue hasta
+    encontrar la clave, llegar a una casilla `NULL` o dar una vuelta completa; solo si la clave no
+    aparece, el par va en la casilla guardada. Hoy el modelo lo hace en dos recorridos, con el mismo
+    resultado. **Por qué:** es como lo describió el compañero de IDE C el 23-12-2026, y así el
+    estudiante ve lo mismo que después programa. Ese caso no tenía test en IDE C; él lo agregará.
   - Si no queda ninguna casilla `NULL` (solo pares válidos e inválidos), la búsqueda termina al dar
     una vuelta completa. **Por qué:** sin ese límite, en C sería un ciclo infinito.
   - `eraseMap` deja `current` en la casilla que invalidó, porque usa `searchMap`. Tras `enlarge`,

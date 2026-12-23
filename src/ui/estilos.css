@@ -302,7 +302,6 @@ a.boton { display: inline-flex; align-items: center; gap: 6px; text-decoration: 
 .variables-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .panel-variables h2 { margin: 0; font-size: 1rem; }
 .panel-variables h3 { margin: 0 0 4px; font-size: 0.85rem; font-weight: 600; color: var(--texto-suave); }
-.variables-ayuda { margin: 4px 0 0; color: var(--texto-suave); font-size: 0.85rem; }
 .var-lista { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .var-item {
   display: flex;

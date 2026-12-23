@@ -62,7 +62,7 @@ export const NIVELES_LISTAS = [
     enunciado:
       'Busca el dato <b>mayor</b> de la lista, guárdalo en una variable <code>int</code> y termina con <code>return</code>. La lista no debe cambiar.',
     pista:
-      'Recorre la lista moviendo <code>list->current</code> desde <code>list->head</code>. Toca el <code>data</code> del nodo que buscas y elige <b>Guardar en</b>: se escribe <code>int x = list->current->data;</code>. Después toca <b>return</b> junto a la variable.',
+      'Recorre la lista moviendo <code>list->current</code> desde <code>list->head</code>. Toca el nodo que buscas, abre su <b>data</b> y elige una variable en <b>Asignar a</b>: se escribe <code>int x = list->current->data;</code>. Después toca <b>return</b> junto a la variable.',
     inicial: { lista: [4, 9, 2, 7], current: null, locales: ['aux'], doble: true },
     objetivo: { lista: [4, 9, 2, 7], retorno: 9 },
   },

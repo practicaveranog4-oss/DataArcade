@@ -8,8 +8,8 @@ https://practicaveranog4-oss.github.io/DataArcade/.
 
 ## En números
 
-- Tarjetas MVP: 25 cerradas y 6 abiertas (MVP-20, MVP-22, MVP-25, MVP-28, MVP-30 y MVP-31). Tarjetas EXTRA: 8 abiertas.
-- Pruebas unitarias: 303, todas pasan.
+- Tarjetas MVP: 26 cerradas y 5 abiertas (MVP-20, MVP-22, MVP-25, MVP-30 y MVP-31). Tarjetas EXTRA: 8 abiertas.
+- Pruebas unitarias: 313, todas pasan.
 - Prueba en dispositivos reales: 15 de 15 casos aprobados en Android (Chrome), iPhone (Safari) y
   computador (11-12-2026; detalle en el README).
 
@@ -24,7 +24,7 @@ https://practicaveranog4-oss.github.io/DataArcade/.
 | Celular y computador | Publicado y probado | Revisar en 360 px cada tarjeta nueva |
 | Variables y funciones desbloqueables (todos los TDAs) | Variables, `printf` y `return` publicados (MVP-19: Práctica libre de Listas y de Pilas y colas, nivel 4 de Listas) | MVP-20 |
 | Tabla hash | Modelo del Lab 3 listo, sin pantalla todavía (MVP-21) | MVP-22 (vista y Práctica libre) y MVP-31 (niveles) |
-| Interacción más directa (feedback del profesor, 22-12-2026) | El estado se conserva al cambiar de pestaña (MVP-26); los nodos se mueven manteniéndolos presionados, también en los niveles (MVP-27); las pilas y colas se eligen tocándolas (MVP-29) | MVP-28 y MVP-30. Mejora pendiente: desplazar el tablero solo al arrastrar un nodo hacia el borde |
+| Interacción más directa (feedback del profesor, 22-12-2026) | El estado se conserva al cambiar de pestaña (MVP-26); los nodos se mueven manteniéndolos presionados, también en los niveles (MVP-27); las pilas y colas se eligen tocándolas (MVP-29); los nodos se conectan tocando uno y luego otro (MVP-28) | MVP-30. Mejora pendiente: desplazar el tablero solo al arrastrar un nodo hacia el borde |
 
 ## Tarjetas cerradas
 
@@ -67,7 +67,7 @@ trabaja hasta las 13:00 y el viernes 25 es feriado.
 | 2 | MVP-26 (#36) | Conservar el estado al cambiar de pestaña | Cerrada (22-12-2026) |
 | 3 | MVP-27 (#37) | Listas: mover nodos manteniendo presionado | Cerrada (22-12-2026) |
 | 4 | MVP-29 (#39) | Pilas y colas: seleccionar tocando la estructura y `pop` sin `top` previo | Cerrada (23-12-2026) |
-| 5 | MVP-28 (#38) | Listas: conectar tocando un nodo y luego otro | Semana siguiente |
+| 5 | MVP-28 (#38) | Listas: conectar tocando un nodo y luego otro | Cerrada (23-12-2026), adelantada |
 | 6 | MVP-30 (#40) | Pilas y colas: arrastrar elementos, botones mínimos | Semana siguiente |
 | 7 | MVP-22 (#32) | Tabla hash: vista y Práctica libre paso a paso | Semana siguiente |
 | 8 | MVP-31 (#41) | Tabla hash: niveles paso a paso con enlace a IDE C | Semana siguiente |

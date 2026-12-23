@@ -118,7 +118,8 @@
 /* Lienzo (MVP-17, MVP-27): cada nodo en su posición; se mueve manteniéndolo presionado. */
 .recorrido { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: -16px 0 0; }
 .recorrido code { color: var(--texto); font-size: 0.95rem; }
-.lienzo { position: relative; min-width: 100%; }
+/* El margen deja lugar para «Cortar (= NULL)» entre la lista escrita y los nodos (MVP-28). */
+.lienzo { position: relative; min-width: 100%; margin-top: 20px; }
 .lienzo .nodo { position: absolute; }
 /* Sin selección de texto ni menú del sistema al mantener presionado. */
 .lienzo .nodo { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -189,7 +190,43 @@
   z-index: 2;
 }
 .variable { position: relative; }
-[data-modo='puntero'] .celda-dato { border-color: var(--acento); }
+/* Con un origen elegido, todo el nodo de destino sirve (MVP-28). */
+[data-modo='puntero'] .nodo:not(.origen):not(.liberado) .celda { border-color: var(--acento); }
+.zona-superior { display: flow-root; }
+.opciones-nodo {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 3;
+  width: max-content;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: #0f1226;
+  border: 2px solid var(--acento);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+}
+.boton-opcion { flex: none; padding: 0 12px; white-space: nowrap; }
+.boton-opcion[aria-pressed='true'] { background: var(--acento); border-color: var(--acento); color: #1b1f3b; }
+.boton-opcion[aria-pressed='true']::before { content: '✓ '; }
+
+/* Variables int en el tablero (MVP-28): a la vista aunque el tablero se deslice de lado */
+.tablero { container-type: inline-size; }
+.fila-variables-int {
+  position: sticky;
+  left: 14px;
+  align-self: flex-start;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100cqw - 40px);
+  margin-bottom: -22px;
+  pointer-events: auto;
+}
+.fila-variables-int .tipo-c { font: 600 0.85rem ui-monospace, Menlo, Consolas, monospace; }
+.salida-lista .salida { margin-top: 0; }
 [data-modo='free'] .celda,
 [data-modo='free'] .variable { border-color: #ff6b81; }
 

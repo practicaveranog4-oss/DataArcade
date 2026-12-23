@@ -5,7 +5,7 @@ punteros) e **[IDE C](https://practicaveranog4-oss.github.io/ide-c-mejorado/)** 
 probarla en C real). Este archivo es la referencia común: si una decisión cambia, se actualiza aquí
 primero, con fecha y motivo, y después el código.
 
-Última actualización: 22-12-2026 (feedback del profesor sobre la app: conservar el estado al cambiar
+Última actualización: 23-12-2026 (MVP-28 y MVP-29: detalles definidos al implementarlas). Antes, 22-12-2026 (feedback del profesor sobre la app: conservar el estado al cambiar
 de pestaña, mover y conectar nodos directamente, seleccionar y arrastrar en Pilas y colas; tarjetas
 MVP-26 a MVP-30, sección 6). Antes, 18-12-2026 (copia_pila en Práctica libre de Pilas y colas, con «Mover» y variables; MVP-19: variables, printf, return y nivel 4 de Listas; MVP-18: cortar cualquier flecha; respuestas del profesor sobre MVP-17, MVP-18 y MVP-19: selector
 «Guardar en» en `pop` y `dequeue`, `top` como comentario, tipos según el nivel, `return` solo en
@@ -470,6 +470,24 @@ Sigue el Lab 3 de IDE C (revisado el 14-12-2026, solo lectura):
   - **Conectar nodos (MVP-28):** se toca el nodo de origen y luego el de destino. Si el nodo tiene
     `next` y `prev`, se elige cuál; si tiene solo `next`, es directo. El panel del `data` se abre con
     una acción aparte, para que no compita con ese toque (decidido por el usuario, 22-12-2026).
+    Detalles acordados con el usuario al implementarlo (23-12-2026), en Práctica libre y niveles:
+    - Tocar un nodo lo deja como origen con `next` marcado: tocar luego otro nodo conecta de
+      inmediato. En la lista doble, `prev` se elige con un toque más. **Por qué:** es lo más cercano a
+      «tocar un nodo y luego el otro», como lo pidió el profesor.
+    - Bajo el nodo elegido aparecen `prev` y `next` (solo en la lista doble) y `data…`, que abre su
+      panel. También se puede tocar directamente una celda `next` o `prev`.
+    - Con un origen elegido, sirve cualquier parte del nodo de destino, también sus celdas. Para
+      partir de otro nodo hay que tocar de nuevo el origen o usar «Cancelar»; tocar un campo de `list`
+      o una variable sí cambia el origen, porque nunca son destino.
+    - Con los toques ya no se puede dejar un nodo apuntando a sí mismo (`aux->next = aux;`): tocar el
+      mismo nodo quita la selección. Ningún nivel ni operación del Lab 2 lo usa.
+    - Mientras se elige el destino, el tablero no cambia de lugar.
+    - «Cortar (= NULL)» y los botones del nodo elegido se ubican en el lugar libre más cercano: no
+      tapan nodos, variables ni la «Lista desde list->head», aunque los nodos estén muy juntos
+      (ajuste pedido por el usuario en la prueba del 23-12-2026).
+    - Las variables `int` se dibujan arriba en el tablero, sobre los punteros, para que las flechas no
+      las crucen, con `printf` y, en los niveles que lo piden, `return`. La «Salida» queda bajo el
+      tablero. En el panel del `data`, «Guardar en» pasa a «Asignar a».
   - **Seleccionar una pila o cola (MVP-29):** tocando la estructura, no un botón. Detalles acordados
     con el usuario al implementarlo (23-12-2026):
     - La primera estructura tocada es el origen y la segunda, el destino. Al empezar no hay nada

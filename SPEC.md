@@ -29,7 +29,7 @@ ejercicios propios: IDE C es un complemento, no un límite (`DECISIONES.md`, sec
 | RF-06 | Funciona en **computador y celular** (vertical y horizontal, táctil y mouse) | Hecho: 15 de 15 casos en Android, iPhone y computador | MVP-04, MVP-08 |
 | RF-07 | **Publicación** automática en GitHub Pages en cada push a `main` | Hecho | MVP-01 |
 | RF-08 | **Conexión con IDE C**: al resolver una operación que coincide con un lab, botón que abre esa función (`?ej=<lab>&funcion=<nombre>`) | Hecho para el Lab 2; Lab 3 con Tabla hash | MVP-09, MVP-11, MVP-22 |
-| RF-09 | **Modo laboratorio** (Práctica libre) que genera código C: código desplegable y varias estructuras con ciclos en Pilas y colas; crear nodo, conectar con clic y cortar enlaces en Listas | Hecho en Pilas y colas (MVP-14, MVP-15). En Listas, «Crear nodo», conectar con clic y lienzo con nodos que se arrastran (MVP-17); falta cortar enlaces (MVP-18) | MVP-14, MVP-15, MVP-17, MVP-18 |
+| RF-09 | **Modo laboratorio** (Práctica libre) que genera código C: código desplegable y varias estructuras con ciclos en Pilas y colas; crear nodo, conectar con clic y cortar enlaces en Listas | Hecho en Pilas y colas (MVP-14, MVP-15). En Listas, «Crear nodo», conectar con clic y lienzo con nodos que se arrastran (MVP-17); cortar enlaces (MVP-18) y conectar tocando un nodo y luego otro (MVP-28) | MVP-14, MVP-15, MVP-17, MVP-18 |
 | RF-10 | **Elementos transversales** a todos los TDAs: variables para guardar datos con `printf` y `return`, y funciones desbloqueables | Planificado | MVP-19, MVP-20 |
 | RF-11 | Minijuego **Tabla hash** con el modelo del Lab 3 (sondeo lineal, `~` para pares inválidos, `enlarge`) | Planificado | MVP-21, MVP-22 |
 

@@ -80,6 +80,24 @@ horizontal.
 
 ## Pruebas manuales por tarjeta
 
+### MVP-28 (#38): conectar tocando un nodo y luego otro
+
+Pedido por el profesor el 22-12-2026. Aprobada por el usuario el 23-12-2026 en la página privada de
+prueba, en computador y en celular (9 de 9 casos). Revisión automática en 360 × 740 y 1280 × 800: sin
+scroll horizontal de la página ni errores.
+
+| # | Caso | Resultado |
+|---|---|---|
+| 1 | Lista doble: tocar un nodo y luego otro conecta con `next` y escribe su línea de C | ✅ |
+| 2 | Elegir `prev` y tocar la celda `next` de otro nodo conecta `prev` con ese nodo, sin que el tablero se mueva entre toques; con nodos casi pegados o uno debajo del otro, «Cortar (= NULL)», `prev`, `next` y `data…` no tapan nada (ajustado durante la prueba) | ✅ |
+| 3 | Tocar el mismo nodo dos veces, o «Cancelar», quita la selección | ✅ |
+| 4 | Tocar `aux` o `list->head` y luego un nodo conecta como antes | ✅ |
+| 5 | `data…` permite cambiar el valor o «Asignar a» una variable, que aparece en el tablero; `printf` la muestra en «Salida» | ✅ |
+| 6 | Lista simple: usa `next` directo y bajo el nodo solo sale `data…` | ✅ |
+| 7 | `NULL`, `malloc`, `free`, cortar una flecha y el bloqueo por fuga siguen igual; Deshacer desbloquea | ✅ |
+| 8 | «Crear nodo» y un `pushFront` completo: sale la felicitación con el botón a IDE C | ✅ |
+| 9 | Niveles 1 a 4 completados con el gesto nuevo; el 4 termina con `return` | ✅ |
+
 ### MVP-29 (#39): seleccionar pilas y colas tocándolas y `pop` sin `top` previo
 
 Pedido por el profesor el 22-12-2026. Aprobada por el usuario el 23-12-2026 en la página privada de

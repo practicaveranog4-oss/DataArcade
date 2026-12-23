@@ -12,18 +12,20 @@
 // enunciado, objetivo visible y Comprobar contra el objetivo; #/listas es la práctica libre.
 //
 // Interacción "toque-toque":
-//   1. Toca un puntero: un campo de list, una variable local o el next/prev de un nodo.
-//   2. Toca su destino: un nodo, NULL o malloc (nodo nuevo).
-// Además: tocar el data de un nodo permite cambiarlo, y el modo free libera un nodo.
+//   1. Toca un nodo: queda como origen con su next (MVP-28, conexionLista.js). En la lista doble se
+//      cambia a prev con los botones que aparecen bajo el nodo o tocando su celda. También se puede
+//      tocar directamente una celda next o prev, un campo de list o una variable local.
+//   2. Toca su destino: cualquier parte de otro nodo, NULL o malloc (nodo nuevo).
+// Además: el botón «data» bajo el nodo elegido abre su panel, y el modo free libera un nodo.
 //
 // Cortar flechas (MVP-18, Práctica libre y niveles): tocar una flecha selecciona su puntero (como
 // tocar su celda) y muestra junto a ella «Cortar (= NULL)»; en escritorio, doble clic en la flecha
 // corta de una vez. Se puede cortar cualquier flecha: next, prev, head, tail, current y variables
 // locales. Si el corte deja un nodo inaccesible, se bloquea el tablero (MVP-12).
 //
-// Variables int (MVP-19, Práctica libre y nivel 4): al tocar el data de un nodo, además de
-// cambiarlo se puede guardar en una variable (`int x = aux->data;`). El panel «Variables» imprime
-// con printf en la «Salida» y, en el nivel 4, termina con return: después de return solo quedan
+// Variables int (MVP-19, Práctica libre y nivel 4): en el panel del data, además de cambiarlo, se
+// puede asignar a una variable (`int x = aux->data;`). Las variables se dibujan en el tablero
+// (MVP-28) y se imprimen con printf en la «Salida» y, en el nivel 4, termina con return: después de return solo quedan
 // Deshacer y Reiniciar, y el nivel se comprueba solo.
 //
 // Modo laboratorio (MVP-17, solo Práctica libre): botón «Crear nodo» (malloc en nuevo, nuevo2…) y
@@ -55,7 +57,9 @@ import {
   retornoDe,
 } from '../../core/accionesLista.js';
 import { NUEVA } from '../../core/variables.js';
-import { htmlVariables, htmlGuardarEn } from '../componentes/variables.js';
+import { htmlVariablesTablero, htmlSalida, htmlGuardarEn } from '../componentes/variables.js';
+import { ubicarBoton } from '../../core/ubicarBoton.js';
+import { tocarNodo } from '../../core/conexionLista.js';
 import { crearMemoria, nombrePantalla } from '../../core/memoriaPantallas.js';
 import { ubicarNodos, limitarPosicion, tamañoLienzo } from '../../core/posicionesLista.js';
 import {
@@ -252,7 +256,7 @@ export function montarListas(
       ${
         nivel
           ? htmlEnunciado(nivel)
-          : '<p class="listas-intro">Laboratorio: crea nodos con <b>Crear nodo</b> y conéctalos tocando primero un puntero y luego su destino. Cada acción escribe su línea de C. Mantén presionado un nodo y muévelo para ordenar el diagrama: eso no cambia ningún puntero. Los punteros sin inicializar tienen basura (<code>?</code>): asígnalos antes de usarlos.</p>'
+          : '<p class="listas-intro">Laboratorio: crea nodos con <b>Crear nodo</b> y conéctalos tocando primero uno y luego el otro. Cada acción escribe su línea de C. Mantén presionado un nodo y muévelo para ordenar el diagrama: eso no cambia ningún puntero. Los punteros sin inicializar tienen basura (<code>?</code>): asígnalos antes de usarlos.</p>'
       }
       ${
         selectorTipo
@@ -265,6 +269,7 @@ export function montarListas(
     </div>
     <div class="listas-juego">
       <div class="listas-principal">
+        <div class="zona-superior">
         <p class="ayuda" id="ayuda" aria-live="polite"></p>
         <div class="barra" role="toolbar" aria-label="Acciones">
           ${laboratorio ? '<button type="button" class="boton boton-crear" data-accion="crear-nodo" data-foco="crear-nodo">Crear nodo</button>' : ''}
@@ -275,6 +280,7 @@ export function montarListas(
         </div>
         <div class="panel-dato" hidden></div>
         <div class="mensaje" role="status"></div>
+        </div>
         <div class="tablero" tabindex="-1">
           <div class="tablero-contenido">
             <svg class="capa-flechas" aria-hidden="true"></svg>
@@ -284,7 +290,7 @@ export function montarListas(
         </div>
         <p id="ayuda-mover" class="solo-lector">Para mover el nodo en el dibujo, usa las flechas del teclado desde una de sus celdas. No cambia ningún puntero.</p>
         <p class="aviso-desliza" aria-hidden="true">Desliza para ver toda la lista →</p>
-        ${conVariables ? '<div class="variables-lista"></div>' : ''}
+        ${conVariables ? '<div class="panel-variables salida-lista"></div>' : ''}
       </div>
       <aside class="panel-codigo" aria-labelledby="titulo-codigo">
         <h2 id="titulo-codigo">Código C</h2>
@@ -333,7 +339,10 @@ export function montarListas(
     const nodo = estado.nodos[id];
     const datoTexto = textoDato(nodo);
     const problema = resaltado.nodos.includes(id) ? 'con-problema' : '';
-    const clases = ['nodo', estado.doble ? 'doble' : 'simple', extra, problema].filter(Boolean).join(' ');
+    const fuente = fuenteSeleccionada();
+    const esOrigen = fuente?.nodo === id;
+    const accion = esOrigen ? '. Es el origen: quitar la selección' : fuente ? '. Conectar aquí' : '';
+    const clases = ['nodo', estado.doble ? 'doble' : 'simple', extra, problema, esOrigen && 'origen'].filter(Boolean).join(' ');
     const etiqueta = extra ? `<span class="nodo-etiqueta">${extra}</span>` : '';
     const basuraDato = nodo.data === BASURA ? ' es-basura' : '';
     const { x, y } = posiciones[id];
@@ -341,11 +350,23 @@ export function montarListas(
       <div class="${clases}" data-nodo="${id}" role="group" aria-label="Nodo ${esc(datoTexto)}" aria-describedby="ayuda-mover" style="left:${x}px;top:${y}px">
         ${estado.doble ? htmlCeldaPuntero(estado, id, 'prev') : ''}
         <button type="button" class="celda celda-dato${basuraDato}" data-accion="nodo" data-nodo="${id}" data-foco="dato-${id}"
-          aria-label="Nodo con data ${nodo.data === BASURA ? 'basura, sin inicializar' : esc(datoTexto)}${extra ? ` (${extra})` : ''}">${
+          aria-label="Nodo con data ${nodo.data === BASURA ? 'basura, sin inicializar' : esc(datoTexto)}${extra ? ` (${extra})` : ''}${accion}">${
             nodo.data === BASURA ? '<span class="marca-basura">?</span>' : esc(datoTexto)
           }</button>
         ${htmlCeldaPuntero(estado, id, 'next')}
-        ${etiqueta}
+        ${etiqueta}${esOrigen ? htmlOpcionesNodo(estado, fuente.campo) : ''}
+      </div>`;
+  }
+
+  /** Botones bajo el nodo elegido como origen (MVP-28): qué puntero conectar y abrir su data. */
+  function htmlOpcionesNodo(estado, elegido) {
+    const punteros = (estado.doble ? ['prev', 'next'] : []).map(
+      (campo) =>
+        `<button type="button" class="boton boton-opcion" data-accion="elegir-campo" data-campo="${campo}" data-foco="opcion-${campo}"
+          aria-pressed="${campo === elegido}" aria-label="Conectar ${campo}">${campo}</button>`,
+    );
+    return `<div class="opciones-nodo" role="group" aria-label="Opciones del nodo">${punteros.join('')}
+        <button type="button" class="boton boton-opcion" data-accion="abrir-dato" data-foco="opcion-data" aria-label="Abrir el data del nodo">data…</button>
       </div>`;
   }
 
@@ -373,7 +394,9 @@ export function montarListas(
       .map((lugar) => htmlPuntero(estado, lugar, lugar, 'variable-local'))
       .join('');
 
-    const filas = `
+    // Las variables int van arriba: así las flechas, que bajan desde los punteros, no las cruzan.
+    const enteras = conVariables ? htmlVariablesTablero(variablesDe(estado), { conRetorno: !laboratorio }) : '';
+    const filas = `${enteras}
       <div class="fila-variables">
         <div class="caja-list" role="group" aria-label="List * list">
           <span class="caja-list-nombre"><span class="tipo-c">List *</span> list</span>
@@ -427,18 +450,21 @@ export function montarListas(
   function dibujarAyuda(estado) {
     let texto;
     if (modo?.tipo === 'puntero') {
-      texto = `Ahora toca a dónde debe apuntar <code>${esc(expresionSeleccion(estado))}</code>: un nodo, <b>NULL</b> o <b>malloc</b> (nodo nuevo).${
+      const enNodo = Boolean(modo.fuente.nodo);
+      const otro = modo.fuente.campo === 'prev' ? 'next' : 'prev';
+      const opciones = estado.doble ? ` Bajo el nodo puedes cambiar a <b>${otro}</b> o abrir su <b>data</b>.` : ' El botón <b>data</b>, bajo el nodo, permite cambiar su valor.';
+      texto = `Ahora toca a dónde debe apuntar <code>${esc(expresionSeleccion(estado))}</code>: ${enNodo ? 'otro' : 'un'} nodo, <b>NULL</b> o <b>malloc</b> (nodo nuevo).${enNodo ? opciones : ''}${
         tieneFlecha(estado) ? ' Para dejarlo en <code>NULL</code> también sirve <b>Cortar (= NULL)</b>, junto a la flecha.' : ''
       }`;
     } else if (modo?.tipo === 'free') {
       texto = 'Modo <b>free</b>: toca la variable o el nodo que quieres liberar.';
     } else if (modo?.tipo === 'dato') {
       texto = conVariables
-        ? 'Escribe el nuevo valor de <code>data</code>, o guárdalo en una variable con <b>Guardar en</b>.'
+        ? 'Escribe el nuevo valor de <code>data</code>, o asígnalo a una variable con <b>Asignar a</b>.'
         : 'Escribe el nuevo valor de <code>data</code>.';
     } else {
-      const campos = estado.doble ? 'next o prev' : 'next';
-      texto = `Toca un <b>puntero</b> (un campo de <code>list</code>, una variable o el ${campos} de un nodo) para reasignarlo, o el <b>data</b> de un nodo para cambiarlo. Toca una <b>flecha</b> para cortarla (= <code>NULL</code>). <b>Mantén presionado</b> un nodo para moverlo.`;
+      const campos = estado.doble ? '<code>next</code> (o elige <code>prev</code>)' : '<code>next</code>';
+      texto = `Toca un <b>nodo</b> y luego otro para conectarlos con ${campos}. También puedes partir de un campo de <code>list</code> o de una variable. Toca una <b>flecha</b> para cortarla (= <code>NULL</code>). <b>Mantén presionado</b> un nodo para moverlo.`;
     }
     $('#ayuda').innerHTML = texto;
     const conFuente = modo?.tipo === 'puntero';
@@ -473,18 +499,14 @@ export function montarListas(
       </form>
       ${
         conVariables
-          ? htmlGuardarEn(variablesDe(estado), null, `O guarda <code>${esc(nombre)}->data</code> en`, { conNoGuardar: false, accion: 'guardar-dato' })
+          ? htmlGuardarEn(variablesDe(estado), null, 'Asignar a', { conNoGuardar: false, accion: 'guardar-dato', verbo: 'Asignar a' })
           : ''
       }`;
   }
 
-  /** Panel «Variables» con printf, return (nivel 4) y la «Salida». */
-  function dibujarVariables(estado) {
-    if (!conVariables) return;
-    $('.variables-lista').innerHTML = htmlVariables(variablesDe(estado), {
-      conRetorno: !laboratorio,
-      ayuda: 'Para guardar un dato, toca el <code>data</code> de un nodo y elige <b>Guardar en</b>.',
-    });
+  /** «Salida» de printf y lo que retornó la función; las variables están en el tablero. */
+  function dibujarSalida(estado) {
+    if (conVariables) $('.salida-lista').innerHTML = htmlSalida(variablesDe(estado));
   }
 
   function dibujarMensaje() {
@@ -562,11 +584,15 @@ export function montarListas(
   function dibujar() {
     const enfocado = document.activeElement?.closest?.('[data-foco]')?.dataset.foco;
     const estado = estadoActual(sesion);
+    // Mientras se elige el destino, lo que está sobre el tablero no se achica: así el tablero no se
+    // corre entre el primer toque y el segundo (MVP-28).
+    const zona = $('.zona-superior');
+    zona.style.minHeight = modo?.tipo === 'puntero' ? `${zona.offsetHeight}px` : '';
     quitarBloqueoDeBotones();
     dibujarTablero(estado);
     dibujarAyuda(estado);
     dibujarPanelDato(estado);
-    dibujarVariables(estado);
+    dibujarSalida(estado);
     dibujarMensaje();
     dibujarCodigo();
     dibujarBloqueo();
@@ -583,12 +609,42 @@ export function montarListas(
   function redibujarFlechas() {
     const bloqueado = Boolean(bloqueo(sesion) || retornoDe(sesion));
     const { corte } = dibujarFlechas(contenido, svg, estadoActual(sesion), fuenteSeleccionada(), { cortables: !bloqueado });
+    ubicarOpciones();
     ubicarBotonCortar(bloqueado ? null : corte);
     const tablero = $('.tablero');
     tablero.classList.toggle('desborda', tablero.scrollWidth > tablero.clientWidth + 1);
   }
 
-  /** Muestra «Cortar (= NULL)» sobre el punto medio de la flecha seleccionada (MVP-18). */
+  /** Rectángulo de un elemento en coordenadas del contenido del tablero. */
+  function cajaEnTablero(el) {
+    const r = el.getBoundingClientRect();
+    const c = contenido.getBoundingClientRect();
+    return { x: r.left - c.left, y: r.top - c.top, w: r.width, h: r.height };
+  }
+
+  /** Lugar libre más cercano a `preferido` ({ x, y }) para un botón flotante (MVP-28). */
+  function lugarLibre(el, preferido, extra = []) {
+    const tablero = $('.tablero');
+    const obstaculos = [...contenido.querySelectorAll('.nodo, .recorrido > *, button.variable, .caja-list, .var-item, .boton-declarar'), ...extra];
+    const todo = { x: 4, y: 4, w: contenido.scrollWidth - 8, h: contenido.scrollHeight - 8 };
+    const visible = { ...todo, x: tablero.scrollLeft + 4, w: Math.min(todo.w, tablero.clientWidth - 8) };
+    return ubicarBoton({ ...preferido, w: el.offsetWidth, h: el.offsetHeight }, obstaculos.map(cajaEnTablero), [visible, todo]);
+  }
+
+  /** Botones del nodo elegido: justo debajo de él, sin tapar otros nodos (MVP-28). */
+  function ubicarOpciones() {
+    const opciones = $('.opciones-nodo');
+    if (!opciones) return;
+    const nodo = cajaEnTablero(opciones.closest('.nodo'));
+    const p = lugarLibre(opciones, { x: nodo.x, y: nodo.y + nodo.h + 8 });
+    opciones.style.left = `${p.x - nodo.x}px`;
+    opciones.style.top = `${p.y - nodo.y}px`;
+  }
+
+  /**
+   * Muestra «Cortar (= NULL)» junto al punto medio de la flecha seleccionada (MVP-18), en el lugar
+   * libre más cercano: no tapa nodos, variables, la lista escrita ni los botones del nodo (MVP-28).
+   */
   function ubicarBotonCortar(punto) {
     const boton = $('.boton-cortar');
     if (!punto) {
@@ -599,11 +655,10 @@ export function montarListas(
     const expresion = expresionSeleccion(estadoActual(sesion));
     boton.setAttribute('aria-label', `Cortar: ${expresion} = NULL`);
     boton.hidden = false;
-    // Centrado sobre la flecha, sin salirse del tablero.
-    const ancho = boton.offsetWidth;
-    const maximo = Math.max(0, contenido.scrollWidth - ancho - 4);
-    boton.style.left = `${Math.min(maximo, Math.max(4, punto.x - ancho / 2))}px`;
-    boton.style.top = `${Math.max(4, punto.y - boton.offsetHeight - 10)}px`;
+    const preferido = { x: punto.x - boton.offsetWidth / 2, y: punto.y - boton.offsetHeight - 26 };
+    const p = lugarLibre(boton, preferido, contenido.querySelectorAll('.opciones-nodo'));
+    boton.style.left = `${p.x}px`;
+    boton.style.top = `${p.y}px`;
   }
 
   /** Fuente ({ nodo, campo } o { variable }) del área táctil de una flecha. */
@@ -728,6 +783,17 @@ export function montarListas(
     dibujar();
   }
 
+  /** Un toque en un nodo (MVP-28): lo elige como origen, cambia su puntero, lo suelta o conecta. */
+  function tocarEnNodo(estado, id, campo) {
+    const fuente = fuenteSeleccionada();
+    const r = tocarNodo(fuente, id, campo);
+    if (r.destino) return aplicar(reasignar(estado, fuente, r.destino));
+    modo = r.fuente && { tipo: 'puntero', fuente: r.fuente };
+    resaltado = SIN_RESALTAR;
+    mensaje = null;
+    return dibujar();
+  }
+
   function cambiarTipo(doble) {
     if (estadoActual(sesion).doble === doble) return;
     guardarPantalla();
@@ -766,13 +832,18 @@ export function montarListas(
       case 'next':
       case 'prev':
         if (modo?.tipo === 'free') return aplicar(liberarObjetivo(estado, { nodo: boton.dataset.nodo }));
-        return seleccionarFuente({ nodo: boton.dataset.nodo, campo: accion });
+        return tocarEnNodo(estado, boton.dataset.nodo, accion);
       case 'nodo':
-        if (modo?.tipo === 'puntero') return aplicar(reasignar(estado, modo.fuente, { nodo: boton.dataset.nodo }));
         if (modo?.tipo === 'free') return aplicar(liberarObjetivo(estado, { nodo: boton.dataset.nodo }));
-        modo = { tipo: 'dato', nodo: boton.dataset.nodo };
-        mensaje = null;
-        resaltado = SIN_RESALTAR;
+        return tocarEnNodo(estado, boton.dataset.nodo, null);
+      // Botones bajo el nodo elegido (MVP-28)
+      case 'elegir-campo':
+        if (!fuenteSeleccionada()?.nodo) return;
+        modo = { tipo: 'puntero', fuente: { nodo: modo.fuente.nodo, campo: boton.dataset.campo } };
+        return dibujar();
+      case 'abrir-dato':
+        if (!fuenteSeleccionada()?.nodo) return;
+        modo = { tipo: 'dato', nodo: modo.fuente.nodo };
         return dibujar();
       case 'flecha': {
         // Tocar una flecha selecciona su puntero y muestra «Cortar (= NULL)» (el doble clic se

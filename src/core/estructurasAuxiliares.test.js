@@ -146,9 +146,7 @@ describe('Mover elementos', () => {
   it('las operaciones de la principal siguen funcionando junto a las auxiliares', () => {
     let p = agregarAuxiliar(conValores(TDA.PILA, [1, 2]), TDA.PILA).partida;
     p = mover(p, { origen: 'pila', destino: 'aux1' }).partida;
-    // Mover cambió la pila: pop vuelve a exigir top (profesor, 17-12-2026).
-    expect(aplicar(p, 'pop').mensaje.textos[0]).toContain('revisa el tope con `top(pila)`');
-    p = aplicar(p, 'top').partida;
+    // pop no exige top antes (profesor, 22-12-2026).
     p = aplicar(p, 'pop').partida;
     expect(elementos(p, 'pila')).toEqual([]);
     expect(elementos(p, 'aux1')).toEqual([2]);

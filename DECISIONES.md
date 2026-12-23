@@ -152,11 +152,13 @@ Convención oficial confirmada por el profesor el 11-12-2026:
   «usar una cola» significa moverle o sacarle elementos (agregarla sin usarla no cuenta); en el
   nivel solo quedan `top`, `isEmpty` y Comprobar, porque los elementos se mueven con el panel
   «Mover»; el código C parte con los `push` del estado inicial.
-- **`pop` sin `top` previo (22-12-2026, pedido del profesor; aún no implementado):** `pop` debe poder
-  hacerse directamente, sin un `top` antes. Cambia la regla del 17-12-2026 que sigue. Vale en
+- **`pop` sin `top` previo (22-12-2026, pedido del profesor; MVP-29 #39, implementado el 23-12-2026):**
+  `pop` se hace directamente, sin un `top` antes. Cambia la regla del 17-12-2026 que sigue. Vale en
   Práctica libre y en el nivel 1. El nivel 3 mantiene `top` antes de `pop`, porque ahí `top` evalúa
-  el match de cada cierre (decidido por el usuario, 22-12-2026). Se implementa con MVP-29 (#39).
-- **`top` antes de `pop` en las pilas (17-12-2026, pedido del profesor; MVP-23 #33):** en Práctica libre y en
+  el match de cada cierre (decidido por el usuario, 22-12-2026). Con la pila vacía, `pop` muestra el
+  error de pila vacía.
+- **`top` antes de `pop` en las pilas (17-12-2026, pedido del profesor; MVP-23 #33; desde MVP-29 solo
+  vale en el nivel 3):** en Práctica libre y en
   los niveles 1 y 3, el botón `pop` solo funciona si antes se revisó el tope con `top`. Si no, el
   `pop` no se ejecuta y aparece «Antes de hacer `pop(pila)`, revisa el tope con `top(pila)`.».
   Después de cada `pop` hay que volver a hacer `top`. No aplica al nivel 4 (no tiene botones
@@ -438,8 +440,8 @@ Sigue el Lab 3 de IDE C (revisado el 14-12-2026, solo lectura):
   como botón que la aplica en un paso y escribe la llamada en el código C. Dura la sesión;
   guardarla entre visitas depende de EXTRA-03 (#11).
 - **Feedback del profesor del 22-12-2026 (MVP-26 a MVP-30):** le gustó cómo se ve la app y pidió
-  una interacción más directa y con menos botones. Son decisiones tomadas y **aún no implementadas**:
-  hasta que se cierre cada tarjeta, la app sigue como se describe en el resto de este archivo.
+  una interacción más directa y con menos botones. Hasta que se cierre cada
+  tarjeta (estado en `PROGRESO.md`), la app sigue como se describe en el resto de este archivo.
   - **Conservar el estado (MVP-26):** cambiar de pestaña no reinicia. Se conserva por separado lo
     hecho en la Práctica libre y en cada nivel, y también en lista doble / simple y en Pila / Cola.
     Dura la visita: vive en memoria y se pierde al recargar. **Diferencia con EXTRA-03 (#11):**
@@ -468,7 +470,19 @@ Sigue el Lab 3 de IDE C (revisado el 14-12-2026, solo lectura):
   - **Conectar nodos (MVP-28):** se toca el nodo de origen y luego el de destino. Si el nodo tiene
     `next` y `prev`, se elige cuál; si tiene solo `next`, es directo. El panel del `data` se abre con
     una acción aparte, para que no compita con ese toque (decidido por el usuario, 22-12-2026).
-  - **Seleccionar una pila o cola (MVP-29):** tocando la estructura, no un botón.
+  - **Seleccionar una pila o cola (MVP-29):** tocando la estructura, no un botón. Detalles acordados
+    con el usuario al implementarlo (23-12-2026):
+    - La primera estructura tocada es el origen y la segunda, el destino. Al empezar no hay nada
+      seleccionado y «Mover» está deshabilitado hasta elegir ambos. Agregar una auxiliar no la
+      selecciona.
+    - Tocar de nuevo el origen quita la selección; tocar de nuevo el destino quita solo el destino, y
+      tocar una tercera estructura lo reemplaza.
+    - Tocar un elemento del origen (o el primero que se toca) elige cuántos mover, desde arriba hasta
+      él. Si ya hay un origen, tocar un elemento de otra estructura la marca como destino.
+    - Después de «Mover», la selección se mantiene mientras al origen le queden elementos y se limpia
+      cuando se vacía.
+    - Origen y destino llevan una etiqueta con su nombre, además del borde continuo o punteado.
+    - Con el teclado se elige con el botón del nombre de cada estructura, y el foco se conserva.
   - **Mover elementos entre pilas y colas (MVP-30):** arrastrándolos, y con los botones mínimos
     necesarios. Genera el mismo código que el panel «Mover» y, como él, no exige `top` antes
     (sección 4). Confirmado por el profesor el 22-12-2026: arrastrar cuenta como

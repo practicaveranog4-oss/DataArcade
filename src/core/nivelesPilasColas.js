@@ -17,9 +17,9 @@
 // Además, la Práctica libre (crearPartidaLibre) usa la pila o la cola sin objetivo:
 // push/enqueue reciben el valor que escribe el estudiante (o uno generado por la vista).
 //
-// Regla general de las pilas (profesor, 17-12-2026): en Práctica libre y en los niveles 1 y 3, el
-// botón pop solo funciona si antes se revisó el tope con top (topRevisado). Cada pop, push o
-// movimiento que cambie la pila principal vuelve a exigir top. No aplica al nivel 4 (sin push/pop).
+// `pop` sin `top` previo (profesor, 22-12-2026, MVP-29): en Práctica libre y en el nivel 1, pop se
+// hace directamente. Solo el nivel 3 exige top antes de cada pop (topRevisado), porque ahí top
+// evalúa el match de cada cierre. No aplica al nivel 4 (sin push/pop).
 //
 // Lógica pura (sin DOM): aplicar(partida, operacion) devuelve { partida, mensaje }.
 // mensaje: { tipo: 'ok'|'info'|'aviso'|'error'|'exito', textos: string[] }; los textos marcan
@@ -79,7 +79,7 @@ export const NIVELES_PILAS_COLAS = [
     tda: TDA.PILA,
     titulo: 'Invertir una pila',
     enunciado:
-      'La pila parte con `1, 2, 3, 4` (el 4 arriba). Déjala invertida en la misma pila, con el 1 arriba. Agrega las estructuras auxiliares que necesites y mueve elementos con el panel «Mover». Al terminar, las auxiliares deben quedar vacías. Cuando creas que está lista, usa Comprobar.',
+      'La pila parte con `1, 2, 3, 4` (el 4 arriba). Déjala invertida en la misma pila, con el 1 arriba. Agrega las estructuras auxiliares que necesites; para mover elementos, toca la estructura de origen, luego la de destino y usa «Mover». Al terminar, las auxiliares deben quedar vacías. Cuando creas que está lista, usa Comprobar.',
     inicial: [1, 2, 3, 4],
     objetivo: [4, 3, 2, 1],
   },
@@ -170,28 +170,16 @@ function registrar(partida, resultado, operacion, cambios = {}) {
 
 const sinCambio = (partida, tipo, ...textos) => ({ partida: { ...partida, ultimo: null }, mensaje: { tipo, textos } });
 
-/** Operaciones que no cambian la pila principal: no anulan un top ya revisado. */
-const NO_CAMBIAN_PILA = ['top', 'front', 'isEmpty', 'crearAuxiliar', 'declarar', 'printf'];
-
 /**
- * ¿Se revisó el tope de la pila principal con top después de su último cambio? Regla general de
- * las pilas (profesor, 17-12-2026): pop solo se permite si antes se hizo top. Se deduce del
- * historial, así Deshacer la mantiene al día. Para una cola siempre es true (no aplica).
+ * Nivel 3: ¿se revisó el tope con top después del último cambio de la pila? Se deduce del historial,
+ * así Deshacer lo mantiene al día. isEmpty no cambia la pila: no anula un top ya hecho.
  */
 export function topRevisado(partida) {
-  if (partida.estructura.tipo !== TDA.PILA) return true;
-  const principal = partida.estructura.tipo;
-  for (let i = partida.historial.length - 1; i >= 0; i--) {
-    const h = partida.historial[i];
-    if (h.operacion === 'top') return true;
-    if (NO_CAMBIAN_PILA.includes(h.operacion)) continue;
-    if (h.operacion === 'mover' && h.origen !== principal && h.destino !== principal) continue;
-    return false;
-  }
-  return false;
+  const ultima = partida.historial.findLast((h) => h.operacion !== 'isEmpty');
+  return ultima?.operacion === 'top';
 }
 
-/** Mensaje cuando se presiona pop sin haber revisado el tope. */
+/** Nivel 3: mensaje cuando se presiona pop sin haber revisado el tope. */
 const TOP_PRIMERO = 'Antes de hacer `pop(pila)`, revisa el tope con `top(pila)`.';
 const exigirTop = (partida, ...extra) => sinCambio(partida, 'error', TOP_PRIMERO, ...extra);
 
@@ -240,7 +228,6 @@ function aplicarTraspaso(partida, operacion) {
   }
 
   if (sacar) {
-    if (operacion === 'pop' && !topRevisado(partida)) return exigirTop(partida);
     const r = sacar(partida.estructura);
     if (!r.ok) return sinCambio(partida, 'error', r.error.mensaje);
     const salida = [...partida.salida, r.valor];
@@ -505,7 +492,6 @@ function aplicarLibre(partida, operacion, valor, { guardarEn = null } = {}) {
     return { partida: registrar(partida, r, operacion), mensaje: { tipo: 'ok', textos: [`\`${r.llamada};\``] } };
   }
   if (sacar) {
-    if (operacion === 'pop' && !topRevisado(partida)) return exigirTop(partida);
     const r = sacar(partida.estructura);
     if (!r.ok) return sinCambio(partida, 'error', r.error.mensaje);
     // Selector «Guardar en» (MVP-19): una variable que existe, NUEVA o null (no guardar).

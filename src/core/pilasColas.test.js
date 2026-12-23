@@ -116,7 +116,7 @@ describe('Niveles de Pilas y colas', () => {
     const nivel = nivelPilasColasPorNumero(1);
 
     it('push de todo y luego pop de todo invierte la secuencia', () => {
-      const r = jugar(crearPartida(nivel), ['push', 'push', 'push', 'push', 'top', 'pop', 'top', 'pop', 'top', 'pop', 'top', 'pop']);
+      const r = jugar(crearPartida(nivel), ['push', 'push', 'push', 'push', 'pop', 'pop', 'pop', 'pop']);
       expect(r.partida.salida).toEqual([4, 3, 2, 1]);
       expect(r.partida.terminado).toBe(true);
       expect(r.partida.logrado).toBe(true);
@@ -124,44 +124,25 @@ describe('Niveles de Pilas y colas', () => {
     });
 
     it('sacar antes de tiempo avisa y al final no se logra', () => {
-      const intermedio = jugar(crearPartida(nivel), ['push', 'top', 'pop']);
+      const intermedio = jugar(crearPartida(nivel), ['push', 'pop']);
       expect(intermedio.mensaje.tipo).toBe('aviso');
-      const r = jugar(intermedio.partida, ['push', 'push', 'push', 'top', 'pop', 'top', 'pop', 'top', 'pop']);
+      const r = jugar(intermedio.partida, ['push', 'push', 'push', 'pop', 'pop', 'pop']);
       expect(r.partida.logrado).toBe(false);
       expect(r.mensaje.tipo).toBe('error');
     });
 
-    // Regla general de las pilas (profesor, 17-12-2026): pop exige top antes, y otra vez tras cada pop.
-    it('pop sin top antes no se ejecuta y pide revisar el tope', () => {
-      const dos = jugar(crearPartida(nivel), ['push', 'push']);
-      const r = aplicar(dos.partida, 'pop');
-      expect(r.mensaje.tipo).toBe('error');
-      expect(r.mensaje.textos[0]).toBe('Antes de hacer `pop(pila)`, revisa el tope con `top(pila)`.');
-      expect(r.partida.estructura.elementos).toEqual([1, 2]);
-      expect(r.partida.salida).toEqual([]);
-      expect(topRevisado(dos.partida)).toBe(false);
-      // Con top, pop funciona; el siguiente pop vuelve a exigir top.
-      let p = aplicar(dos.partida, 'top').partida;
-      expect(topRevisado(p)).toBe(true);
-      // isEmpty no cambia la pila: el top sigue valiendo.
-      p = aplicar(p, 'isEmpty').partida;
-      expect(topRevisado(p)).toBe(true);
-      p = aplicar(p, 'pop').partida;
-      expect(p.salida).toEqual([2]);
-      expect(topRevisado(p)).toBe(false);
-      expect(aplicar(p, 'pop').mensaje.textos[0]).toContain('revisa el tope');
-    });
-
-    it('un push después de top vuelve a exigir top (el tope cambió)', () => {
-      const r = jugar(crearPartida(nivel), ['push', 'top', 'push']);
-      expect(topRevisado(r.partida)).toBe(false);
-      expect(aplicar(r.partida, 'pop').mensaje.tipo).toBe('error');
+    // Pedido del profesor (22-12-2026, MVP-29): reemplaza el top obligatorio del 17-12-2026.
+    it('pop se puede hacer sin top antes, varias veces seguidas', () => {
+      const r = jugar(crearPartida(nivel), ['push', 'push', 'pop', 'pop']);
+      expect(r.partida.salida).toEqual([2, 1]);
+      expect(r.partida.historial.map((h) => h.operacion)).toEqual(['push', 'push', 'pop', 'pop']);
     });
 
     it('pop con la pila vacía es un error visible y no cambia nada', () => {
       const inicio = crearPartida(nivel);
       const r = aplicar(inicio, 'pop');
       expect(r.mensaje.tipo).toBe('error');
+      expect(r.mensaje.textos[0]).toContain('No se puede hacer pop: la pila está vacía');
       // top tampoco se puede: la pila está vacía.
       expect(aplicar(inicio, 'top').mensaje.textos[0]).toContain('está vacía');
       expect(r.partida.salida).toEqual([]);
@@ -196,10 +177,9 @@ describe('Niveles de Pilas y colas', () => {
       expect(r.partida.historial.map((h) => h.llamada)).toContain('enqueue(cola, "Ana")');
     });
 
-    it('la regla de top antes de pop no aplica a la cola: dequeue no exige front', () => {
+    it('dequeue no exige front antes', () => {
       const r = jugar(crearPartida(nivel), ['enqueue', 'dequeue']);
       expect(r.partida.salida).toEqual(['Ana']);
-      expect(topRevisado(r.partida)).toBe(true);
     });
 
     it('dequeue con la fila vacía es un error', () => {
@@ -251,6 +231,14 @@ describe('Niveles de Pilas y colas', () => {
       expect(r.partida.estructura.elementos).toEqual(['(', '{']);
       expect(simboloActual(r.partida)).toBe('}');
       expect(aplicar(r.partida, 'pop').mensaje.textos[0]).toContain('revisa el tope');
+    });
+
+    it('isEmpty no anula el top; al final, sacar una apertura sin cierre también exige top', () => {
+      const r = jugar(crearPartida(nivel), ['push', 'push', 'push', 'top', 'isEmpty']);
+      expect(topRevisado(r.partida)).toBe(true);
+      expect(aplicar(r.partida, 'pop').mensaje.tipo).toBe('ok');
+      const abierta = jugar(crearPartida({ ...nivel, expresiones: ['(('] }), ['push', 'push']);
+      expect(aplicar(abierta.partida, 'pop').mensaje.textos).toEqual(['Antes de hacer `pop(pila)`, revisa el tope con `top(pila)`.']);
     });
 
     it('no deja decidir antes de terminar y corrige un veredicto equivocado', () => {
@@ -329,15 +317,14 @@ describe('Niveles de Pilas y colas', () => {
       let r = aplicar(crearPartidaLibre('pila'), 'push', 7);
       r = aplicar(r.partida, 'push', 'x');
       expect(r.partida.estructura.elementos).toEqual([7, 'x']);
-      expect(aplicar(r.partida, 'pop').mensaje.textos[0]).toContain('revisa el tope');
       r = aplicar(r.partida, 'top');
       expect(r.mensaje.textos[0]).toContain('`x`');
       r = aplicar(r.partida, 'pop');
       expect(r.mensaje.textos[0]).toContain('saca `x` sin guardarlo');
-      r = aplicar(r.partida, 'top');
+      // pop sin top previo (profesor, 22-12-2026).
       r = aplicar(r.partida, 'pop');
       expect(aplicar(r.partida, 'isEmpty').mensaje.textos[0]).toContain('`true`');
-      expect(aplicar(r.partida, 'pop').mensaje.tipo).toBe('error');
+      expect(aplicar(r.partida, 'pop').mensaje.textos[0]).toContain('No se puede hacer pop: la pila está vacía');
       expect(r.partida.terminado).toBe(false);
     });
 

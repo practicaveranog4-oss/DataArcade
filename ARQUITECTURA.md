@@ -40,6 +40,7 @@ src/
 | `listaEnlazada.js` | Simulación de la memoria de C con la convención del Lab 2: `malloc` con basura `?`, asignación de punteros, `data`, `free`, nodos alcanzables y perdidos, recorrido y comparación con el objetivo de un nivel |
 | `accionesLista.js` | Traduce los toques (puntero y luego destino) a operaciones del modelo; «Crear nodo» del laboratorio (`crearNodoLibre`); sesión con historial para Deshacer y Reiniciar |
 | `posicionesLista.js` | Posición visual de cada nodo en el lienzo de Listas, en Práctica libre y niveles (MVP-17, MVP-27): ubica los nodos nuevos sin mover los demás; no toca punteros ni el historial |
+| `seleccionMover.js` | Origen, destino y cantidad elegidos tocando las pilas y colas (MVP-29), en Práctica libre y nivel 4 |
 | `nivelesListas.js` | Niveles 1 a 3 de Listas (`pushFront`, `pushCurrent`, `popCurrent`) como datos |
 | `operacionesTDA.js` | Reconoce por el resultado (estado antes y después) cuándo el estudiante completó una operación del Lab 2 en Práctica libre |
 | `ideC.js` | Todo lo que depende de IDE C en un solo lugar: enlaces `?ej=<lab>&funcion=<nombre>` y equivalencias (`pushBack` → `pushCurrent`) |

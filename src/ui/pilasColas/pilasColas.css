@@ -203,6 +203,25 @@
 /* Práctica libre con estructuras auxiliares (MVP-15) */
 .pc-estructuras { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
 .tarjeta-estructura { padding: 10px; border-radius: 12px; border: 2px solid transparent; background: rgba(255, 255, 255, 0.02); }
+/* Seleccionar tocando (MVP-29): etiqueta sobre el borde, para no depender solo del color */
+.tarjeta-estructura { position: relative; }
+.tarjeta-estructura[data-estructura] { cursor: pointer; user-select: none; -webkit-user-select: none; border-color: #2f3566; }
+.papel-estructura {
+  position: absolute;
+  top: -11px;
+  left: 10px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--acento);
+  color: #1b1f3b;
+  font: 700 0.75rem/1.6 system-ui, sans-serif;
+  pointer-events: none;
+}
+.es-destino .papel-estructura { background: var(--acento-2); }
+.boton-estructura { min-width: 44px; min-height: 44px; padding: 0 4px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.boton-estructura:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
+.mover-indicacion { margin: 0 0 10px; }
+.mover-indicacion code { color: var(--acento); }
 .tarjeta-estructura.es-origen { border-color: var(--acento); }
 .tarjeta-estructura.es-destino { border-color: var(--acento-2); border-style: dashed; }
 .tarjeta-estructura figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 44px; }

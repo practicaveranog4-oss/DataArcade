@@ -33,7 +33,7 @@ dirección "Network" que muestra la terminal.
 src/
   core/   lógica del juego, sin depender de la interfaz (se prueba con Vitest),
           incluido el código C equivalente de Pilas y colas (codigoCPilasColas.js)
-          y las estructuras auxiliares (estructurasAuxiliares.js)
+          y las estructuras auxiliares (estructurasAuxiliares.js, seleccionMover.js)
   ui/     interfaz: pantallas, estilos e interacción
   main.js punto de entrada
 .github/workflows/deploy.yml   publica en GitHub Pages en cada push a main
@@ -79,6 +79,23 @@ niveles 1 a 3): ningún elemento tocable mide menos de 44 × 44 px y ninguna pan
 horizontal.
 
 ## Pruebas manuales por tarjeta
+
+### MVP-29 (#39): seleccionar pilas y colas tocándolas y `pop` sin `top` previo
+
+Pedido por el profesor el 22-12-2026. Aprobada por el usuario el 23-12-2026 en la página privada de
+prueba, en computador y en celular (8 de 8 casos). Revisión automática en 360 × 740 y 1280 × 800: sin
+scroll horizontal ni errores en la página. Reemplaza los casos 1 y 2 de MVP-23.
+
+| # | Caso | Resultado |
+|---|---|---|
+| 1 | Práctica libre y nivel 1: `pop` sin `top`, varias veces seguidas; con la pila vacía, avisa que está vacía | ✅ |
+| 2 | Nivel 3: `pop` ante un cierre, sin `top`, sigue pidiendo revisar el tope | ✅ |
+| 3 | Práctica libre con 2 auxiliares: la primera estructura tocada queda como «Origen» y la segunda como «Destino», también vacías | ✅ |
+| 4 | Tocar una tercera reemplaza el destino; tocar el destino lo quita; tocar el origen borra la selección | ✅ |
+| 5 | Tocar el segundo elemento de `pila` y luego un elemento de otra estructura con elementos: mueve 2 y la otra es el destino | ✅ |
+| 6 | «Mover» hasta vaciar el origen: la selección se mantiene mientras quedan elementos y se limpia al vaciarse | ✅ |
+| 7 | Nivel 4 resuelto tocando las estructuras | ✅ |
+| 8 | Computador: elegir con Tab y Enter, sin perder el foco | ✅ |
 
 ### MVP-17 (#27): laboratorio visual de Listas (crear nodo y conectar con clic)
 

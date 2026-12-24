@@ -1,68 +1,49 @@
-// Selección de origen y destino tocando las pilas y colas (MVP-29 #39), para mover elementos entre
-// ellas en Práctica libre y en el nivel 4. Lógica pura (sin DOM); reglas en DECISIONES.md, sección 6.
+// Selección de origen y destino tocando las pilas, las colas y las variables (MVP-29 #39 y
+// MVP-30 #40), en Práctica libre y en el nivel 4. Es la alternativa a arrastrar: con origen y
+// destino elegidos aparece «Mover», que pasa un elemento. Mover varios se hace arrastrando.
+// Lógica pura (sin DOM); reglas en DECISIONES.md, sección 6.
 //
-//   { origen, destino, cantidad }   origen y destino: nombre de una estructura o de una variable, o
-//                                   null si falta elegirlo; cantidad: cuántos elementos desde arriba
+//   { origen, destino }   nombre de una estructura o de una variable, o null si falta elegirlo
 //
 // La primera estructura tocada es el origen y la segunda, el destino.
 
-export const SIN_SELECCION = Object.freeze({ origen: null, destino: null, cantidad: 1 });
+export const SIN_SELECCION = Object.freeze({ origen: null, destino: null });
 
-/** Se tocó la estructura `nombre`, en cualquier parte que no sea un elemento del origen. */
+/** Se tocó la estructura `nombre`, en cualquier parte. */
 export function tocarEstructura(seleccion, nombre) {
   if (seleccion.origen === nombre) return SIN_SELECCION; // tocar el origen de nuevo quita la selección
-  if (!seleccion.origen) return { ...SIN_SELECCION, origen: nombre };
+  if (!seleccion.origen) return { origen: nombre, destino: null };
   // Tocar otra vez el destino lo quita; tocar una tercera estructura lo reemplaza.
   return { ...seleccion, destino: seleccion.destino === nombre ? null : nombre };
 }
 
 /**
- * Se tocó un elemento de `nombre`, el número `cantidad` desde arriba. En el origen (o si aún no hay
- * origen) elige cuántos mover; en otra estructura equivale a tocar la estructura.
+ * Se tocó una variable (o «+ variable»). Con una estructura de origen, es el destino; si no, queda
+ * como origen. De variable a variable no se puede.
+ * @param {string[]} estructuras nombres de las pilas y colas
  */
-export function tocarElemento(seleccion, nombre, cantidad) {
-  if (!seleccion.origen) return { origen: nombre, destino: null, cantidad };
-  if (seleccion.origen === nombre) return { ...seleccion, cantidad };
-  return tocarEstructura(seleccion, nombre);
-}
-
-/** Se tocó una variable en «Desde»: queda como origen (de a un elemento); de nuevo, se quita. */
-export function tocarVariableOrigen(seleccion, nombre, estructuras) {
+export function tocarVariable(seleccion, nombre, estructuras) {
   if (seleccion.origen === nombre) return SIN_SELECCION;
-  // De variable a variable no se puede: solo se conserva el destino si es una estructura.
-  return { origen: nombre, destino: estructuras.includes(seleccion.destino) ? seleccion.destino : null, cantidad: 1 };
-}
-
-/** Se tocó una variable (o «+ variable») en «Hacia»: queda como destino; de nuevo, se quita. */
-export function tocarVariableDestino(seleccion, nombre) {
+  if (!estructuras.includes(seleccion.origen)) return { origen: nombre, destino: null };
   return { ...seleccion, destino: seleccion.destino === nombre ? null : nombre };
 }
 
 /**
- * Quita de la selección lo que ya no existe (por ejemplo, tras Deshacer) y limita la cantidad.
+ * Quita de la selección lo que ya no existe (por ejemplo, tras Deshacer).
  * @param {object} seleccion
- * @param {object} actual
- * @param {{nombre: string, total: number}[]} actual.estructuras con cuántos elementos tiene cada una
- * @param {string[]} [actual.variables] variables que se pueden usar, incluida la opción de crear una
+ * @param {string[]} nombres estructuras y variables que se pueden usar, incluida la opción de crear una
  */
-export function ajustarSeleccion(seleccion, { estructuras, variables = [] }) {
-  if (estructuras.length < 2) return SIN_SELECCION; // sin auxiliares no hay entre qué mover
-  const existe = (n) => estructuras.some((e) => e.nombre === n) || variables.includes(n);
-  if (!existe(seleccion.origen)) return SIN_SELECCION;
-  const total = estructuras.find((e) => e.nombre === seleccion.origen)?.total ?? 1;
-  return {
-    origen: seleccion.origen,
-    destino: existe(seleccion.destino) ? seleccion.destino : null,
-    cantidad: Math.max(1, Math.min(seleccion.cantidad, total)),
-  };
+export function ajustarSeleccion(seleccion, nombres) {
+  if (nombres.length < 2 || !nombres.includes(seleccion.origen)) return SIN_SELECCION;
+  return { origen: seleccion.origen, destino: nombres.includes(seleccion.destino) ? seleccion.destino : null };
 }
 
 /**
- * Después de mover: se mantiene la selección mientras al origen le queden elementos, para repetir
+ * Después de «Mover»: se mantiene la selección mientras al origen le queden elementos, para repetir
  * con un toque, y se limpia cuando se vacía. Una variable de origen conserva su valor: no se vacía.
  * @param {number|null} quedan elementos que le quedan al origen (null si es una variable)
  * @param {string} [destino] destino para el próximo movimiento (la variable recién creada)
  */
 export function trasMover(seleccion, quedan, destino = seleccion.destino) {
-  return quedan === 0 ? SIN_SELECCION : { ...seleccion, destino, cantidad: 1 };
+  return quedan === 0 ? SIN_SELECCION : { ...seleccion, destino };
 }

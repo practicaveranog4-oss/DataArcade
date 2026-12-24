@@ -80,6 +80,23 @@ horizontal.
 
 ## Pruebas manuales por tarjeta
 
+### MVP-30 (#40): arrastrar elementos en Pilas y colas
+
+Pedido por el profesor el 22-12-2026. Aprobada por el usuario el 24-12-2026 en la página privada de
+prueba, en computador y en celular (8 de 8 casos). Revisión automática en 360 × 740 y 1280 × 800: sin
+scroll horizontal de la página ni errores.
+
+| # | Caso | Resultado |
+|---|---|---|
+| 1 | Arrastrar el tope a una auxiliar, luego uno de más abajo y luego todos: una línea, `for` y `while` | ✅ |
+| 2 | Soltar fuera de un destino no cambia nada | ✅ |
+| 3 | Tocar el tope y «Asignar a» una variable no lo saca (`top`); arrastrar otro elemento a esa variable sí (`pop`) | ✅ |
+| 4 | Arrastrar una variable a una pila y usar `printf` | ✅ |
+| 5 | Sin arrastrar: tocar origen, destino y «Mover» | ✅ |
+| 6 | `copia_pila` completa arrastrando: sale la felicitación con el botón a IDE C | ✅ |
+| 7 | Nivel 4 resuelto con pilas; con una cola, Comprobar explica la regla | ✅ |
+| 8 | Celular: deslizar rápido sobre un elemento desplaza la página y no lo arrastra | ✅ |
+
 ### MVP-28 (#38): conectar tocando un nodo y luego otro
 
 Pedido por el profesor el 22-12-2026. Aprobada por el usuario el 23-12-2026 en la página privada de

@@ -1,15 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import {
-  SIN_SELECCION,
-  tocarEstructura,
-  tocarElemento,
-  tocarVariableOrigen,
-  tocarVariableDestino,
-  ajustarSeleccion,
-  trasMover,
-} from './seleccionMover.js';
+import { SIN_SELECCION, tocarEstructura, tocarVariable, ajustarSeleccion, trasMover } from './seleccionMover.js';
 
-const sel = (origen, destino = null, cantidad = 1) => ({ origen, destino, cantidad });
+const sel = (origen, destino = null) => ({ origen, destino });
 
 describe('Seleccionar tocando las estructuras (MVP-29)', () => {
   it('la primera tocada es el origen y la segunda, el destino', () => {
@@ -19,44 +11,43 @@ describe('Seleccionar tocando las estructuras (MVP-29)', () => {
   });
 
   it('tocar de nuevo el origen quita la selección', () => {
-    expect(tocarEstructura(sel('pila', 'aux1', 3), 'pila')).toEqual(SIN_SELECCION);
+    expect(tocarEstructura(sel('pila', 'aux1'), 'pila')).toEqual(SIN_SELECCION);
   });
 
   it('una tercera estructura reemplaza al destino, y tocar el destino lo quita', () => {
-    expect(tocarEstructura(sel('pila', 'aux1', 2), 'aux2')).toEqual(sel('pila', 'aux2', 2));
-    expect(tocarEstructura(sel('pila', 'aux1', 2), 'aux1')).toEqual(sel('pila', null, 2));
+    expect(tocarEstructura(sel('pila', 'aux1'), 'aux2')).toEqual(sel('pila', 'aux2'));
+    expect(tocarEstructura(sel('pila', 'aux1'), 'aux1')).toEqual(sel('pila'));
   });
 
-  it('un elemento elige el origen y cuántos mover; en otra estructura, la marca como destino', () => {
-    const tres = tocarElemento(SIN_SELECCION, 'pila', 3);
-    expect(tres).toEqual(sel('pila', null, 3));
-    expect(tocarElemento(tres, 'pila', 2)).toEqual(sel('pila', null, 2));
-    expect(tocarElemento(tres, 'aux1', 4)).toEqual(sel('pila', 'aux1', 3));
-  });
-
-  it('las variables se eligen y se quitan con sus botones, nunca de variable a variable', () => {
+  it('una variable es el destino si hay una estructura de origen; si no, el origen', () => {
     const nombres = ['pila', 'aux1'];
-    expect(tocarVariableOrigen(sel('pila', 'aux1', 2), 'x', nombres)).toEqual(sel('x', 'aux1'));
-    expect(tocarVariableOrigen(sel('pila', 'x'), 'x', nombres)).toEqual(sel('x'));
-    expect(tocarVariableOrigen(sel('x', 'aux1'), 'x', nombres)).toEqual(SIN_SELECCION);
-    expect(tocarVariableDestino(sel('pila'), 'x')).toEqual(sel('pila', 'x'));
-    expect(tocarVariableDestino(sel('pila', 'x'), 'x')).toEqual(sel('pila'));
+    expect(tocarVariable(SIN_SELECCION, 'x', nombres)).toEqual(sel('x'));
+    expect(tocarVariable(sel('pila'), 'x', nombres)).toEqual(sel('pila', 'x'));
+    expect(tocarVariable(sel('pila', 'aux1'), 'x', nombres)).toEqual(sel('pila', 'x'));
+    expect(tocarVariable(sel('pila', 'x'), 'x', nombres)).toEqual(sel('pila'));
+    expect(tocarVariable(sel('x', 'aux1'), 'x', nombres)).toEqual(SIN_SELECCION);
     expect(tocarEstructura(sel('x'), 'aux1')).toEqual(sel('x', 'aux1'));
   });
 
-  it('al ajustar se quita lo que ya no existe y se limita la cantidad', () => {
-    const estructuras = [{ nombre: 'pila', total: 2 }, { nombre: 'aux1', total: 0 }];
-    expect(ajustarSeleccion(sel('pila', 'aux1', 5), { estructuras })).toEqual(sel('pila', 'aux1', 2));
-    expect(ajustarSeleccion(sel('pila', 'aux2'), { estructuras })).toEqual(sel('pila'));
-    expect(ajustarSeleccion(sel('aux2', 'pila'), { estructuras })).toEqual(SIN_SELECCION);
-    expect(ajustarSeleccion(sel('aux1', 'pila', 3), { estructuras })).toEqual(sel('aux1', 'pila', 1));
-    expect(ajustarSeleccion(sel('x', 'pila'), { estructuras, variables: ['x'] })).toEqual(sel('x', 'pila'));
-    expect(ajustarSeleccion(sel('pila'), { estructuras: estructuras.slice(0, 1) })).toEqual(SIN_SELECCION);
+  it('nunca queda de variable a variable: otra variable reemplaza al origen', () => {
+    expect(tocarVariable(sel('x'), 'y', ['pila'])).toEqual(sel('y'));
+    expect(tocarVariable(sel('x', 'pila'), 'y', ['pila'])).toEqual(sel('y'));
+  });
+
+  it('al ajustar se quita lo que ya no existe', () => {
+    expect(ajustarSeleccion(sel('pila', 'aux1'), ['pila', 'aux1'])).toEqual(sel('pila', 'aux1'));
+    expect(ajustarSeleccion(sel('pila', 'aux2'), ['pila', 'aux1'])).toEqual(sel('pila'));
+    expect(ajustarSeleccion(sel('aux2', 'pila'), ['pila', 'aux1'])).toEqual(SIN_SELECCION);
+    expect(ajustarSeleccion(sel('x', 'pila'), ['pila', 'x'])).toEqual(sel('x', 'pila'));
+  });
+
+  it('sin otra estructura ni variables no hay entre qué mover (nivel 4 sin auxiliares)', () => {
+    expect(ajustarSeleccion(sel('pila'), ['pila'])).toEqual(SIN_SELECCION);
   });
 
   it('después de mover se mantiene si quedan elementos y se limpia si el origen se vació', () => {
-    expect(trasMover(sel('pila', 'aux1', 2), 1)).toEqual(sel('pila', 'aux1', 1));
-    expect(trasMover(sel('pila', 'aux1', 3), 0)).toEqual(SIN_SELECCION);
+    expect(trasMover(sel('pila', 'aux1'), 1)).toEqual(sel('pila', 'aux1'));
+    expect(trasMover(sel('pila', 'aux1'), 0)).toEqual(SIN_SELECCION);
     expect(trasMover(sel('x', 'aux1'), null)).toEqual(sel('x', 'aux1'));
     expect(trasMover(sel('pila', '+'), 2, 'x')).toEqual(sel('pila', 'x'));
   });

@@ -1,7 +1,7 @@
 // Variables (MVP-19), compartidas por Listas enlazadas y Pilas y colas, y pensadas para Tabla hash.
-// En Listas se dibujan en el tablero (MVP-28) y en Pilas y colas, en un panel (hasta MVP-30): muestra cada variable con su valor (`int x = 9`, `int y = ?`), botones printf y,
-// en los niveles que lo piden, return; un botón para declarar otra variable int y la zona
-// «Salida» con lo impreso. Los botones llevan data-accion="var-…" y data-var con el nombre;
+// Se dibujan en el tablero (Listas, MVP-28) o junto a las pilas y colas (MVP-30): cada variable con
+// su valor (`int x = 9`, `int y = ?`), un botón printf y, en los niveles que lo piden, return. La zona
+// «Salida» muestra lo impreso. Los botones llevan data-accion="var-…" y data-var con el nombre;
 // cada vista decide qué hacer al tocarlos.
 import { NUEVA, declaracionDe, literal } from '../../core/variables.js';
 import { esc } from './mensaje.js';
@@ -12,15 +12,15 @@ export function textoDeclaracion(variable) {
 }
 
 /** Una variable con su valor y sus botones: printf y, si `conRetorno`, return (solo niveles). */
-function htmlVariable(v, { conRetorno = false, etiqueta = 'li' } = {}) {
+function htmlVariable(v, conRetorno) {
   const boton = (accion, clase = '') =>
     `<button type="button" class="boton boton-sutil boton-var${clase}" data-accion="var-${accion}" data-var="${esc(v.nombre)}"
             data-foco="${accion}-${esc(v.nombre)}" aria-label="${accion === 'printf' ? 'printf de' : 'return'} ${esc(v.nombre)}">${accion}</button>`;
   return `
-        <${etiqueta} class="var-item${v.asignada ? '' : ' var-basura'}">
+        <div class="var-item${v.asignada ? '' : ' var-basura'}">
           <code class="var-valor">${esc(textoDeclaracion(v))}</code>
           ${boton('printf')}${conRetorno ? boton('return', ' boton-retorno') : ''}
-        </${etiqueta}>`;
+        </div>`;
 }
 
 const BOTON_DECLARAR =
@@ -47,50 +47,52 @@ export function htmlVariablesTablero(vars, { conRetorno = false } = {}) {
   return `
       <div class="fila-variables-int" role="group" aria-label="Variables">
         <span class="tipo-c">Variables</span>
-        ${vars.lista.map((v) => htmlVariable(v, { conRetorno, etiqueta: 'div' })).join('')}
+        ${vars.lista.map((v) => htmlVariable(v, conRetorno)).join('')}
         ${BOTON_DECLARAR}
       </div>`;
 }
 
 /**
- * Panel de variables con su salida (Pilas y colas).
- * @param {object} vars estado de variables.js
- * @param {object} [opciones]
- * @param {boolean} [opciones.conRetorno] muestra return junto a cada variable (solo niveles)
+ * Fila de variables junto a las pilas y colas (MVP-30). Cada una se puede tocar (origen o destino) y
+ * arrastrar a una estructura, y recibe un elemento. «+ variable» recibe un elemento en una nueva.
+ * @param {object} vars
+ * @param {{origen: string|null, destino: string|null}} seleccion
  */
-export function htmlVariables(vars, { conRetorno = false } = {}) {
-  const items = vars.lista.length
-    ? vars.lista.map((v) => htmlVariable(v, { conRetorno })).join('')
-    : '<li class="var-vacio">Aún no hay variables.</li>';
+export function htmlVariablesPilas(vars, seleccion) {
+  const papelDe = (n) => (seleccion.origen === n ? 'origen' : seleccion.destino === n ? 'destino' : null);
+  const etiquetaPapel = (papel) =>
+    papel ? `<span class="papel-estructura" aria-hidden="true">${papel === 'origen' ? 'Origen' : 'Destino'}</span>` : '';
+  const items = vars.lista.map((v) => {
+    const papel = papelDe(v.nombre);
+    return `
+        <div class="var-item var-pilas${v.asignada ? '' : ' var-basura'}${papel ? ` es-${papel}` : ''}" data-recibe="${esc(v.nombre)}" data-arrastrar="${esc(v.nombre)}">
+          ${etiquetaPapel(papel)}
+          <button type="button" class="boton-variable" data-variable="${esc(v.nombre)}" aria-pressed="${Boolean(papel)}" aria-label="${esc(`Variable ${textoDeclaracion(v)}${papel ? `, es el ${papel}` : ''}`)}"><code class="var-valor">${esc(textoDeclaracion(v))}</code></button>
+          <button type="button" class="boton boton-sutil boton-var" data-accion="var-printf" data-var="${esc(v.nombre)}" aria-label="printf de ${esc(v.nombre)}">printf</button>
+        </div>`;
+  });
+  const papelNueva = papelDe(NUEVA);
   return `
-    <section class="panel-variables" aria-labelledby="titulo-variables">
-      <div class="variables-cabecera">
-        <h2 id="titulo-variables">Variables</h2>
-        ${BOTON_DECLARAR}
-      </div>
-      <ul class="var-lista">${items}</ul>${htmlSalida(vars)}
-    </section>`;
+      <div class="variables-pilas" role="group" aria-label="Variables">
+        <span class="tipo-c">Variables</span>
+        ${items.join('')}
+        <button type="button" class="boton boton-sutil var-nueva${papelNueva ? ` es-${papelNueva}` : ''}" data-variable="${esc(NUEVA)}" data-recibe="${esc(NUEVA)}" aria-pressed="${Boolean(papelNueva)}">${etiquetaPapel(papelNueva)}+ variable</button>
+      </div>`;
 }
 
 /**
- * Botones «Guardar en: x · y · + nueva · no guardar» (data-accion="var-destino", data-destino).
+ * Botones «Asignar a: x · y · + nueva» (data-destino con el nombre de la variable o NUEVA).
  * @param {object} vars
- * @param {string|null} elegido nombre de variable, NUEVA o null (no guardar)
- * @param {string} etiqueta texto antes de los botones, con HTML (p. ej. «Guardar <code>pop</code> en»)
- * @param {object} [opciones]
- * @param {boolean} [opciones.conNoGuardar]
- * @param {string} [opciones.accion] data-accion de los botones
- * @param {string} [opciones.verbo] cómo se lee cada botón: «Guardar en x» o «Asignar a x»
+ * @param {string} etiqueta texto antes de los botones, con HTML
+ * @param {string} accion data-accion de los botones
  */
-export function htmlGuardarEn(vars, elegido, etiqueta, { conNoGuardar = true, accion = 'var-destino', verbo = 'Guardar en' } = {}) {
+export function htmlAsignarA(vars, etiqueta, accion) {
   const boton = (destino, texto, etiquetaLector) =>
-    `<button type="button" class="boton boton-sutil boton-destino" data-accion="${accion}" data-destino="${esc(destino)}"
-      aria-pressed="${String(destino === (elegido ?? ''))}"${etiquetaLector ? ` aria-label="${esc(etiquetaLector)}"` : ''}>${texto}</button>`;
+    `<button type="button" class="boton boton-sutil boton-destino" data-accion="${accion}" data-destino="${esc(destino)}" aria-label="${esc(etiquetaLector)}">${texto}</button>`;
   return `
     <div class="guardar-en" role="group" aria-label="${esc(etiqueta.replace(/<[^>]+>/g, ''))}">
       <span class="guardar-en-titulo">${etiqueta}</span>
-      ${vars.lista.map((v) => boton(v.nombre, `<code>${esc(v.nombre)}</code>`, `${verbo} ${v.nombre}`)).join('')}
-      ${boton(NUEVA, '+ nueva', `${verbo} una variable nueva`)}
-      ${conNoGuardar ? boton('', 'no guardar') : ''}
+      ${vars.lista.map((v) => boton(v.nombre, `<code>${esc(v.nombre)}</code>`, `Asignar a ${v.nombre}`)).join('')}
+      ${boton(NUEVA, '+ nueva', 'Asignar a una variable nueva')}
     </div>`;
 }

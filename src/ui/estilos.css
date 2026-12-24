@@ -299,10 +299,7 @@ a.boton { display: inline-flex; align-items: center; gap: 6px; text-decoration: 
   border-radius: 12px;
   background: rgba(38, 43, 82, 0.55);
 }
-.variables-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.panel-variables h2 { margin: 0; font-size: 1rem; }
 .panel-variables h3 { margin: 0 0 4px; font-size: 0.85rem; font-weight: 600; color: var(--texto-suave); }
-.var-lista { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .var-item {
   display: flex;
   align-items: center;
@@ -318,7 +315,6 @@ a.boton { display: inline-flex; align-items: center; gap: 6px; text-decoration: 
 .var-basura .var-valor { color: var(--texto-suave); }
 .boton-var { font-size: 0.9rem; padding: 0 10px; }
 .boton-retorno { border-color: var(--acento); color: var(--acento); }
-.var-vacio { color: var(--texto-suave); font-size: 0.9rem; }
 .var-retorno { margin: 10px 0 0; color: var(--acento); }
 .var-retorno code { color: var(--acento); }
 .salida { margin-top: 12px; }
@@ -341,4 +337,3 @@ a.boton { display: inline-flex; align-items: center; gap: 6px; text-decoration: 
 .guardar-en-titulo code { color: var(--acento); }
 .boton-destino { font-family: inherit; }
 .boton-destino code { color: inherit; font-size: 1rem; }
-.boton-destino[aria-pressed='true'] { background: var(--acento-2); border-color: var(--acento-2); color: #1b1f3b; }

@@ -11,7 +11,7 @@
 //                momento si está balanceada (profesor, 17-12-2026; reemplaza el recorrido completo
 //                de MVP-13). Si todos los cierres hacen match, decide al procesar el último símbolo.
 //   'invertirPila' (MVP-16) la pila parte con `inicial` y debe quedar como `objetivo` en la misma
-//                pila, usando pilas o colas auxiliares (estructurasAuxiliares.js) y el panel «Mover».
+//                pila, usando pilas o colas auxiliares (estructurasAuxiliares.js) y mover().
 //                Comprobar revisa el contenido y que las auxiliares queden vacías. Se resuelve con
 //                pilas (profesor, 15-12-2026): si se usó una cola, se explica la regla.
 // Además, la Práctica libre (crearPartidaLibre) usa la pila o la cola sin objetivo:
@@ -36,7 +36,7 @@ import {
   consultarVacia,
   isEmpty,
 } from './pilasColas.js';
-import { crearVariables, asignar, declarar, imprimir, NUEVA } from './variables.js';
+import { crearVariables, declarar, imprimir } from './variables.js';
 
 export const NIVELES_PILAS_COLAS = [
   {
@@ -79,7 +79,7 @@ export const NIVELES_PILAS_COLAS = [
     tda: TDA.PILA,
     titulo: 'Invertir una pila',
     enunciado:
-      'La pila parte con `1, 2, 3, 4` (el 4 arriba). Déjala invertida en la misma pila, con el 1 arriba. Agrega las estructuras auxiliares que necesites; para mover elementos, toca la estructura de origen, luego la de destino y usa «Mover». Al terminar, las auxiliares deben quedar vacías. Cuando creas que está lista, usa Comprobar.',
+      'La pila parte con `1, 2, 3, 4` (el 4 arriba). Déjala invertida en la misma pila, con el 1 arriba. Agrega las estructuras auxiliares que necesites; para mover elementos, arrástralos de una estructura a otra. Al terminar, las auxiliares deben quedar vacías. Cuando creas que está lista, usa Comprobar.',
     inicial: [1, 2, 3, 4],
     objetivo: [4, 3, 2, 1],
   },
@@ -110,7 +110,7 @@ export function crearPartidaLibre(tda) {
     nivel: { tipo: 'libre', tda },
     estructura: crear(tda),
     auxiliares: [],
-    // Variables para guardar lo que devuelven pop y dequeue, e imprimirlo (MVP-19, variables.js).
+    // Variables para guardar elementos e imprimirlos (MVP-19, variables.js).
     variables: crearVariables(),
     historial: [],
     terminado: false,
@@ -453,7 +453,7 @@ export function comprobarInversion(partida) {
 function aplicarInvertir(partida, operacion) {
   if (operacion === 'comprobar') return comprobarInversion(partida);
   if (['push', 'pop'].includes(operacion)) {
-    return sinCambio(partida, 'info', 'En este nivel los elementos se mueven entre estructuras con el panel «Mover».');
+    return sinCambio(partida, 'info', 'En este nivel los elementos se mueven arrastrándolos de una estructura a otra.');
   }
   return consultar(partida, operacion);
 }
@@ -479,7 +479,7 @@ function aplicarVariable(partida, operacion, nombre) {
   return { partida: p, mensaje: { tipo: 'ok', textos: [texto] } };
 }
 
-function aplicarLibre(partida, operacion, valor, { guardarEn = null } = {}) {
+function aplicarLibre(partida, operacion, valor) {
   if (operacion === 'declarar' || operacion === 'printf') return aplicarVariable(partida, operacion, valor);
   const insertar = { push, enqueue }[operacion];
   const sacar = { pop, dequeue }[operacion];
@@ -494,17 +494,10 @@ function aplicarLibre(partida, operacion, valor, { guardarEn = null } = {}) {
   if (sacar) {
     const r = sacar(partida.estructura);
     if (!r.ok) return sinCambio(partida, 'error', r.error.mensaje);
-    // Selector «Guardar en» (MVP-19): una variable que existe, NUEVA o null (no guardar).
-    if (!guardarEn) {
-      const p = registrar(partida, r, operacion);
-      p.historial[p.historial.length - 1].guardarEn = null;
-      return { partida: p, mensaje: { tipo: 'ok', textos: [`\`${r.llamada};\` saca \`${fmt(r.valor)}\` sin guardarlo.`] } };
-    }
-    const a = asignar(partida.variables ?? crearVariables(), guardarEn, r.valor, r.llamada);
-    if (!a.ok) return sinCambio(partida, 'error', a.error.mensaje);
-    const p = registrar(partida, r, operacion, { variables: a.vars });
-    p.historial[p.historial.length - 1].guardarEn = { nombre: a.nombre, declarada: a.declarada, codigo: a.linea };
-    return { partida: p, mensaje: { tipo: 'ok', textos: [`\`${a.linea}\` guarda \`${fmt(r.valor)}\` en \`${a.nombre}\`.`] } };
+    // El botón solo saca (MVP-30): para guardar el elemento se arrastra a una variable.
+    const p = registrar(partida, r, operacion);
+    p.historial[p.historial.length - 1].sinGuardar = true;
+    return { partida: p, mensaje: { tipo: 'ok', textos: [`\`${r.llamada};\` saca \`${fmt(r.valor)}\` sin guardarlo.`] } };
   }
   return consultar(partida, operacion);
 }
@@ -514,14 +507,10 @@ function aplicarLibre(partida, operacion, valor, { guardarEn = null } = {}) {
  * en paréntesis 'balanceada' / 'noBalanceada' y en el nivel 4 'comprobar') y devuelve
  * { partida, mensaje }. Los movimientos entre estructuras van por estructurasAuxiliares.js.
  * `valor` solo se usa en Práctica libre: el valor de push y enqueue, o la variable de printf.
- * `opciones.guardarEn` (Práctica libre, MVP-19): dónde guardar lo que devuelven pop y dequeue
- * (nombre de una variable, NUEVA o null para no guardarlo).
  */
-export function aplicar(partida, operacion, valor, opciones = {}) {
+export function aplicar(partida, operacion, valor) {
   if (partida.terminado) return sinCambio(partida, 'info', 'El nivel ya terminó: usa Reiniciar para jugarlo otra vez.');
-  if (partida.nivel.tipo === 'libre') return aplicarLibre(partida, operacion, valor, opciones);
+  if (partida.nivel.tipo === 'libre') return aplicarLibre(partida, operacion, valor);
   if (partida.nivel.tipo === 'invertirPila') return aplicarInvertir(partida, operacion);
   return partida.nivel.tipo === 'parentesis' ? aplicarParentesis(partida, operacion) : aplicarTraspaso(partida, operacion);
 }
-
-export { NUEVA };

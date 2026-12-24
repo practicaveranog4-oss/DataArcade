@@ -3,13 +3,13 @@
 Avance por funcionalidad y por tarjeta. El día a día está en la bitácora; los requisitos, en
 [SPEC.md](SPEC.md).
 
-Última actualización: 23-12-2026. Versión publicada: commit `2db9a59` (MVP-08), en
+Última actualización: 24-12-2026. Versión publicada: commit `2db9a59` (MVP-08), en
 https://practicaveranog4-oss.github.io/DataArcade/.
 
 ## En números
 
-- Tarjetas MVP: 26 cerradas y 5 abiertas (MVP-20, MVP-22, MVP-25, MVP-30 y MVP-31). Tarjetas EXTRA: 8 abiertas.
-- Pruebas unitarias: 313, todas pasan.
+- Tarjetas MVP: 27 cerradas y 4 abiertas (MVP-20, MVP-22, MVP-25 y MVP-31). Tarjetas EXTRA: 8 abiertas.
+- Pruebas unitarias: 317, todas pasan.
 - Prueba en dispositivos reales: 15 de 15 casos aprobados en Android (Chrome), iPhone (Safari) y
   computador (11-12-2026; detalle en el README).
 
@@ -19,12 +19,12 @@ https://practicaveranog4-oss.github.io/DataArcade/.
 |---|---|---|
 | Menú con Estructuras y TDAs | Publicado | Abrir «Tablas hash» (MVP-22) |
 | Listas enlazadas: Práctica libre y niveles 1 a 3 | Publicado (con bloqueo de nodos inaccesibles, MVP-12; Práctica libre como laboratorio con «Crear nodo» y lienzo con nodos que se arrastran, MVP-17; cortar cualquier flecha, MVP-18) | — |
-| Pilas y colas: Práctica libre y niveles 1 a 4 | Publicado (código C desplegable, MVP-14; varias estructuras con ciclos, MVP-15; nivel 4 «Invertir una pila», MVP-16; `top` antes de `pop` y decisión inmediata sin match en paréntesis, MVP-23, que reemplaza el recorrido completo de MVP-13; `pop` sin `top` previo en Práctica libre y nivel 1, MVP-29) | — |
+| Pilas y colas: Práctica libre y niveles 1 a 4 | Publicado (código C desplegable, MVP-14; varias estructuras con ciclos, MVP-15; nivel 4 «Invertir una pila», MVP-16; `top` antes de `pop` y decisión inmediata sin match en paréntesis, MVP-23, que reemplaza el recorrido completo de MVP-13; `pop` sin `top` previo en Práctica libre y nivel 1, MVP-29; elementos y variables que se arrastran, MVP-30) | — |
 | Conexión con IDE C (Lab 2 en Listas y Lab 1 en Pilas y colas, por función) | Publicado (Lab 1 desde el 18-12-2026, MVP-24: botón permanente, nivel 3 → `parentesisBalanceados` y `copia_pila` en Práctica libre) | Lab 3 con Tabla hash (MVP-22) |
 | Celular y computador | Publicado y probado | Revisar en 360 px cada tarjeta nueva |
 | Variables y funciones desbloqueables (todos los TDAs) | Variables, `printf` y `return` publicados (MVP-19: Práctica libre de Listas y de Pilas y colas, nivel 4 de Listas) | MVP-20 |
 | Tabla hash | Modelo del Lab 3 listo, sin pantalla todavía (MVP-21) | MVP-22 (vista y Práctica libre) y MVP-31 (niveles) |
-| Interacción más directa (feedback del profesor, 22-12-2026) | El estado se conserva al cambiar de pestaña (MVP-26); los nodos se mueven manteniéndolos presionados, también en los niveles (MVP-27); las pilas y colas se eligen tocándolas (MVP-29); los nodos se conectan tocando uno y luego otro (MVP-28) | MVP-30. Mejora pendiente: desplazar el tablero solo al arrastrar un nodo hacia el borde |
+| Interacción más directa (feedback del profesor, 22-12-2026) | El estado se conserva al cambiar de pestaña (MVP-26); los nodos se mueven manteniéndolos presionados, también en los niveles (MVP-27); las pilas y colas se eligen tocándolas (MVP-29); los nodos se conectan tocando uno y luego otro (MVP-28); los elementos de pilas y colas se arrastran (MVP-30) | Mejora pendiente: en Listas, desplazar el tablero solo al arrastrar un nodo hacia el borde |
 
 ## Tarjetas cerradas
 
@@ -69,7 +69,7 @@ trabaja hasta las 13:00 y el viernes 25 es feriado.
 | 3 | MVP-27 (#37) | Listas: mover nodos manteniendo presionado | Cerrada (22-12-2026) |
 | 4 | MVP-29 (#39) | Pilas y colas: seleccionar tocando la estructura y `pop` sin `top` previo | Cerrada (23-12-2026) |
 | 5 | MVP-28 (#38) | Listas: conectar tocando un nodo y luego otro | Cerrada (23-12-2026), adelantada |
-| 6 | MVP-30 (#40) | Pilas y colas: arrastrar elementos, botones mínimos | Semana siguiente |
+| 6 | MVP-30 (#40) | Pilas y colas: arrastrar elementos, botones mínimos | Cerrada (24-12-2026), adelantada |
 | 7 | MVP-22 (#32) | Tabla hash: vista y Práctica libre paso a paso | Semana siguiente |
 | 8 | MVP-31 (#41) | Tabla hash: niveles paso a paso con enlace a IDE C | Semana siguiente |
 | 9 | MVP-25 (#35) | Niveles nuevos a partir del libro | Semana siguiente |

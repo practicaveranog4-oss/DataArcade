@@ -9,16 +9,18 @@
 // (con enqueue / dequeue según el tipo de cada estructura). «Arriba» es el tope en una pila y el
 // frente en una cola: el elemento que sale primero. Reglas en DECISIONES.md, sección 4.
 //
-// Con variables (MVP-19, 18-12-2026), «Mover» también acepta una variable como destino u origen,
+// Con variables (MVP-19, 18-12-2026), mover() también acepta una variable como destino u origen,
 // siempre de a un elemento. Así se puede poner el mismo elemento en dos pilas, como en copia_pila:
 //
 //   estructura → variable            int x = pop(aux1);   (o x = pop(aux1); si x ya existe)
 //   variable → estructura            push(aux2, x);       (x conserva su valor)
 //
+// Asignar el tope o el frente a una variable sin sacarlo (MVP-30): int x = top(pila);
+//
 // Lógica pura (sin DOM). Trabaja sobre una partida con `estructura` (la principal) y
 // `auxiliares: [{ nombre, estructura }]`; cada función devuelve { partida, mensaje }, como
 // aplicar() en nivelesPilasColas.js. Lo usará también el nivel 4 (MVP-16).
-import { TDA, crear, push, pop, enqueue, dequeue, isEmpty } from './pilasColas.js';
+import { TDA, crear, push, pop, top, enqueue, dequeue, front, isEmpty } from './pilasColas.js';
 import { crearVariables, asignar, buscarVariable, NUEVA } from './variables.js';
 
 /** Máximo de estructuras auxiliares además de la principal. */
@@ -26,7 +28,8 @@ export const MAXIMO_AUXILIARES = 3;
 
 const INSERTAR = { [TDA.PILA]: 'push', [TDA.COLA]: 'enqueue' };
 const SACAR = { [TDA.PILA]: 'pop', [TDA.COLA]: 'dequeue' };
-const FUNCIONES = { push, pop, enqueue, dequeue };
+const MIRAR = { [TDA.PILA]: 'top', [TDA.COLA]: 'front' };
+const FUNCIONES = { push, pop, top, enqueue, dequeue, front };
 
 const fmt = (v) => (typeof v === 'string' ? v : String(v));
 
@@ -96,7 +99,8 @@ export function quitarAuxiliar(partida, nombre) {
   if (!isEmpty(aux.estructura)) {
     return sinCambio(partida, 'error', `\`${nombre}\` todavía tiene elementos: vacíala antes de quitarla.`);
   }
-  const seUso = partida.historial.some((h) => h.operacion === 'mover' && (h.origen === nombre || h.destino === nombre));
+  // También cuenta usarla con variables: int x = pop(aux1); o push(aux1, x);
+  const seUso = partida.historial.some((h) => h.origen === nombre || h.destino === nombre);
   const historial = seUso
     ? partida.historial
     : partida.historial.filter((h) => !(h.operacion === 'crearAuxiliar' && h.nombre === nombre));
@@ -117,14 +121,7 @@ export function codigoMovimiento({ origen, destino, tdaOrigen, tdaDestino, canti
   return paso;
 }
 
-/**
- * Mueve `cantidad` elementos desde arriba de `origen` a `destino`, de a uno (sacar y luego
- * insertar), como lo haría el código C. Si se mueven todos, el código es un while; si son
- * varios pero no todos, un for; si es uno, una sola línea.
- * @param {object} partida
- * @param {{origen: string, destino: string, cantidad?: number}} movimiento
- */
-/** ¿`nombre` es una variable de la partida o «+ nueva» (destino de «Mover», MVP-19)? */
+/** ¿`nombre` es una variable de la partida o «+ nueva» (destino al mover, MVP-19)? */
 export function esVariableDeMover(partida, nombre) {
   return nombre === NUEVA || Boolean(buscarVariable(partida.variables ?? crearVariables(), nombre));
 }
@@ -175,6 +172,41 @@ function insertarVariable(partida, nombre, destino) {
   };
 }
 
+/** Llamada que mira el elemento de arriba sin sacarlo: `top(pila)` o `front(cola)`. */
+export const llamadaMirar = (tda, nombre) => `${MIRAR[tda]}(${nombre})`;
+
+/**
+ * Asigna el tope o el frente de `origen` a una variable, sin sacarlo (MVP-30, Práctica libre):
+ * `int x = top(pila);`. `destino` es una variable que existe o NUEVA.
+ */
+export function asignarDesdeArriba(partida, { origen, destino }) {
+  const estructura = estructuraPorNombre(partida, origen);
+  const llamada = llamadaMirar(estructura.tipo, origen);
+  const r = FUNCIONES[MIRAR[estructura.tipo]](estructura);
+  if (!r.ok) return sinCambio(partida, 'error', r.error.mensaje);
+  const a = asignar(partida.variables ?? crearVariables(), destino, r.valor, llamada);
+  if (!a.ok) return sinCambio(partida, 'error', a.error.mensaje);
+  return {
+    partida: {
+      ...partida,
+      variables: a.vars,
+      historial: [
+        ...partida.historial,
+        { operacion: 'mirarAVariable', origen, valor: r.valor, llamada, guardarEn: { nombre: a.nombre, declarada: a.declarada, codigo: a.linea } },
+      ],
+      ultimo: null,
+    },
+    mensaje: { tipo: 'ok', textos: [`\`${a.linea}\` guarda \`${fmt(r.valor)}\` en \`${a.nombre}\` sin sacarlo de \`${origen}\`.`] },
+  };
+}
+
+/**
+ * Mueve `cantidad` elementos desde arriba de `origen` a `destino`, de a uno (sacar y luego
+ * insertar), como lo haría el código C. Si se mueven todos, el código es un while; si son
+ * varios pero no todos, un for; si es uno, una sola línea.
+ * @param {object} partida
+ * @param {{origen: string, destino: string, cantidad?: number}} movimiento
+ */
 export function mover(partida, { origen, destino, cantidad = 1 }) {
   // Con variables (MVP-19): de una estructura a una variable o de una variable a una estructura.
   const origenVariable = esVariableDeMover(partida, origen) && origen !== NUEVA;

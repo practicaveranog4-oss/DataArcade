@@ -5,7 +5,7 @@ punteros) e **[IDE C](https://practicaveranog4-oss.github.io/ide-c-mejorado/)** 
 probarla en C real). Este archivo es la referencia común: si una decisión cambia, se actualiza aquí
 primero, con fecha y motivo, y después el código.
 
-Última actualización: 23-12-2026 (Tabla hash: inserción en un solo recorrido; MVP-28 y MVP-29: detalles definidos al implementarlas). Antes, 22-12-2026 (feedback del profesor sobre la app: conservar el estado al cambiar
+Última actualización: 24-12-2026 (MVP-30: arrastrar en Pilas y colas, detalles y botones que quedan). Antes, 23-12-2026 (Tabla hash: inserción en un solo recorrido; MVP-28 y MVP-29: detalles definidos al implementarlas). Antes, 22-12-2026 (feedback del profesor sobre la app: conservar el estado al cambiar
 de pestaña, mover y conectar nodos directamente, seleccionar y arrastrar en Pilas y colas; tarjetas
 MVP-26 a MVP-30, sección 6). Antes, 18-12-2026 (copia_pila en Práctica libre de Pilas y colas, con «Mover» y variables; MVP-19: variables, printf, return y nivel 4 de Listas; MVP-18: cortar cualquier flecha; respuestas del profesor sobre MVP-17, MVP-18 y MVP-19: selector
 «Guardar en» en `pop` y `dequeue`, `top` como comentario, tipos según el nivel, `return` solo en
@@ -514,6 +514,26 @@ Sigue el Lab 3 de IDE C (revisado el 14-12-2026, solo lectura):
     guardar el tope en una variable, tiene que hacerlo antes de arrastrar. Por eso se agrega, solo
     en Práctica libre y de forma opcional, `int x = top(pila);` (decidido por el usuario,
     22-12-2026); el botón `top` sigue mostrando su valor como comentario.
+    Detalles definidos al implementarlo (24-12-2026):
+    - Lo arrastrado se ve junto al puntero, con «Mueve N» si son varios, y el lugar donde se puede
+      soltar se marca. Con el dedo hay que mantener presionado un instante, como en Listas; si se
+      desliza antes, se desplaza la página. Cerca del borde superior o inferior, la página avanza sola.
+    - Soltar fuera de un destino, en la misma estructura o de variable a variable no cambia nada. En una
+      variable cabe un solo elemento: soltar varios lo avisa y no mueve ninguno. Escape cancela.
+    - Tocar el tope o el frente en Práctica libre deja su estructura como origen y muestra «Asignar a».
+      Si ya había otro origen, la marca como destino.
+    - Con origen y destino elegidos aparece «Mover», con el código que escribirá, y pasa un elemento por
+      vez. Mover varios (`for`, `while`) se hace solo arrastrando.
+    - Las variables van arriba de las pilas y colas, cerca del tope, para alcanzarlas en el celular.
+      «+ variable» recibe un elemento en una variable nueva; tocada sin un origen, declara `int x;`.
+    - **Botones que se quitan:** el panel «Mover» («Desde variable», «Hacia variable», −, + y «Todos»),
+      porque se reemplaza por arrastrar; «Guardar en» y «no guardar», porque el profesor no lo aprobó;
+      «+ int», porque lo cubre «+ variable»; y «Quitar» mientras la auxiliar tiene elementos, porque
+      antes aparecía deshabilitado.
+    - **Botones que quedan:** las operaciones de la interfaz (`push`, `pop`, `top`, `isEmpty` y las de la
+      cola), que son lo que se aprende; «+ Pila auxiliar» y «+ Cola auxiliar», porque no hay otra forma
+      de crearlas; `printf`; Deshacer y Reiniciar; «Ver código C» e «IDE C - Lab 1»; y, en los niveles,
+      Comprobar y las dos respuestas de paréntesis.
   - **Respuestas del profesor a las consultas pendientes (22-12-2026):**
     - **Niveles 1, 2 y 4 de Pilas y colas sin enlace directo a IDE C:** aprobado.
     - **Tabla hash:** qué priorizar del Lab 3, en la sección 5.

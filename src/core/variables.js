@@ -18,7 +18,7 @@
 // Lógica pura (sin DOM). El estado de las variables es un objeto plano (se puede clonar con
 // structuredClone y guardar en el historial para Deshacer); cada función devuelve un estado nuevo.
 
-/** Destinos especiales del selector «Guardar en». */
+/** Destino especial al asignar: crear una variable nueva. */
 export const NUEVA = '+nueva';
 
 /** Máximo de variables en pantalla, entre todos los tipos. */

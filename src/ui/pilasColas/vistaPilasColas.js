@@ -8,16 +8,15 @@
 // (nivel 3: parentesisBalanceados), «Programa NOMBRE en IDE C» (DECISIONES.md, secciones 4 y 6).
 // Bajo «Llamadas», el panel «Ver código C» (MVP-14, cerrado por defecto) muestra el código C
 // equivalente, generado en src/core/codigoCPilasColas.js.
-// En Práctica libre se pueden agregar pilas y colas auxiliares (MVP-15) y mover elementos entre
-// ellas: se toca la de origen, luego la de destino y se usa «Mover» (MVP-29, seleccionMover.js).
-// Tocar un elemento del origen elige cuántos: desde arriba hasta él. El nivel 4
-// «Invertir una pila» (MVP-16) usa las mismas auxiliares, con top, isEmpty y Comprobar.
-// Variables (MVP-19, solo Práctica libre): el selector «Guardar en» elige dónde queda lo que
-// devuelven pop y dequeue (una variable, una nueva o no guardarlo); cada variable se puede
-// imprimir con printf en la zona «Salida». top y front siguen mostrando su valor como comentario.
-// En «Mover», las variables también son origen o destino (de a un elemento): `int x = pop(aux1);`
-// y `push(aux2, x);`. Con eso se reconoce copia_pila del Lab 1 (detectarPilasColas.js) y se
-// felicita con el botón directo a IDE C.
+// En Práctica libre se pueden agregar pilas y colas auxiliares (MVP-15) y mover elementos entre ellas
+// arrastrándolos (MVP-30, componentes/arrastre.js): el de arriba, `push(aux1, pop(pila));`; uno de más
+// abajo, desde arriba hasta él (for o while). Sin arrastrar: se toca el origen, luego el destino
+// (MVP-29, seleccionMover.js) y aparece «Mover», que pasa un elemento. El nivel 4 «Invertir una pila»
+// (MVP-16) usa las mismas auxiliares, con top, isEmpty y Comprobar.
+// Variables (MVP-19 y MVP-30, solo Práctica libre): se dibujan junto a las pilas y colas. Tocar el tope
+// o el frente ofrece «Asignar a» (`int x = top(pila);`, sin sacarlo); arrastrarlo a una variable lo
+// saca (`int x = pop(pila);`), y arrastrar una variable a una estructura la inserta (`push(aux2, x);`).
+// Con eso se reconoce copia_pila del Lab 1 (detectarPilasColas.js) y se felicita con el botón a IDE C.
 import { OPERACIONES_TDA, TDA } from '../../core/pilasColas.js';
 import {
   NIVELES_PILAS_COLAS,
@@ -38,6 +37,8 @@ import {
   agregarAuxiliar,
   quitarAuxiliar,
   mover,
+  asignarDesdeArriba,
+  llamadaMirar,
   estructurasDe,
   estructuraPorNombre,
   codigoMovimiento,
@@ -45,18 +46,17 @@ import {
 import {
   SIN_SELECCION,
   ajustarSeleccion,
-  tocarElemento,
   tocarEstructura,
-  tocarVariableDestino,
-  tocarVariableOrigen,
+  tocarVariable,
   trasMover,
 } from '../../core/seleccionMover.js';
 import { crearMemoria, nombrePantalla } from '../../core/memoriaPantallas.js';
 import { htmlMensaje, esc } from '../componentes/mensaje.js';
 import { enlaceLab, enlaceOperacion, operacionNivelPilasColas, LABS } from '../../core/ideC.js';
-import { NUEVA, buscarVariable, asignar } from '../../core/variables.js';
+import { NUEVA, asignar } from '../../core/variables.js';
 import { detectarEnPartidas } from '../../core/detectarPilasColas.js';
-import { htmlVariables, htmlGuardarEn } from '../componentes/variables.js';
+import { htmlVariablesPilas, htmlSalida, htmlAsignarA } from '../componentes/variables.js';
+import { escucharArrastre } from '../componentes/arrastre.js';
 import { hrefDe, RUTAS } from '../../core/rutas.js';
 import './pilasColas.css';
 
@@ -155,25 +155,25 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel, 
   const partida = () => historial[historial.length - 1];
   const nuevaPartida = () => (nivel ? crearPartida(nivel) : crearPartidaLibre(tdaLibre));
   const tdaActual = () => (nivel ? nivel.tda : tdaLibre);
-  // Práctica libre y nivel 4 usan estructuras auxiliares y el panel «Mover» (MVP-15, MVP-16).
+  // Práctica libre y nivel 4 usan estructuras auxiliares y mueven elementos (MVP-15, MVP-16).
   const conAuxiliares = !nivel || nivel.tipo === 'invertirPila';
   historial = [nuevaPartida()];
-  // Dónde guardar lo que devuelven pop y dequeue (MVP-19): nombre de variable, NUEVA o '' (no guardar).
-  // Por defecto la última variable usada, para que siga siendo un solo toque.
-  let guardarEn = NUEVA;
-  // Movimiento elegido (MVP-15, MVP-29): origen, destino y cuántos desde arriba.
+  // Origen y destino elegidos con toques (MVP-29).
   let seleccion = SIN_SELECCION;
+  // Estructura cuyo tope o frente se tocó: muestra «Asignar a» (MVP-30).
+  let asignarDe = null;
 
   /** Guarda cómo quedó la pantalla (MVP-26); en Práctica libre, Pila y Cola por separado. */
   function guardarPantalla() {
     const valorEscrito = raiz.querySelector('#valor-libre')?.value ?? '';
-    memoria.guardar(pantalla, { historial, mensaje, guardarEn, seleccion, valorEscrito }, tdaActual());
+    memoria.guardar(pantalla, { historial, mensaje, seleccion, valorEscrito }, tdaActual());
   }
   /** Vuelve a lo guardado; si no hay nada, devuelve false. Va después de dibujarControles(). */
   function recuperarPantalla() {
     const foto = memoria.leer(pantalla, tdaActual());
     if (!foto) return false;
-    ({ historial, mensaje, guardarEn, seleccion } = foto);
+    ({ historial, mensaje, seleccion } = foto);
+    asignarDe = null;
     // Sin `ultimo`, el elemento que entró o salió al final no se anima otra vez.
     historial = [...historial.slice(0, -1), { ...partida(), ultimo: null }];
     const entrada = raiz.querySelector('#valor-libre');
@@ -195,7 +195,7 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel, 
         <div class="mensaje" role="status"></div>
         ${conAuxiliares ? '<div class="pc-auxiliares"></div>' : ''}
         <div class="pc-controles"></div>
-        ${nivel ? '' : '<div class="pc-variables"></div>'}
+        ${nivel ? '' : '<div class="pc-salida"></div>'}
         ${
           nivel?.tipo === 'parentesis'
             ? `<div class="pc-veredicto" role="group" aria-label="¿Está balanceada?">
@@ -256,9 +256,10 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel, 
 
   /**
    * Pila (tope arriba) o cola (frente a la izquierda), con huecos si tiene capacidad.
-   * Con `nombre` (Práctica libre con auxiliares, MVP-15) se dibuja como tarjeta con su nombre
-   * del código C y se puede tocar para elegirla como origen o destino (MVP-29). Con el teclado se
-   * elige con el botón de su nombre; sus elementos eligen cuántos mover desde arriba.
+   * Con `nombre` (Práctica libre y nivel 4) se dibuja como tarjeta con su nombre del código C. Si hay
+   * hacia dónde mover, sus elementos se arrastran (MVP-30) y se puede tocar para elegirla como origen
+   * o destino (MVP-29); con el teclado, con el botón de su nombre. En Práctica libre, el tope o el
+   * frente es un botón que ofrece «Asignar a».
    */
   function htmlEstructura(p, nombre = null) {
     const estructura = nombre ? estructuraPorNombre(p, nombre) : p.estructura;
@@ -266,11 +267,11 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel, 
     const esPrincipal = !nombre || !p.auxiliares?.some((a) => a.nombre === nombre);
     const { elementos, capacidad, tipo } = estructura;
     const movido = ultimo?.operacion === 'mover' && ultimo.destino === nombre ? ultimo.cantidad : 0;
-    const entro = esPrincipal && ultimo && ['push', 'enqueue'].includes(ultimo.operacion);
+    // Al insertar una variable, el último cambio dice en qué estructura entró.
+    const entro = ultimo && ['push', 'enqueue'].includes(ultimo.operacion) && (ultimo.destino ? ultimo.destino === nombre : esPrincipal);
     const salio = esPrincipal && ultimo && ['pop', 'dequeue'].includes(ultimo.operacion);
-    // Cuántos elementos desde arriba se moverán (si esta estructura es el origen elegido).
-    const marcados = nombre && seleccion.origen === nombre ? Math.min(seleccion.cantidad, elementos.length) : 0;
-    const interactiva = Boolean(nombre && p.auxiliares?.length);
+    // En Práctica libre siempre hay hacia dónde mover (las variables); en el nivel 4, con auxiliares.
+    const interactiva = Boolean(nombre && (!nivel || p.auxiliares?.length));
     const papel = !interactiva ? null : seleccion.origen === nombre ? 'origen' : seleccion.destino === nombre ? 'destino' : null;
     const accionEstructura =
       papel === 'origen'
@@ -284,11 +285,12 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel, 
         tipo === TDA.PILA ? (i === elementos.length - 1 ? ' es-tope' : '') : i === 0 ? ' es-frente' : '';
       // Posición desde arriba: en la pila, el tope es el 1; en la cola, el frente es el 1.
       const desdeArriba = tipo === TDA.PILA ? elementos.length - i : i + 1;
-      const elegido = desdeArriba <= marcados ? ' elegido' : '';
-      if (!interactiva) return chip(v, `elemento${nuevo}${marca}${elegido}`);
-      const cuantos = desdeArriba === 1 ? 'solo este elemento' : `${desdeArriba} elementos, desde arriba hasta este`;
-      const accion = seleccion.origen && seleccion.origen !== nombre ? accionEstructura : `mover ${cuantos}`;
-      return `<button type="button" class="chip elemento${nuevo}${marca}${elegido}" data-elegir="${esc(nombre)}" data-cantidad="${desdeArriba}" aria-label="${esc(`${fmt(v)}: ${accion}`)}">${esc(fmt(v))}</button>`;
+      if (!interactiva) return chip(v, `elemento${nuevo}${marca}`);
+      const elegido = desdeArriba === 1 && (papel === 'origen' || asignarDe === nombre) ? ' elegido' : '';
+      const datos = `class="chip elemento${nuevo}${marca}${elegido}" data-arrastrar="${esc(nombre)}" data-cantidad="${desdeArriba}"`;
+      if (nivel || desdeArriba > 1) return `<span ${datos}>${esc(fmt(v))}</span>`;
+      const accion = seleccion.origen && seleccion.origen !== nombre ? accionEstructura : `asignar ${llamadaMirar(tipo, nombre)} a una variable`;
+      return `<button type="button" ${datos} data-tope="${esc(nombre)}" aria-expanded="${asignarDe === nombre}" aria-label="${esc(`${fmt(v)}: ${accion}`)}">${esc(fmt(v))}</button>`;
     });
     const huecos = capacidad ? Array.from({ length: capacidad - elementos.length }, () => '<span class="chip hueco" aria-hidden="true"></span>') : [];
     const fantasma = salio ? chip(ultimo.valor, 'elemento sale') : '';
@@ -310,13 +312,11 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel, 
         } ${esPrincipal ? ayuda : `<span class="tipo-auxiliar">${tipo}</span> ${ayuda}`}`
       : tipo === TDA.PILA ? 'Pila <small>(tope arriba)</small>' : 'Cola <small>(frente ← → final)</small>';
     const quitar =
-      nombre && !esPrincipal
-        ? `<button type="button" class="boton boton-sutil boton-quitar" data-quitar="${esc(nombre)}"${
-            elementos.length ? ' disabled' : ''
-          } aria-label="Quitar ${esc(nombre)}"${elementos.length ? ' title="Solo se puede quitar si está vacía"' : ''}>Quitar</button>`
+      nombre && !esPrincipal && !elementos.length // solo se puede quitar si está vacía
+        ? `<button type="button" class="boton boton-sutil boton-quitar" data-quitar="${esc(nombre)}" aria-label="Quitar ${esc(nombre)}">Quitar</button>`
         : '';
     return `
-      <figure class="estructura estructura-${tipo}${nombre ? ' tarjeta-estructura' : ''}${papel ? ` es-${papel}` : ''}"${interactiva && !p.terminado ? ` data-estructura="${esc(nombre)}"` : ''}>
+      <figure class="estructura estructura-${tipo}${nombre ? ' tarjeta-estructura' : ''}${papel ? ` es-${papel}` : ''}"${interactiva && !p.terminado ? ` data-estructura="${esc(nombre)}" data-recibe="${esc(nombre)}"` : ''}>
         ${papel ? `<span class="papel-estructura" aria-hidden="true">${papel === 'origen' ? 'Origen' : 'Destino'}</span>` : ''}
         <figcaption>${titulo}${quitar}</figcaption>
         <div class="contenedor-${tipo}"${interactiva ? ` role="group" aria-label="${esc(`${nombre}. ${descripcion}`)}"` : ` role="img" aria-label="${esc(descripcion)}"`}>
@@ -325,7 +325,7 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel, 
       </figure>`;
   }
 
-  /** Botones para agregar auxiliares (Práctica libre). */
+  /** Botones para agregar auxiliares (Práctica libre y nivel 4). */
   function htmlAuxiliares(p) {
     const lleno = (p.auxiliares?.length ?? 0) >= MAXIMO_AUXILIARES;
     return `
@@ -336,85 +336,60 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel, 
       </div>`;
   }
 
-  /** Variables que pueden ser origen o destino de «Mover» (Práctica libre, MVP-19). */
-  const variablesMover = (p) => (nivel ? [] : (p.variables?.lista ?? []).map((v) => v.nombre));
-
-  /** Quita de la selección lo que ya no existe y la limita a los elementos que hay. */
+  /** Quita de la selección lo que ya no existe (por ejemplo, tras Deshacer). */
   function ajustar() {
     if (!conAuxiliares) return;
     const p = partida();
-    seleccion = ajustarSeleccion(seleccion, {
-      estructuras: estructurasDe(p).map((e) => ({ nombre: e.nombre, total: e.estructura.elementos.length })),
-      variables: nivel ? [] : [...variablesMover(p), NUEVA],
-    });
+    const variables = nivel ? [] : [...p.variables.lista.map((v) => v.nombre), NUEVA];
+    seleccion = ajustarSeleccion(seleccion, [...estructurasDe(p).map((e) => e.nombre), ...variables]);
+    if (asignarDe && !estructuraPorNombre(p, asignarDe)?.elementos.length) asignarDe = null;
   }
 
-  /** Código que escribirá «Mover» con una variable: `int x = pop(aux1)` o `push(aux2, x)`. */
-  function vistaConVariable(p) {
-    const origen = estructuraPorNombre(p, seleccion.origen);
-    if (!origen) {
-      const destino = estructuraPorNombre(p, seleccion.destino);
-      return `${destino.tipo === TDA.PILA ? 'push' : 'enqueue'}(${seleccion.destino}, ${seleccion.origen})`;
+  /** Código que escribirá un movimiento: `push(aux1, pop(pila))`, `int x = pop(aux1)` o `push(aux2, x)`. */
+  function vistaMovimiento(p, { origen, destino, cantidad = 1 }) {
+    const desde = estructuraPorNombre(p, origen);
+    const hacia = estructuraPorNombre(p, destino);
+    if (desde && hacia) {
+      const modo = cantidad === 1 ? 'uno' : cantidad === desde.elementos.length ? 'while' : 'for';
+      return codigoMovimiento({ origen, destino, tdaOrigen: desde.tipo, tdaDestino: hacia.tipo, cantidad, modo });
     }
-    const llamada = `${origen.tipo === TDA.PILA ? 'pop' : 'dequeue'}(${seleccion.origen})`;
-    const arriba = origen.tipo === TDA.PILA ? origen.elementos.at(-1) : origen.elementos[0];
-    if (arriba === undefined) return `${seleccion.destino === NUEVA ? 'nueva' : seleccion.destino} = ${llamada}`;
-    const r = asignar(p.variables, seleccion.destino, arriba, llamada);
-    return r.ok ? r.linea.slice(0, -1) : `${seleccion.destino} = ${llamada}`;
+    if (hacia) return `${hacia.tipo === TDA.PILA ? 'push' : 'enqueue'}(${destino}, ${origen})`;
+    const llamada = `${desde.tipo === TDA.PILA ? 'pop' : 'dequeue'}(${origen})`;
+    const arriba = desde.tipo === TDA.PILA ? desde.elementos.at(-1) : desde.elementos[0];
+    const r = arriba === undefined ? null : asignar(p.variables, destino, arriba, llamada);
+    return r?.ok ? r.linea.slice(0, -1) : `${destino === NUEVA ? 'nueva' : destino} = ${llamada}`;
   }
 
   /**
-   * Panel «Mover»: qué falta tocar, cuántos desde arriba, el código que se generará y, en Práctica
-   * libre, los botones de las variables. Las estructuras se eligen tocándolas (MVP-29).
+   * Bajo las estructuras: «Asignar a» si se tocó un tope o un frente, «Mover» si hay origen y destino
+   * y, si no, una línea que dice qué se puede hacer.
    */
-  function htmlMover(p) {
-    if (!p.auxiliares?.length) return '';
-    const variables = variablesMover(p);
-    const { origen: desde, destino: hacia, cantidad } = seleccion;
-    const origen = desde && estructuraPorNombre(p, desde);
-    const destino = hacia && estructuraPorNombre(p, hacia);
-    const listo = Boolean(desde && hacia);
-    const nombre = (n) => (n === NUEVA ? 'una variable nueva' : `<code>${esc(n)}</code>`);
-    const indicacion = !desde
-      ? 'Toca la pila o cola de <b>origen</b>.'
-      : !hacia
-        ? `Origen: ${nombre(desde)}. Ahora toca la pila o cola de <b>destino</b>.`
-        : `De ${nombre(desde)} a ${nombre(hacia)}.`;
-    // De variable a variable no se puede: «Hacia» solo se habilita con una estructura de origen.
-    const boton = (campo, n, texto, deshabilitado = false) =>
-      `<button type="button" class="boton boton-tipo boton-mover-var" data-${campo}="${esc(n)}" aria-pressed="${seleccion[campo] === n}"${
-        deshabilitado ? ' disabled' : ''
-      }>${texto}</button>`;
-    const botones = (campo, deshabilitado) => variables.map((n) => boton(campo, n, `<code>${esc(n)}</code>`, deshabilitado)).join('');
-    const filaDesde = variables.length
-      ? `<div class="mover-fila" role="group" aria-label="Desde una variable"><span>Desde variable</span>${botones('origen')}</div>`
-      : '';
-    const filaHacia = nivel
-      ? ''
-      : `<div class="mover-fila" role="group" aria-label="Hacia una variable"><span>Hacia variable</span>${botones('destino', !origen)}${boton('destino', NUEVA, '+ variable', !origen)}</div>`;
-    const total = origen?.elementos.length ?? 1;
-    const conCantidad = origen && (!hacia || destino); // con variables se mueve de a un elemento
-    const modo = cantidad === 1 ? 'uno' : cantidad === total ? 'while' : 'for';
-    const vista = !listo
-      ? ''
-      : origen && destino
-        ? codigoMovimiento({ origen: desde, destino: hacia, tdaOrigen: origen.tipo, tdaDestino: destino.tipo, cantidad, modo })
-        : vistaConVariable(p);
-    return `
-      <section class="pc-mover" aria-labelledby="titulo-mover">
-        <h2 id="titulo-mover">Mover elementos</h2>
-        <p class="mover-indicacion">${indicacion}</p>
-        ${filaDesde}${filaHacia}
-        <div class="mover-fila" role="group" aria-label="Cuántos desde arriba"${conCantidad ? '' : ' hidden'}>
-          <span>Cuántos</span>
-          <button type="button" class="boton" data-cantidad-paso="-1" aria-label="Uno menos"${cantidad <= 1 ? ' disabled' : ''}>−</button>
-          <output class="mover-cantidad" aria-live="polite">${total ? cantidad : 0} de ${total}</output>
-          <button type="button" class="boton" data-cantidad-paso="1" aria-label="Uno más"${cantidad >= total ? ' disabled' : ''}>+</button>
-          <button type="button" class="boton boton-sutil" data-cantidad-todos${total < 2 || cantidad === total ? ' disabled' : ''}>Todos</button>
-        </div>
-        ${listo ? `<p class="mover-vista">Se escribe: <code>${esc(vista)};</code></p>` : ''}
-        <button type="button" class="boton boton-op boton-mover" data-control="mover"${listo ? '' : ' disabled'}>Mover</button>
-      </section>`;
+  function htmlAcciones(p) {
+    if (p.terminado) return '';
+    const { origen, destino } = seleccion;
+    const partes = [];
+    if (origen && destino) {
+      partes.push(`<button type="button" class="boton boton-op boton-mover" data-control="mover">Mover <code>${esc(vistaMovimiento(p, seleccion))};</code></button>`);
+    } else if (asignarDe) {
+      const { tipo } = estructuraPorNombre(p, asignarDe);
+      partes.push(htmlAsignarA(p.variables, `Asignar <code>${esc(llamadaMirar(tipo, asignarDe))}</code> a`, 'asignar-tope'));
+    }
+    if (!partes.length || (asignarDe && !destino)) {
+      const hayElementos = estructurasDe(p).some((e) => e.estructura.elementos.length);
+      const ayuda = asignarDe
+        ? 'O toca un destino para moverlo.'
+        : origen
+        ? `Origen: <code>${esc(origen)}</code>. Toca el destino${nivel ? '' : ' (una estructura o una variable)'} para mover un elemento.`
+        : nivel && !p.auxiliares.length
+          ? 'Agrega una estructura auxiliar para mover elementos.'
+          : !hayElementos
+            ? ''
+            : nivel
+              ? '<b>Arrastra</b> un elemento a otra estructura. Si no es el de arriba, se mueven todos hasta él.'
+              : '<b>Arrastra</b> un elemento a otra estructura o a una variable. <b>Toca</b> el de arriba para asignarlo sin sacarlo.';
+      if (ayuda) partes.push(`<p class="pc-ayuda">${ayuda}</p>`);
+    }
+    return partes.length ? `<div class="pc-acciones">${partes.join('')}</div>` : '';
   }
 
   function htmlFila(etiqueta, valores, clase, vacioTexto, animarUltimo = false) {
@@ -455,12 +430,13 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel, 
     ajustar();
     const p = partida();
     let html;
-    if (nivel?.tipo === 'invertirPila') {
-      html = `<div class="pc-estructuras">${estructurasDe(p).map((e) => htmlEstructura(p, e.nombre)).join('')}</div>`;
-    } else if (!nivel) {
-      html = p.auxiliares?.length
-        ? `<div class="pc-estructuras">${estructurasDe(p).map((e) => htmlEstructura(p, e.nombre)).join('')}</div>`
-        : htmlEstructura(p);
+    if (conAuxiliares) {
+      const unica = p.auxiliares.length ? '' : ' pc-estructura-unica';
+      html =
+        // Las variables van arriba, cerca del tope: en el celular se llega sin desplazar la página.
+        (nivel ? '' : htmlVariablesPilas(p.variables, seleccion)) +
+        `<div class="pc-estructuras${unica}">${estructurasDe(p).map((e) => htmlEstructura(p, e.nombre)).join('')}</div>` +
+        htmlAcciones(p);
     } else if (nivel.tipo === 'parentesis') {
       html = htmlExpresion(p) + htmlEstructura(p);
     } else {
@@ -474,7 +450,7 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel, 
     escenario.className = `escenario escenario-${tdaActual()} escenario-${nivel ? nivel.tipo : 'libre'}`;
     escenario.innerHTML = html;
     if (conAuxiliares) {
-      $('.pc-auxiliares').innerHTML = htmlAuxiliares(p) + htmlMover(p);
+      $('.pc-auxiliares').innerHTML = htmlAuxiliares(p);
     }
     escenario.classList.toggle('sin-animacion', quieto());
     // El fantasma del elemento que salió se quita al terminar su animación.
@@ -542,16 +518,11 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel, 
     pre.scrollTop = pre.scrollHeight;
   }
 
-  /** Selector «Guardar en» y panel de variables con su salida (Práctica libre). */
-  function dibujarVariables() {
+  /** «Salida» de printf (Práctica libre), cuando hay variables que imprimir. */
+  function dibujarSalida() {
     if (nivel) return;
-    const p = partida();
-    // Si la variable elegida ya no existe (Deshacer), se vuelve a «+ nueva».
-    if (guardarEn && guardarEn !== NUEVA && !buscarVariable(p.variables, guardarEn)) guardarEn = NUEVA;
-    const sacar = p.estructura.tipo === TDA.PILA ? 'pop' : 'dequeue';
-    $('.pc-variables').innerHTML =
-      htmlGuardarEn(p.variables, guardarEn, `Guardar lo que devuelve <code>${sacar}</code> en`) +
-      htmlVariables(p.variables, { conRetorno: false });
+    const { variables } = partida();
+    $('.pc-salida').innerHTML = variables.lista.length ? `<div class="panel-variables">${htmlSalida(variables)}</div>` : '';
   }
 
   function dibujarBotones() {
@@ -590,7 +561,7 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel, 
   function dibujar() {
     const foco = recordarFoco();
     dibujarEscenario();
-    dibujarVariables();
+    dibujarSalida();
     dibujarMensaje();
     dibujarLlamadas();
     dibujarCodigoC();
@@ -632,13 +603,9 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel, 
   function operar(op, argumento) {
     const antes = partida();
     const insertar = op === 'push' || op === 'enqueue';
-    const sacar = op === 'pop' || op === 'dequeue';
     const valor = !nivel && insertar ? valorLibre() : argumento;
-    const opciones = !nivel && sacar ? { guardarEn: guardarEn || null } : {};
-    const r = aplicar(antes, op, valor, opciones);
-    // Tras guardar en una variable nueva, esa queda elegida para el próximo pop o dequeue.
-    const ultima = r.partida.historial.at(-1);
-    if (!nivel && sacar && r.partida.historial !== antes.historial && ultima?.guardarEn) guardarEn = ultima.guardarEn.nombre;
+    const r = aplicar(antes, op, valor);
+    asignarDe = null;
     if (!nivel && insertar && r.partida.historial !== antes.historial) $('#valor-libre').value = '';
     const cambio =
       r.partida.historial !== antes.historial ||
@@ -675,8 +642,9 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel, 
   }
 
   /** Cambia la selección y redibuja sin repetir la animación del último cambio. */
-  function elegir(nueva) {
+  function elegir(nueva, asignar = null) {
     seleccion = nueva;
+    asignarDe = asignar;
     historial[historial.length - 1] = { ...partida(), ultimo: null };
     return dibujar();
   }
@@ -687,6 +655,7 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel, 
    */
   function aplicarCambio(r, alCambiar) {
     mensaje = r.mensaje;
+    asignarDe = null;
     const cambio = r.partida.historial !== partida().historial || r.partida.auxiliares !== partida().auxiliares;
     if (cambio && r.mensaje.tipo !== 'error') {
       historial = [...historial, r.partida];
@@ -698,6 +667,23 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel, 
     return dibujar();
   }
 
+  /**
+   * Se tocó el tope o el frente de `nombre` (Práctica libre). Si ya hay otro origen, es el destino; si
+   * no, su estructura queda como origen y aparece «Asignar a». Tocarlo de nuevo lo cierra.
+   */
+  function tocarTope(nombre) {
+    const otroOrigen = seleccion.origen && seleccion.origen !== nombre;
+    if (otroOrigen) return elegir(tocarEstructura(seleccion, nombre));
+    if (asignarDe === nombre) return elegir(SIN_SELECCION);
+    return elegir({ origen: nombre, destino: null }, nombre);
+  }
+
+  /** Mueve lo arrastrado (MVP-30) y limpia lo elegido con toques. */
+  function moverArrastrado(movimiento) {
+    seleccion = SIN_SELECCION;
+    return aplicarCambio(mover(partida(), movimiento));
+  }
+
   function alTocar(evento) {
     const boton = evento.target.closest('button');
     // Cualquier parte de la estructura la elige, también vacía (MVP-29); sus botones hacen lo suyo.
@@ -705,26 +691,20 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel, 
     if (figura) return elegir(tocarEstructura(seleccion, figura.dataset.estructura));
     if (!boton || boton.disabled || !raiz.contains(boton)) return;
     if (boton.dataset.op) return operar(boton.dataset.op);
-    // Variables (MVP-19): elegir destino, declarar int o imprimir.
-    if (boton.dataset.accion === 'var-destino') {
-      guardarEn = boton.dataset.destino;
-      return dibujarVariables();
+    if (boton.dataset.accion === 'asignar-tope') {
+      const r = asignarDesdeArriba(partida(), { origen: asignarDe, destino: boton.dataset.destino });
+      return aplicarCambio(r, () => (seleccion = SIN_SELECCION));
     }
-    if (boton.dataset.accion === 'var-declarar') return operar('declarar');
     if (boton.dataset.accion === 'var-printf') return operar('printf', boton.dataset.var);
     if (boton.dataset.agregar) return aplicarCambio(agregarAuxiliar(partida(), boton.dataset.agregar));
     if (boton.dataset.quitar) return aplicarCambio(quitarAuxiliar(partida(), boton.dataset.quitar));
     if (boton.dataset.seleccionar) return elegir(tocarEstructura(seleccion, boton.dataset.seleccionar));
-    // Un elemento elige cuántos mover, desde arriba hasta él, o marca su estructura como destino.
-    if (boton.dataset.elegir) return elegir(tocarElemento(seleccion, boton.dataset.elegir, Number(boton.dataset.cantidad)));
-    // Botones de las variables en «Mover» (hasta MVP-30).
-    if (boton.dataset.origen) {
-      return elegir(tocarVariableOrigen(seleccion, boton.dataset.origen, estructurasDe(partida()).map((e) => e.nombre)));
-    }
-    if (boton.dataset.destino) return elegir(tocarVariableDestino(seleccion, boton.dataset.destino));
-    if (boton.dataset.cantidadPaso) return elegir({ ...seleccion, cantidad: seleccion.cantidad + Number(boton.dataset.cantidadPaso) });
-    if (boton.hasAttribute('data-cantidad-todos')) {
-      return elegir({ ...seleccion, cantidad: estructuraPorNombre(partida(), seleccion.origen).elementos.length });
+    if (boton.dataset.tope) return tocarTope(boton.dataset.tope);
+    if (boton.dataset.variable) {
+      const estructuras = estructurasDe(partida()).map((e) => e.nombre);
+      // «+ variable» sin una estructura de origen declara una sin valor: int x;
+      if (boton.dataset.variable === NUEVA && !estructuras.includes(seleccion.origen)) return operar('declarar');
+      return elegir(tocarVariable(seleccion, boton.dataset.variable, estructuras));
     }
     if (boton.dataset.control === 'mover') {
       const r = mover(partida(), seleccion);
@@ -747,8 +727,8 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel, 
       dibujarControles();
       if (!recuperarPantalla()) {
         historial = [nuevaPartida()];
-        guardarEn = NUEVA;
         seleccion = SIN_SELECCION;
+        asignarDe = null;
         mensaje = null;
       }
       mensaje ??= {
@@ -770,6 +750,7 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel, 
     if (boton.dataset.control === 'reiniciar') {
       historial = [nuevaPartida()];
       seleccion = SIN_SELECCION;
+      asignarDe = null;
       mensaje = { tipo: 'ok', textos: [nivel ? 'El nivel volvió a su estado inicial.' : `La ${tdaLibre} quedó vacía otra vez.`] };
       return dibujar();
     }
@@ -783,6 +764,81 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel, 
     }
   }
 
+  // Arrastrar elementos y variables (MVP-30). Lo arrastrado se dibuja junto al puntero, con cuántos se
+  // mueven, y se marca dónde se puede soltar. Soltar en otra parte no cambia nada.
+  let arrastre = null; // { origen, cantidad, sombra, sobre }
+
+  /** Elemento donde se puede soltar en ese punto, o null. De variable a variable no se puede. */
+  function destinoEn({ x, y }) {
+    const el = document.elementFromPoint(x, y)?.closest('[data-recibe]');
+    if (!el || !raiz.contains(el) || el.dataset.recibe === arrastre.origen) return null;
+    const p = partida();
+    return estructuraPorNombre(p, arrastre.origen) || estructuraPorNombre(p, el.dataset.recibe) ? el : null;
+  }
+
+  function moverSombra({ x, y }) {
+    arrastre.sombra.style.transform = `translate(${x}px, ${y}px) translate(-50%, calc(-100% - 14px))`;
+    const sobre = destinoEn({ x, y });
+    if (sobre === arrastre.sobre) return;
+    arrastre.sobre?.classList.remove('sobre');
+    sobre?.classList.add('sobre');
+    arrastre.sobre = sobre;
+  }
+
+  function tomarElemento(el, punto) {
+    const origen = el.dataset.arrastrar;
+    const cantidad = Number(el.dataset.cantidad ?? 1);
+    // Desde arriba hasta el elemento tomado, en el orden en que salen.
+    const chips = el.dataset.cantidad
+      ? [...raiz.querySelectorAll('.escenario [data-cantidad]')]
+          .filter((c) => c.dataset.arrastrar === origen && Number(c.dataset.cantidad) <= cantidad)
+          .sort((a, b) => a.dataset.cantidad - b.dataset.cantidad)
+      : [el];
+    const valores = el.dataset.cantidad ? chips.map((c) => c.textContent) : [origen];
+    const visibles = valores.length > 4 ? [...valores.slice(0, 3), '…'] : valores;
+    const sombra = document.createElement('div');
+    sombra.className = 'sombra-arrastre';
+    sombra.setAttribute('aria-hidden', 'true');
+    sombra.innerHTML = `${visibles.map((v) => chip(v)).join('')}${cantidad > 1 ? `<b class="cuantos">Mueve ${cantidad}</b>` : ''}`;
+    document.body.append(sombra);
+    for (const c of chips) c.classList.add('arrastrado');
+    $('.escenario').classList.add('arrastrando');
+    arrastre = { origen, cantidad, sombra, sobre: null, chips };
+    moverSombra(punto);
+  }
+
+  function limpiarArrastre() {
+    if (!arrastre) return;
+    arrastre.sombra.remove();
+    arrastre.sobre?.classList.remove('sobre');
+    for (const c of arrastre.chips) c.classList.remove('arrastrado');
+    $('.escenario').classList.remove('arrastrando');
+    arrastre = null;
+  }
+
+  function soltarElemento(el, punto, cancelado) {
+    const { origen, cantidad } = arrastre;
+    const destino = cancelado ? null : destinoEn(punto)?.dataset.recibe;
+    limpiarArrastre();
+    if (!destino) return;
+    if (cantidad > 1 && !estructuraPorNombre(partida(), destino)) {
+      mensaje = { tipo: 'info', textos: ['En una variable cabe un solo elemento: arrastra solo el de arriba.'] };
+      return dibujar();
+    }
+    moverArrastrado({ origen, destino, cantidad });
+  }
+
+  const quitarArrastre = conAuxiliares
+    ? escucharArrastre($('.escenario'), {
+        selector: '[data-arrastrar]',
+        puede: () => !partida().terminado,
+        alTomar: tomarElemento,
+        alMover: (el, dx, dy, punto) => moverSombra(punto),
+        alSoltar: soltarElemento,
+        desplazarPagina: true,
+      })
+    : () => {};
+
   raiz.addEventListener('click', alTocar);
   raiz.addEventListener('keydown', alTeclado);
   dibujarControles();
@@ -794,6 +850,8 @@ export function montarPilasColas(raiz, { titulo = 'Pilas y colas', numeroNivel, 
 
   return function desmontar() {
     guardarPantalla();
+    quitarArrastre();
+    limpiarArrastre();
     raiz.removeEventListener('click', alTocar);
     raiz.removeEventListener('keydown', alTeclado);
   };

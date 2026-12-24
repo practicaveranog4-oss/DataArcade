@@ -42,7 +42,7 @@ src/
 | `posicionesLista.js` | Posición visual de cada nodo en el lienzo de Listas, en Práctica libre y niveles (MVP-17, MVP-27): ubica los nodos nuevos sin mover los demás; no toca punteros ni el historial |
 | `conexionLista.js` | Qué hace un toque en un nodo de Listas: elegirlo como origen, cambiar de puntero, soltarlo o conectar (MVP-28) |
 | `ubicarBoton.js` | Lugar libre más cercano para un botón flotante del tablero de Listas, sin tapar nodos ni textos (MVP-28) |
-| `seleccionMover.js` | Origen, destino y cantidad elegidos tocando las pilas y colas (MVP-29), en Práctica libre y nivel 4 |
+| `seleccionMover.js` | Origen y destino elegidos tocando las pilas, colas y variables (MVP-29, MVP-30): alternativa a arrastrar, en Práctica libre y nivel 4 |
 | `nivelesListas.js` | Niveles 1 a 3 de Listas (`pushFront`, `pushCurrent`, `popCurrent`) como datos |
 | `operacionesTDA.js` | Reconoce por el resultado (estado antes y después) cuándo el estudiante completó una operación del Lab 2 en Práctica libre |
 | `ideC.js` | Todo lo que depende de IDE C en un solo lugar: enlaces `?ej=<lab>&funcion=<nombre>` y equivalencias (`pushBack` → `pushCurrent`) |
@@ -61,7 +61,7 @@ src/
 | `listas/vistaListas.js` | Tablero de Listas: caja `List * list`, nodos, variables locales, panel de código C, Deshacer, memoria perdida o liberada |
 | `listas/flechas.js` | Flechas SVG de los punteros, recalculadas al cambiar el estado, el tamaño o la posición de un nodo |
 | `pilasColas/vistaPilasColas.js` | Pila vertical y cola horizontal animadas, lista «Llamadas», Deshacer y Reiniciar |
-| `componentes/arrastre.js` | Arrastre manteniendo presionado (MVP-27): distingue el toque corto, el desplazamiento de la página y el arrastre, con mouse y con el dedo. Reutilizable en Pilas y colas (MVP-30) |
+| `componentes/arrastre.js` | Arrastre manteniendo presionado (MVP-27): distingue el toque corto, el desplazamiento de la página y el arrastre, con mouse y con el dedo. Lo usan Listas y Pilas y colas (MVP-30), donde además desplaza la página al llegar al borde |
 | `componentes/mensaje.js` | Mensajes de retroalimentación comunes (éxito, felicitación, aviso, error) |
 | `estilos.css` y los `.css` de cada minijuego | Estilos; botones y celdas de al menos 44 × 44 px |
 

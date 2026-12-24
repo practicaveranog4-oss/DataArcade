@@ -220,8 +220,6 @@
 .es-destino .papel-estructura { background: var(--acento-2); }
 .boton-estructura { min-width: 44px; min-height: 44px; padding: 0 4px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .boton-estructura:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
-.mover-indicacion { margin: 0 0 10px; }
-.mover-indicacion code { color: var(--acento); }
 .tarjeta-estructura.es-origen { border-color: var(--acento); }
 .tarjeta-estructura.es-destino { border-color: var(--acento-2); border-style: dashed; }
 .tarjeta-estructura figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 44px; }
@@ -231,7 +229,6 @@
 .tarjeta-estructura .contenedor-pila { width: 100%; }
 .tarjeta-estructura .contenedor-pila .es-tope::before { right: auto; left: 6px; top: 2px; font-size: 0.65rem; }
 .tarjeta-estructura .contenedor-cola { min-height: 72px; }
-button.chip { cursor: pointer; }
 button.chip:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
 .chip.elegido { background: rgba(255, 209, 102, 0.2); border-color: var(--acento); border-style: solid; }
 
@@ -241,18 +238,7 @@ button.chip:focus-visible { outline: 3px solid var(--acento); outline-offset: 2p
 .pc-agregar small { color: var(--texto-suave); font-weight: 400; }
 .pc-agregar .boton { flex: 1 1 140px; }
 
-.pc-mover { padding: 12px; border-radius: 12px; background: var(--superficie); margin-bottom: 12px; }
-.pc-mover h2 { font-size: 1rem; margin: 0 0 8px; }
-.mover-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
-.mover-fila > span { flex: 0 0 4.5em; font-weight: 600; color: var(--texto-suave); }
-.mover-cantidad { min-width: 4.5em; text-align: center; font-weight: 700; }
-.mover-vista { margin: 4px 0 10px; color: var(--texto-suave); font-size: 0.9rem; }
-.mover-vista code { color: var(--acento); overflow-wrap: anywhere; }
-.boton-mover { width: 100%; border-color: var(--acento-2); }
 .tipo-auxiliar { text-transform: none; letter-spacing: 0; }
-@media (max-width: 599px) {
-  .mover-fila > span { flex: 1 0 100%; }
-}
 
 /* Nivel 4 (MVP-16): Comprobar destaca entre top e isEmpty */
 .boton-comprobar { font-family: inherit; background: var(--acento-2); border-color: var(--acento-2); color: #1b1f3b; }
@@ -264,7 +250,53 @@ button.chip:focus-visible { outline: 3px solid var(--acento); outline-offset: 2p
 }
 .pc-botones-3 .boton-op:nth-child(-n + 2) { border-color: #4a518c; }
 
-/* «Mover» con variables (MVP-19): las variables van después de las estructuras, con borde punteado */
-.mover-fila[hidden] { display: none; }
-.boton-mover-var code { color: inherit; font-size: 1rem; }
-.boton-mover-var { border-style: dashed; }
+/* Práctica libre sin auxiliares: la pila sola no ocupa todo el ancho */
+.pc-estructura-unica .estructura-pila { width: min(240px, 100%); justify-self: center; }
+
+/* Variables junto a las pilas y colas (MVP-30) */
+.variables-pilas { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 10px; }
+.variables-pilas .tipo-c { font-size: 0.85rem; font-weight: 600; color: var(--texto-suave); }
+.var-pilas { position: relative; padding: 2px 4px 2px 0; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.boton-variable { min-height: 44px; padding: 0 4px 0 12px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; cursor: grab; }
+.boton-variable:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
+.var-nueva { position: relative; min-height: 48px; border-style: dashed; }
+.var-pilas.es-origen { border-color: var(--acento); }
+.var-pilas.es-destino,
+.var-nueva.es-destino { border-color: var(--acento-2); border-style: dashed; background: rgba(6, 214, 160, 0.14); }
+
+/* Qué se puede hacer con lo elegido: queda a la vista aunque la pila sea alta */
+.pc-ayuda { margin: 0; color: var(--texto-suave); font-size: 0.92rem; }
+.pc-ayuda code { color: var(--acento); }
+.pc-acciones { display: flex; flex-direction: column; gap: 8px; }
+.pc-acciones .guardar-en { margin: 0; }
+.pc-acciones:has(.boton-mover, .guardar-en) {
+  position: sticky;
+  bottom: 8px;
+  z-index: 3;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid #4a518c;
+  background: var(--superficie);
+}
+.boton-mover { width: 100%; border-color: var(--acento-2); }
+.boton-mover code { color: var(--acento); font-size: 0.9rem; overflow-wrap: anywhere; }
+
+/* Arrastrar (MVP-30) */
+[data-arrastrar].chip { cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.arrastrado { opacity: 0.35; border-style: dashed; }
+.arrastrando { cursor: grabbing; }
+.arrastrando .pc-acciones { visibility: hidden; }
+.sobre { outline: 3px solid var(--acento-2); outline-offset: 2px; background: rgba(6, 214, 160, 0.14); }
+.sombra-arrastre {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 50;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+}
+.sombra-arrastre .chip { border-color: var(--acento); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5); }
+.sombra-arrastre .cuantos { padding: 2px 10px; border-radius: 999px; background: var(--acento); color: #1b1f3b; font-size: 0.85rem; white-space: nowrap; }

@@ -57,7 +57,7 @@ import {
   retornoDe,
 } from '../../core/accionesLista.js';
 import { NUEVA } from '../../core/variables.js';
-import { htmlVariablesTablero, htmlSalida, htmlGuardarEn } from '../componentes/variables.js';
+import { htmlVariablesTablero, htmlSalida, htmlAsignarA } from '../componentes/variables.js';
 import { ubicarBoton } from '../../core/ubicarBoton.js';
 import { tocarNodo } from '../../core/conexionLista.js';
 import { crearMemoria, nombrePantalla } from '../../core/memoriaPantallas.js';
@@ -499,7 +499,7 @@ export function montarListas(
       </form>
       ${
         conVariables
-          ? htmlGuardarEn(variablesDe(estado), null, 'Asignar a', { conNoGuardar: false, accion: 'guardar-dato', verbo: 'Asignar a' })
+          ? htmlAsignarA(variablesDe(estado), 'Asignar a', 'guardar-dato')
           : ''
       }`;
   }

@@ -5,7 +5,7 @@
 // copia_pila(P1, P2): P2 (vacía) termina con los mismos elementos que P1, en el mismo orden, y P1
 // queda como estaba. «Los mismos punteros, no copies los enteros»: entre el estado de partida y el
 // final no se puede agregar ningún valor escrito a mano (push o enqueue con el campo de valor);
-// solo se mueve con «Mover», se saca a variables y se hace push de variables.
+// solo se mueve entre estructuras, se guarda en variables y se hace push de variables.
 //
 // Lógica pura (sin DOM): recibe la lista de partidas de la vista (una por acción, para Deshacer).
 import { TDA } from './pilasColas.js';

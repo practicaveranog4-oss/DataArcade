@@ -68,14 +68,9 @@ export function codigoCPilasColas({ tda, capacidad = null, historial = [], inici
         break;
       case 'pop':
       case 'dequeue': {
-        // Práctica libre (MVP-19): el estudiante eligió dónde guardarlo (o no guardarlo).
-        if ('guardarEn' in entrada) {
-          const destino = entrada.guardarEn;
-          lineas.push(
-            destino
-              ? { codigo: destino.codigo, comentario: `${destino.nombre} vale ${literalC(valor)}` }
-              : { codigo: `${operacion}(${nombre});`, comentario: `devuelve ${literalC(valor)}, sin guardarlo` },
-          );
+        // Práctica libre (MVP-30): el botón solo saca; para guardarlo se arrastra a una variable.
+        if (entrada.sinGuardar) {
+          lineas.push({ codigo: `${operacion}(${nombre});`, comentario: `devuelve ${literalC(valor)}, sin guardarlo` });
           break;
         }
         // Niveles: la variable se declara sola la primera vez (x, c o s según el tipo).
@@ -95,8 +90,9 @@ export function codigoCPilasColas({ tda, capacidad = null, historial = [], inici
       case 'mover':
         lineas.push({ codigo: `${codigoMovimiento(entrada)};`, comentario: `mueve ${entrada.valores.map(literalC).join(', ')}` });
         break;
-      // «Mover» con variables (MVP-19): int x = pop(aux1); y push(aux2, x);
+      // Con variables (MVP-19, MVP-30): int x = pop(aux1); int x = top(pila); y push(aux2, x);
       case 'sacarAVariable':
+      case 'mirarAVariable':
         lineas.push({ codigo: entrada.guardarEn.codigo, comentario: `${entrada.guardarEn.nombre} vale ${literalC(valor)}` });
         break;
       case 'insertarVariable':

@@ -15,7 +15,7 @@ function jugar(acciones, tda = 'pila') {
     let r;
     if (tipo === 'aux') r = agregarAuxiliar(ultima(), args[0]);
     else if (tipo === 'mover') r = mover(ultima(), args[0]);
-    else r = aplicar(ultima(), tipo, args[0], args[1]);
+    else r = aplicar(ultima(), tipo, args[0]);
     if (r.mensaje.tipo === 'error') throw new Error(r.mensaje.textos[0]);
     partidas.push(r.partida);
     detectadas.push(detectarEnPartidas(partidas));
@@ -69,7 +69,7 @@ describe('detección de copia_pila en Práctica libre', () => {
       ['mover', { origen: 'pila', destino: 'aux1', cantidad: 3 }],
       ['mover', { origen: 'aux1', destino: 'pila', cantidad: 3 }],
       ['push', 9], // cualquier valor escrito entremedio invalida la copia
-      ['top'], ['pop', undefined, { guardarEn: null }],
+      ['top'], ['pop'],
     ]);
     expect(detectadas.every((d) => d === null)).toBe(true);
   });

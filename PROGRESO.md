@@ -56,6 +56,7 @@ https://practicaveranog4-oss.github.io/DataArcade/.
 | MVP-27 (#37) | Listas: mover nodos manteniendo presionado, también en los niveles | 22-12-2026 | `1f4d9e7` |
 | MVP-29 (#39) | Pilas y colas: seleccionar tocando la estructura y `pop` sin `top` previo | 23-12-2026 | `a4c0247` |
 | MVP-28 (#38) | Listas: conectar tocando un nodo y luego otro; variables en el tablero | 23-12-2026 | `61d63b7` |
+| MVP-30 (#40) | Pilas y colas: arrastrar elementos y variables, botones mínimos | 24-12-2026 | `c6c73a8` |
 
 ## Semana del 21 al 24-12-2026 y siguiente
 
